@@ -49,9 +49,13 @@ export default function CommunityBoards({ volunteers }: { volunteers: Volunteer[
   const showTop = tab === 'top' && leaders.length > 0;
 
   return (
-    <div>
+    <div className="contents">
       {tabs.length > 1 && (
-        <div role="tablist" aria-label="লিডারবোর্ড" className="mb-4 inline-flex rounded-2xl border border-line bg-overlay p-1">
+        <div
+          role="tablist"
+          aria-label="লিডারবোর্ড"
+          className="inline-flex self-start justify-self-start rounded-2xl border border-line bg-overlay p-1 lg:col-start-2 lg:row-start-1 lg:self-end"
+        >
           {tabs.map((t) => (
             <button
               key={t.key}
@@ -68,23 +72,30 @@ export default function CommunityBoards({ volunteers }: { volunteers: Volunteer[
           ))}
         </div>
       )}
-      {showTop ? (
-        <LeaderboardCard
-          title="শীর্ষ অবদানকারী"
-          subtitle="পয়েন্টে এলাকার সেরা সদস্যরা"
-          Icon={IconStar}
-          tile="bg-violet-500/10 text-violet-300"
-          rows={topRows}
-        />
-      ) : (
-        <LeaderboardCard
-          title="স্বেচ্ছাসেবক লিডারবোর্ড"
-          subtitle="এলাকার সেরা স্বেচ্ছাসেবকগণ"
-          Icon={IconUsers}
-          tile="bg-amber-500/10 text-amber-400"
-          rows={volRows}
-        />
-      )}
+      {/* Both cards share one grid cell (inactive one is invisible) so the
+          box keeps the taller card's height — no jump when switching tabs. */}
+      <div className="grid min-w-0 lg:col-start-2 lg:row-start-2 [&>*]:col-start-1 [&>*]:row-start-1 [&>*]:h-full">
+        <div aria-hidden={showTop} className={`${showTop ? 'invisible' : ''} [&>*]:![transition-property:border-color]`}>
+          <LeaderboardCard
+            title="স্বেচ্ছাসেবক লিডারবোর্ড"
+            subtitle="এলাকার সেরা স্বেচ্ছাসেবকগণ"
+            Icon={IconUsers}
+            tile="bg-amber-500/10 text-amber-400"
+            rows={volRows}
+          />
+        </div>
+        {leaders.length > 0 && (
+          <div aria-hidden={!showTop} className={`${showTop ? '' : 'invisible'} [&>*]:![transition-property:border-color]`}>
+            <LeaderboardCard
+              title="শীর্ষ অবদানকারী"
+              subtitle="পয়েন্টে এলাকার সেরা সদস্যরা"
+              Icon={IconStar}
+              tile="bg-violet-500/10 text-violet-300"
+              rows={topRows}
+            />
+          </div>
+        )}
+      </div>
     </div>
   );
 }

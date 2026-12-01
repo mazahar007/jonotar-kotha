@@ -40,8 +40,11 @@ export default function HomeFeed({
       </HomeSection>
 
       <HomeSection orb="top-right" tone="violet">
-        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-          <div>
+        {/* Phase 28 — lg: 2×2 grid so the leaderboard box matches the stats
+            box (same top + bottom): row 1 = heading | tabs, row 2 = stats |
+            leaderboard. Phones stack in DOM order. */}
+        <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-16 lg:gap-y-10">
+          <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
             <SampleSectionHead
               badge="কমিউনিটি"
               color="amber"
@@ -51,15 +54,15 @@ export default function HomeFeed({
               size="page"
               stacked
             />
-            <div className="mt-10">
-              <HomeStatsStrip reports={reports} volunteers={volunteers} grid />
-            </div>
-            {/* Phase 3 — amar-elaka card (members only; renders nothing otherwise) */}
-            <div className="mt-6 empty:hidden">
-              <HomeMemberSections />
-            </div>
+          </div>
+          <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:[&>*]:h-full">
+            <HomeStatsStrip reports={reports} volunteers={volunteers} grid />
           </div>
           <CommunityBoards volunteers={volunteers} />
+          {/* Phase 3 — amar-elaka card (members only; renders nothing otherwise) */}
+          <div className="empty:hidden lg:col-span-2">
+            <HomeMemberSections />
+          </div>
         </div>
       </HomeSection>
 

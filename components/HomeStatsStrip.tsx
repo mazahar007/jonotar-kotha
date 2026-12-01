@@ -26,14 +26,14 @@ export default function HomeStatsStrip({
     { value: volunteers.length, unit: ' জন', label: 'স্বেচ্ছাসেবক', sub: 'এলাকার পাশে আছেন', Icon: IconUsers, tile: 'bg-amber-500/10 text-amber-400', unitCls: 'text-amber-400' },
   ];
   return (
-    <div className="relative overflow-hidden rounded-3xl border border-line bg-overlay">
+    <div className={`relative overflow-hidden rounded-3xl border border-line bg-overlay ${grid ? 'h-full' : ''}`}>
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-br from-brand/[0.04] via-transparent to-brand-dark/[0.04]" />
-      <dl className={`relative grid grid-cols-2 ${grid ? '' : 'lg:grid-cols-4'}`}>
+      <dl className={`relative grid grid-cols-2 ${grid ? 'h-full grid-rows-2' : 'lg:grid-cols-4'}`}>
         {stats.map(({ value, unit, label, sub, Icon, tile, unitCls }, i) => (
           <div
             key={label}
             className={`group flex flex-col items-center gap-y-3 px-4 text-center transition-colors duration-300 hover:bg-overlay sm:px-8 ${
-              grid ? 'py-6' : 'py-8'
+              grid ? 'justify-center py-6' : 'py-8'
             } ${i % 2 === 1 ? 'border-l border-line' : ''} ${
               i >= 2 ? (grid ? 'border-t border-line' : 'border-t border-line lg:border-t-0') : ''
             } ${i === 2 && !grid ? 'lg:border-l' : ''}`}
