@@ -60,12 +60,15 @@ export default function BroadcastsClient() {
     <div className="space-y-8">
       <section className="space-y-4">
         <SectionHeader
+          as="h1"
           icon={<IconAlert className="h-6 w-6" />}
-          tileClassName="bg-red-100 text-brand"
+          tileClassName="bg-red-500/15 text-red-300"
           title="জরুরি ঘোষণা"
-          subtitle="আপনার এলাকার সক্রিয় সতর্কবার্তা"
+          subtitle="আপনার এলাকার সক্রিয় সতর্কবার্তা — এলাকা বেছে নিয়ে দেখুন"
         />
-        <LocationPicker compact value={area} onChange={setArea} />
+        <div className="rounded-3xl border border-line bg-surface p-5">
+          <LocationPicker compact value={area} onChange={setArea} />
+        </div>
         <div className="space-y-2">
           {active.length === 0 && (
             <p className="rounded-2xl bg-surface border border-line p-6 text-center text-sm text-ink-soft">

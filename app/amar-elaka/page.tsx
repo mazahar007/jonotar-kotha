@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import BottomNav from '@/components/BottomNav';
-import Header from '@/components/Header';
 import SectionHeader from '@/components/SectionHeader';
 import { getStoredToken, useMember } from '@/lib/member';
 import type { AmarElakaData } from '@/lib/types';
@@ -44,7 +43,6 @@ export default function AmarElakaPage() {
 
   return (
     <>
-      <Header />
       <main className="mx-auto w-full max-w-2xl px-4 py-6 lg:max-w-3xl">
         <SectionHeader
           gradient

@@ -3,7 +3,6 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useEffect, useState } from 'react';
 import BottomNav from '@/components/BottomNav';
-import Header from '@/components/Header';
 import MemberOtpLogin from '@/components/MemberOtpLogin';
 import OtpStep from '@/components/OtpStep';
 import { registerWithOtp, useMember, type OtpSendResponse } from '@/lib/member';
@@ -132,7 +131,6 @@ function RegisterForm({ returnTo }: { returnTo: string }) {
 export default function RegisterPage() {
   return (
     <>
-      <Header />
       <Suspense fallback={<main className="mx-auto w-full max-w-2xl px-4 py-16 text-center"><p className="text-sm text-ink-soft">লোড হচ্ছে...</p></main>}>
         <RegisterInner />
       </Suspense>

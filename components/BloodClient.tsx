@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import BottomNav from '@/components/BottomNav';
-import Header from '@/components/Header';
 import { bnNum } from '@/lib/time';
 import LiveBloodStrip from '@/components/LiveBloodStrip';
 import SectionHeader from '@/components/SectionHeader';
@@ -15,8 +14,7 @@ export default function BloodClient({ donors }: { donors: BloodDonor[] }) {
 
   return (
     <>
-      <Header />
-      <main className="mx-auto w-full max-w-7xl min-h-dvh bg-cream px-4 pb-10 pt-4">
+      <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
         <SectionHeader
           gradient
           as="h1"

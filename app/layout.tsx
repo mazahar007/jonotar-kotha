@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import BadgeToast from '@/components/BadgeToast';
 import { SwRegister } from '@/components/PwaClient';
+import { SiteFooterAuto, SiteHeaderAuto } from '@/components/SiteChrome';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -55,7 +56,13 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             floating header pill. Mobile (<lg): the original phone-width
             column, unchanged. Desktop (lg+): wide content column. */}
         <div className="mx-auto min-h-dvh w-full max-w-md bg-cream shadow-[0_0_40px_rgba(0,0,0,0.06)] lg:max-w-none lg:shadow-none">
-          <div className="mx-auto w-full min-w-0 max-w-md flex-1 lg:max-w-7xl">{children}</div>
+          {/* Phase 29 — inner pages get the shared header, background orbs and
+              footer here (SiteChrome decides by route). */}
+          <div className="relative isolate mx-auto w-full min-w-0 max-w-md flex-1 lg:max-w-7xl">
+            <SiteHeaderAuto />
+            {children}
+            <SiteFooterAuto />
+          </div>
         </div>
       </body>
     </html>

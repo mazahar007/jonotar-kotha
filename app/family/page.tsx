@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
 import SectionHeader from '@/components/SectionHeader';
 import { IconPin, IconUsers } from '@/components/icons';
@@ -11,7 +10,7 @@ export default async function FamilyPage() {
   const members = await getFamily();
   return (
     <>
-      <main className="mx-auto w-full max-w-7xl min-h-dvh bg-cream px-4 pb-10 pt-4">
+      <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
         <SectionHeader
           gradient
           as="h1"
@@ -60,10 +59,6 @@ export default async function FamilyPage() {
             </div>
           ))}
         </div>
-
-        <Link href="/" className="mt-6 block text-center text-sm font-bold text-brand">
-          ← হোমে ফিরুন
-        </Link>
       </main>
       <BottomNav />
     </>

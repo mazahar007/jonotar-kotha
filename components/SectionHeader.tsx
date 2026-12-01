@@ -30,6 +30,39 @@ export default function SectionHeader({
   gradient?: boolean;
 }) {
   const Title = as;
+
+  /* Phase 29 — page-level titles (as="h1") use the home page's hero
+     language: icon tile, big headline whose last word carries the brand
+     gradient, roomy subtext, action on the right on desktop. Long dynamic
+     titles (e.g. a report's own title) stay smaller and wrap. */
+  if (as === 'h1') {
+    const words = title.trim().split(/\s+/);
+    const tail = words.pop() ?? '';
+    const head = words.join(' ');
+    const long = title.length > 34;
+    return (
+      <div className={`pb-2 pt-4 lg:pt-8 ${className}`}>
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="min-w-0">
+            <span className={`mb-5 inline-flex h-12 w-12 items-center justify-center rounded-2xl ${tileClassName}`}>
+              {icon}
+            </span>
+            <h1
+              className={`font-bold tracking-tight text-ink ${
+                long ? 'text-2xl leading-snug sm:text-4xl' : 'text-3xl leading-tight sm:text-5xl'
+              }`}
+            >
+              {head ? `${head} ` : null}
+              <span className="text-gradient">{tail}</span>
+            </h1>
+            {subtitle ? <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft">{subtitle}</p> : null}
+          </div>
+          {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={`flex items-start gap-3 ${className}`}>
       <span

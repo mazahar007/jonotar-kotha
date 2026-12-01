@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import BottomNav from '@/components/BottomNav';
-import Header from '@/components/Header';
 import SectionHeader from '@/components/SectionHeader';
 import SurveyCard from '@/components/SurveyCard';
 import { IconCheck } from '@/components/icons';
@@ -32,27 +31,23 @@ export default function SurveysPage() {
 
   return (
     <>
-      <Header />
-      <main className="mx-auto w-full max-w-2xl px-4 py-6 lg:max-w-3xl">
+      <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
         <SectionHeader
-          gradient
           as="h1"
           icon={<IconCheck className="h-6 w-6" />}
           tileClassName="bg-violet-500/15 text-violet-300"
           title="এলাকার জরিপ"
-          subtitle="আপনার এলাকার প্রশ্নে মত দিন"
+          subtitle="আপনার নিজ এলাকার প্রশ্নে মত দিন — প্রতিটি জরিপে একজন সদস্য একবারই ভোট দিতে পারেন।"
+          action={
+            member === null ? (
+              <Link href="/register" className="btn-gradient inline-flex min-h-11 items-center rounded-xl px-5 text-sm font-semibold">
+                ভোট দিতে নিবন্ধন করুন →
+              </Link>
+            ) : null
+          }
         />
-        <p className="mt-3 text-sm text-ink-soft">
-          আপনার নিজ এলাকার জরিপে মতামত দিন। প্রতিটি জরিপে একজন সদস্য একবারই ভোট দিতে পারেন।
-        </p>
 
-        {member === null && (
-          <Link href="/register" className="mt-4 block rounded-2xl btn-gradient p-4 text-center text-sm font-bold text-white">
-            ভোট দিতে প্রথমে নিবন্ধন করুন →
-          </Link>
-        )}
-
-        <div className="mt-5 space-y-4">
+        <div className="mt-10 space-y-8">
           {surveys === null && <p className="py-10 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>}
           {surveys !== null && surveys.length === 0 && (
             <p className="rounded-2xl bg-surface border border-line p-8 text-center text-sm text-ink-soft">এখন কোনো সক্রিয় জরিপ নেই।</p>

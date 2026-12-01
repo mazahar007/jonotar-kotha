@@ -1,9 +1,9 @@
 'use client';
 
-import Header from '@/components/Header';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { IconCheck, IconChevronRight, IconLock, IconSend } from '@/components/icons';
+import SectionHeader from '@/components/SectionHeader';
+import { IconCheck, IconChevronRight, IconLock, IconMegaphone, IconSend } from '@/components/icons';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
 import MediaPicker, { type MediaItem } from '@/components/MediaPicker';
 import { announceBadges } from '@/lib/badges-client';
@@ -108,11 +108,15 @@ export default function ReportPage() {
 
   return (
     <>
-    <Header />
-    <main className="min-h-dvh bg-cream px-4 py-6 lg:py-10">
-      <div className="mx-auto w-full max-w-2xl lg:rounded-3xl lg:bg-surface lg:p-8 lg:shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
-        <h1 className="text-xl font-bold text-ink">নতুন সমস্যা জানান</h1>
-        <p className="mt-1 text-sm text-ink-soft">আপনার এলাকার সমস্যা জানান — পৌরসভা দেখবে।</p>
+    <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
+      <SectionHeader
+        as="h1"
+        icon={<IconMegaphone className="h-6 w-6" />}
+        tileClassName="btn-gradient text-white"
+        title="নতুন সমস্যা জানান"
+        subtitle="আপনার এলাকার সমস্যা জানান — যাচাইয়ের পর পৌরসভা দেখবে।"
+      />
+      <div className="mt-8 w-full max-w-3xl rounded-3xl border border-line bg-surface p-5 sm:p-8">
 
         <div className="mt-5 space-y-4">
           <div>

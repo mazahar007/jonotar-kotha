@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import BottomNav from '@/components/BottomNav';
-import Header from '@/components/Header';
 import ReportCard from '@/components/ReportCard';
 import ReportComments from '@/components/ReportComments';
 import SectionHeader from '@/components/SectionHeader';
@@ -22,7 +21,6 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ i
 
   return (
     <>
-      <Header />
       <main className="mx-auto w-full max-w-2xl space-y-6 px-4 pb-10 pt-4">
         <Link
           href="/"

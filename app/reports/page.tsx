@@ -1,6 +1,5 @@
 import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
-import Header from '@/components/Header';
 import ReportsGrid from '@/components/ReportsGrid';
 import SectionHeader from '@/components/SectionHeader';
 import { IconChevronLeft, IconMegaphone } from '@/components/icons';
@@ -14,7 +13,6 @@ export default async function ReportsPage() {
 
   return (
     <>
-      <Header />
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
         <Link
           href="/"

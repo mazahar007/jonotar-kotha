@@ -4,7 +4,6 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
 import BottomNav from '@/components/BottomNav';
-import Header from '@/components/Header';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
 import MediaPicker, { type MediaItem } from '@/components/MediaPicker';
 import SectionHeader from '@/components/SectionHeader';
@@ -406,7 +405,6 @@ function SubmitForm() {
 export default function SubmitPage() {
   return (
     <>
-      <Header />
       <Suspense fallback={<main className="mx-auto w-full max-w-2xl px-4 py-16 text-center"><p className="text-sm text-ink-soft">লোড হচ্ছে...</p></main>}>
         <SubmitForm />
       </Suspense>

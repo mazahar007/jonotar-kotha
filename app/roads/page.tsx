@@ -1,5 +1,4 @@
 import BottomNav from '@/components/BottomNav';
-import Header from '@/components/Header';
 import RoadsExplorer from '@/components/RoadsExplorer';
 import SectionHeader from '@/components/SectionHeader';
 import { IconRoute } from '@/components/icons';
@@ -13,7 +12,6 @@ export const dynamic = 'force-dynamic';
 export default function RoadsPage() {
   return (
     <>
-      <Header />
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
         <SectionHeader
           gradient
