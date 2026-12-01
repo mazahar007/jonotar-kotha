@@ -75,6 +75,9 @@ export async function middleware(req: NextRequest) {
         pathname === '/api/sos-alerts' ||
         pathname === '/api/area-ratings' ||
         pathname === '/api/upload' ||
+        // Phase 30 — social post submissions: admin → published, member →
+        // pending; the handler returns 401 for guests.
+        pathname === '/api/social-posts' ||
         isRoadUpdate ||
         isQuickPost ||
         isRoadSubmit ||

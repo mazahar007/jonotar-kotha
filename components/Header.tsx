@@ -27,6 +27,7 @@ const MOBILE_MENU_HIDDEN = new Set(['/blood', '/sos', '/map']);
 
 /** Secondary links inside the ☰ মেনু dropdown (moved from the removed sidebar). */
 const MENU_LINKS = [
+  { label: 'সোশ্যাল লাইভ', href: '/social' },
   { label: 'ম্যাপ', href: '/map' },
   { label: 'ভ্রমণ', href: '/travel' },
   { label: 'পরিবার', href: '/family' },

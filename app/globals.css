@@ -599,6 +599,13 @@ select.input-dark option {
 :root:not(.dark) .text-teal-300 {
   color: #0f766e;
 }
+/* Phase 30 — social category pills */
+:root:not(.dark) .text-sky-300 {
+  color: #0369a1;
+}
+:root:not(.dark) .text-blue-300 {
+  color: #1d4ed8;
+}
 /* force-dark subtrees (emergency pages) keep dark-tuned pastels */
 :root:not(.dark) .force-dark .text-emerald-200,
 :root:not(.dark) .force-dark .text-emerald-300,

@@ -5,6 +5,7 @@ import Hero from '@/components/Hero';
 import HomeFeed from '@/components/HomeFeed';
 import HomeReportsSection from '@/components/HomeReportsSection';
 import HomeSection from '@/components/HomeSection';
+import HomeSocialSection from '@/components/HomeSocialSection';
 import { HomeSurveySection } from '@/components/HomeMemberSections';
 import { getCategories, getMunicipalityUpdates, getReports, getVolunteers } from '@/lib/store';
 import { DEFAULT_SETTINGS, getSettings } from '@/lib/settings';
@@ -39,6 +40,10 @@ export default async function HomePage() {
       </HomeSection>
       <HomeSection orb="mid-left" tone="violet">
         <HomeReportsSection categories={categories} reports={reports} />
+      </HomeSection>
+      {/* Phase 30 — সোশ্যাল মিডিয়ার সর্বশেষ ১২ ঘণ্টা */}
+      <HomeSection orb="top-right" tone="teal">
+        <HomeSocialSection />
       </HomeSection>
       <HomeFeed
         reports={reports}
