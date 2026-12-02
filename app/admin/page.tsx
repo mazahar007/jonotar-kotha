@@ -121,7 +121,8 @@ export default function AdminPage() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('dashboard');
   const [navOpen, setNavOpen] = useState(false);
-  const [closedGroups, setClosedGroups] = useState<Set<string>>(new Set());
+  // All sidebar groups start closed; the admin clicks a group to open it.
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const [addNext, setAddNext] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -228,6 +229,10 @@ export default function AdminPage() {
     setTab(t as Tab);
     setAddNext(add);
     setNavOpen(false);
+    // Arriving from a dashboard shortcut: open the group that holds the page
+    // so the highlighted item is visible.
+    const group = NAV_GROUPS.find((g) => g.tabs.includes(t as Tab));
+    if (group) setOpenGroups((prev) => (prev.has(group.title) ? prev : new Set(prev).add(group.title)));
     if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
   }
 
@@ -271,13 +276,13 @@ export default function AdminPage() {
         <nav className="no-scrollbar flex-1 space-y-4 overflow-y-auto px-3 pb-4">
           {navItem('dashboard', false)}
           {NAV_GROUPS.map((g) => {
-            const closed = closedGroups.has(g.title);
+            const closed = !openGroups.has(g.title);
             return (
               <div key={g.title}>
                 <button
                   type="button"
                   onClick={() =>
-                    setClosedGroups((prev) => {
+                    setOpenGroups((prev) => {
                       const n = new Set(prev);
                       if (n.has(g.title)) n.delete(g.title);
                       else n.add(g.title);
