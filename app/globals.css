@@ -145,6 +145,16 @@
   --overlay-strong: rgba(255, 255, 255, 0.1);
   --glass-bg: rgba(26, 35, 56, 0.72);
   --glass-border: rgba(255, 255, 255, 0.1);
+  /* The Tailwind colour tokens (bg-surface, text-ink …) were resolved once on
+     :root, so redefining --surface/--ink alone does not reach them. Re-point
+     them here so the emergency pages stay dark in the LIGHT theme too. */
+  --color-cream: var(--bg);
+  --color-cream-dark: var(--bg-alt);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-surface: var(--surface);
+  --color-surface2: var(--surface2);
+  --color-teal-glow: var(--teal);
   background-color: var(--bg);
   color: var(--ink);
   color-scheme: dark;

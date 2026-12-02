@@ -371,7 +371,7 @@ export default function LiveSharePanel() {
   }
 
   return (
-    <section className="mt-6 rounded-3xl bg-white/[0.07] p-4 ring-1 ring-white/10">
+    <section className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
       <SectionHeader
         icon={<IconNav className="h-6 w-6" />}
         tileClassName="bg-red-500 text-white"

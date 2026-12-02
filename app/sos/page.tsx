@@ -10,7 +10,9 @@ import {
   IconAlert,
   IconCamera,
   IconCheck,
+  IconChevronLeft,
   IconChevronRight,
+  IconMegaphone,
   IconPhone,
   IconUsers,
   IconVibrate,
@@ -60,181 +62,207 @@ export default function SosPage() {
     }
   }
 
-  return (
-    <main className="force-dark mx-auto w-full max-w-7xl min-h-dvh px-4 py-6">
-      {step === 'main' && (
-        <>
-          <div className="flex items-center gap-3">
-            <span className="sos-pulse flex h-14 w-14 items-center justify-center rounded-full bg-red-500">
-              <IconAlert className="h-7 w-7" />
+  /** Shared frame: top bar + soft red orbs; the emergency page stays dark in both themes. */
+  const frame = (children: React.ReactNode) => (
+    <main className="force-dark section-fullbleed relative min-h-dvh overflow-hidden">
+      <div aria-hidden className="pointer-events-none absolute -left-32 -top-40 h-[520px] w-[520px] rounded-full bg-red-500/15 blur-[130px]" />
+      <div aria-hidden className="pointer-events-none absolute -right-40 top-40 h-[460px] w-[460px] rounded-full bg-brand-dark/10 blur-[130px]" />
+      <div className="relative mx-auto w-full max-w-7xl px-4 pb-14 pt-4">
+        <header className="flex items-center justify-between gap-3">
+          <Link href="/" className="flex items-center gap-2.5" aria-label="হোমে ফিরুন">
+            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-overlay-strong">
+              <IconChevronLeft className="h-5 w-5" />
             </span>
-            <div>
-              <h1 className="text-2xl font-bold">জরুরি SOS</h1>
-              <p className="text-sm text-white/60">১ ট্যাপে কল — লোকেশন স্বয়ংক্রিয়ভাবে যাবে</p>
-            </div>
-          </div>
-
-          <LiveSharePanel />
-
-          <div className="mt-6 space-y-3">
-            {sosNumbers.map((n) => (
-              <a
-                key={n.id}
-                href={`tel:${n.tel}`}
-                className="flex items-center gap-4 rounded-2xl bg-white/10 p-4 backdrop-blur transition active:scale-[0.98]"
-              >
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-red-500">
-                  <IconPhone className="h-6 w-6" />
-                </span>
-                <span className="flex-1">
-                  <span className="block font-bold">{n.title}</span>
-                  <span className="block text-2xl font-bold tracking-widest text-white/90">{n.number}</span>
-                </span>
-                <IconChevronRight className="h-5 w-5 text-white/50" />
-              </a>
-            ))}
-          </div>
-
-          <button
-            onClick={() => setStep('confirm')}
-            className="mt-6 w-full rounded-2xl btn-danger py-4 font-bold"
-          >
-            এলার্ট পাঠান (৫০ জনের কাছে)
-          </button>
-
-          <button
-            onClick={() => setStep('silent')}
-            className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white/10 p-4 text-left"
-          >
-            <IconVibrate className="h-8 w-8 shrink-0 text-white/70" />
-            <span>
-              <span className="block text-sm font-bold">নীরব SOS সেটআপ</span>
-              <span className="block text-xs text-white/60">ফোন হাতে না নিয়েও বিপদ সংকেত পাঠান</span>
-            </span>
-          </button>
-
-          <Link
-            href="/sos/fake-call"
-            className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-white/10 p-4"
-          >
-            <IconPhone className="h-8 w-8 shrink-0 text-white/70" />
-            <span>
-              <span className="block text-sm font-bold">ভুয়া কল স্ক্রিন</span>
-              <span className="block text-xs text-white/60">বিপদ থেকে বের হওয়ার নিরাপদ অজুহাত</span>
+            <span className="flex items-center gap-2">
+              <span className="btn-gradient flex h-8 w-8 items-center justify-center rounded-lg">
+                <IconMegaphone className="h-4 w-4 text-white" />
+              </span>
+              <span className="text-gradient text-lg font-bold">জনতার কথা</span>
             </span>
           </Link>
-
-          <p className="mt-6 rounded-2xl bg-amber-500/15 p-4 text-xs leading-relaxed text-amber-200">
-            ⚠️ ভুয়া পাঠালে আইনগত ব্যবস্থা হতে পারে। শুধুমাত্র প্রকৃত বিপদে ব্যবহার করুন।
-          </p>
-        </>
-      )}
-
-      {step === 'confirm' && (
-        <div className="flex min-h-[70dvh] flex-col items-center justify-center text-center">
-          <span className="sos-pulse flex h-24 w-24 items-center justify-center rounded-full bg-red-500">
-            <IconAlert className="h-12 w-12" />
+          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/25">
+            <span className="relative flex h-2 w-2">
+              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+            </span>
+            ২৪/৭ সক্রিয়
           </span>
-          <h2 className="mt-6 text-xl font-bold">এলার্ট পাঠাবেন?</h2>
-          <p className="mt-2 max-w-xs text-sm text-white/70">
-            আপনার লোকেশন সহ <span className="font-bold text-white">৫০ জনের কাছে</span> এলার্ট যাচ্ছে।
-            ৯৯৯ কল প্রস্তুত থাকবে।
-          </p>
-          <div className="mt-8 w-full space-y-3">
-            <button
-              onClick={sendAlert}
-              disabled={sending}
-              className="w-full rounded-2xl btn-danger py-4 font-bold disabled:opacity-60"
-            >
-              {sending ? 'পাঠানো হচ্ছে...' : 'এখনই পাঠান'}
-            </button>
-            <a
-              href={`tel:${primary.tel}`}
-              className="block w-full rounded-2xl bg-white/15 py-4 text-center font-bold"
-            >
-              {primary.number} কল প্রস্তুত — সরাসরি কল করুন
-            </a>
-            <button
-              onClick={() => setStep('main')}
-              className="w-full rounded-2xl py-3 text-sm text-white/60"
-            >
-              বাতিল করুন
-            </button>
-          </div>
-          <label className="mt-4 flex items-center gap-2 text-xs text-white/60">
+        </header>
+        {children}
+      </div>
+    </main>
+  );
+
+  const card = 'rounded-3xl border border-line bg-surface';
+
+  if (step === 'confirm') {
+    return frame(
+      <div className="mx-auto mt-10 flex max-w-lg flex-col items-center text-center sm:mt-16">
+        <span className="sos-pulse flex h-24 w-24 items-center justify-center rounded-full bg-red-500">
+          <IconAlert className="h-12 w-12" />
+        </span>
+        <h2 className="mt-6 text-3xl font-bold">এলার্ট পাঠাবেন?</h2>
+        <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/70">
+          আপনার লোকেশন সহ <span className="font-bold text-white">৫০ জনের কাছে</span> এলার্ট যাচ্ছে। ৯৯৯ কল প্রস্তুত থাকবে।
+        </p>
+        <div className={`${card} mt-8 w-full space-y-3 p-5`}>
+          <button onClick={sendAlert} disabled={sending} className="btn-danger min-h-14 w-full rounded-2xl font-bold disabled:opacity-60">
+            {sending ? 'পাঠানো হচ্ছে...' : 'এখনই পাঠান'}
+          </button>
+          <a href={`tel:${primary.tel}`} className="flex min-h-14 w-full items-center justify-center rounded-2xl bg-overlay-strong text-center font-bold">
+            {primary.number} কল প্রস্তুত — সরাসরি কল করুন
+          </a>
+          <button onClick={() => setStep('main')} className="min-h-11 w-full rounded-2xl text-sm text-white/60">
+            বাতিল করুন
+          </button>
+          <label className="flex items-center justify-center gap-2 pt-1 text-xs text-white/60">
             <input type="checkbox" defaultChecked className="h-4 w-4 accent-red-600" />
             লোকেশন শেয়ার করুন
           </label>
         </div>
-      )}
+      </div>
+    );
+  }
 
-      {step === 'success' && (
-        <div className="flex min-h-[70dvh] flex-col items-center justify-center text-center">
-          <span className="flex h-24 w-24 items-center justify-center rounded-full bg-emerald-500">
-            <IconCheck className="h-12 w-12" />
-          </span>
-          <h2 className="mt-6 text-2xl font-bold">পাঠানো হয়েছে!</h2>
-          <p className="mt-2 max-w-xs text-sm text-white/70">
-            ৫০ জন স্বেচ্ছাসেবক ও ৯৯৯-এ কল প্রস্তুত। সাহায্য আসছে — শান্ত থাকুন।
-          </p>
-          <a
-            href={`tel:${primary.tel}`}
-            className="mt-8 flex w-full items-center justify-center gap-2 rounded-2xl btn-danger py-4 font-bold"
-          >
-            <IconPhone className="h-5 w-5" /> {primary.number}-এ কল করুন
-          </a>
-          <Link href="/" className="mt-4 text-sm text-white/60">
-            হোমে ফিরুন
-          </Link>
+  if (step === 'success') {
+    return frame(
+      <div className="mx-auto mt-10 flex max-w-lg flex-col items-center text-center sm:mt-16">
+        <span className="flex h-24 w-24 items-center justify-center rounded-full bg-emerald-500">
+          <IconCheck className="h-12 w-12" />
+        </span>
+        <h2 className="mt-6 text-3xl font-bold">পাঠানো হয়েছে!</h2>
+        <p className="mt-3 max-w-sm text-sm leading-relaxed text-white/70">৫০ জন স্বেচ্ছাসেবক ও ৯৯৯-এ কল প্রস্তুত। সাহায্য আসছে — শান্ত থাকুন।</p>
+        <a href={`tel:${primary.tel}`} className="btn-danger mt-8 flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl font-bold">
+          <IconPhone className="h-5 w-5" /> {primary.number}-এ কল করুন
+        </a>
+        <Link href="/" className="mt-4 text-sm text-white/60">
+          হোমে ফিরুন
+        </Link>
+      </div>
+    );
+  }
+
+  if (step === 'silent') {
+    const items = [
+      { icon: <IconVibrate className="h-6 w-6" />, title: 'ফোন ঝাঁকান ৩ বার', desc: 'পকেটে থাকা অবস্থায় জোরে ঝাঁকালে নীরব এলার্ট যাবে', tone: 'bg-violet-500/15 text-violet-300' },
+      { icon: <IconPhone className="h-6 w-6" />, title: 'পাওয়ার বাটন ৫ বার', desc: 'দ্রুত ৫ বার চাপলে লোকেশন সহ পরিবারকে জানাবে', tone: 'bg-red-500/15 text-red-300' },
+      { icon: <IconCamera className="h-6 w-6" />, title: 'স্বয়ংক্রিয় ভিডিও রেকর্ড', desc: 'এলার্টের সাথে সাথে প্রমাণ ভিডিও রেকর্ড শুরু হবে', tone: 'bg-amber-500/15 text-amber-300' },
+      { icon: <IconUsers className="h-6 w-6" />, title: 'পরিবারকে নীরবে জানান', desc: 'আপনার পরিবারের সদস্যরা নীরবে লোকেশন পাবেন', tone: 'bg-emerald-500/15 text-emerald-300' },
+    ];
+    return frame(
+      <div className="mt-8 sm:mt-12">
+        <span className="inline-flex items-center rounded-full bg-violet-500/10 px-4 py-1.5 text-xs font-semibold text-violet-300 ring-1 ring-violet-500/20">নীরব SOS</span>
+        <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">
+          কেউ বুঝবে না, <span className="text-gradient">তবু সাহায্য যাবে</span>
+        </h1>
+        <p className="mt-4 max-w-xl text-base leading-relaxed text-white/60">ফোন হাতে না নিয়েও বিপদ সংকেত পাঠান — কেউ বুঝবে না আপনি পাঠিয়েছেন।</p>
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          {items.map((it) => (
+            <div key={it.title} className="flex items-start gap-4 rounded-2xl border border-line bg-overlay p-5">
+              <span className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${it.tone}`}>{it.icon}</span>
+              <span>
+                <span className="block font-bold">{it.title}</span>
+                <span className="mt-1 block text-sm leading-relaxed text-white/60">{it.desc}</span>
+              </span>
+            </div>
+          ))}
         </div>
-      )}
+        <button onClick={() => setStep('main')} className="btn-danger mt-8 min-h-14 w-full rounded-2xl px-8 font-bold sm:w-auto">
+          বুঝেছি, সেটআপ করুন
+        </button>
+      </div>
+    );
+  }
 
-      {step === 'silent' && (
-        <>
-          <h1 className="text-2xl font-bold">নীরব SOS</h1>
-          <p className="mt-1 text-sm text-white/60">
-            ফোন হাতে না নিয়েও বিপদ সংকেত পাঠান — কেউ বুঝবে না আপনি পাঠিয়েছেন।
-          </p>
-          <div className="mt-6 space-y-3">
-            {[
-              {
-                icon: <IconVibrate className="h-7 w-7" />,
-                title: 'ফোন ঝাঁকান ৩ বার',
-                desc: 'পকেটে থাকা অবস্থায় জোরে ঝাঁকালে নীরব এলার্ট যাবে',
-              },
-              {
-                icon: <IconPhone className="h-7 w-7" />,
-                title: 'পাওয়ার বাটন ৫ বার',
-                desc: 'দ্রুত ৫ বার চাপলে লোকেশন সহ পরিবারকে জানাবে',
-              },
-              {
-                icon: <IconCamera className="h-7 w-7" />,
-                title: 'স্বয়ংক্রিয় ভিডিও রেকর্ড',
-                desc: 'এলার্টের সাথে সাথে প্রমাণ ভিডিও রেকর্ড শুরু হবে',
-              },
-              {
-                icon: <IconUsers className="h-7 w-7" />,
-                title: 'পরিবারকে নীরবে জানান',
-                desc: 'আপনার পরিবারের সদস্যরা নীরবে লোকেশন পাবেন',
-              },
-            ].map((s) => (
-              <div key={s.title} className="flex items-center gap-4 rounded-2xl bg-white/10 p-4">
-                <span className="shrink-0 text-white/70">{s.icon}</span>
-                <span>
-                  <span className="block font-bold">{s.title}</span>
-                  <span className="block text-xs text-white/60">{s.desc}</span>
-                </span>
-              </div>
-            ))}
+  /* ============ MAIN ============ */
+  return frame(
+    <>
+      <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-8">
+        {/* ---- the big SOS card ---- */}
+        <section className="relative overflow-hidden rounded-3xl lg:sticky lg:top-6">
+          <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-red-600 via-red-500 to-red-700" />
+          <div aria-hidden className="noise absolute inset-0" />
+          <div className="relative flex flex-col items-center px-6 py-10 text-center sm:py-12">
+            <span className="inline-flex items-center rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold text-white ring-1 ring-white/25">বিপদে পড়েছেন?</span>
+            <h1 className="mt-4 text-3xl font-bold leading-tight text-white sm:text-4xl">জরুরি সাহায্য চান</h1>
+            <p className="mt-2 max-w-xs text-sm leading-relaxed text-red-50/85">বাটন চাপলে আপনার লোকেশন সহ ৫০ জনের কাছে এলার্ট যাবে।</p>
+
+            <button
+              onClick={() => setStep('confirm')}
+              aria-label="জরুরি এলার্ট পাঠান"
+              className="sos-pulse mt-8 flex h-44 w-44 items-center justify-center rounded-full bg-white text-5xl font-black tracking-wide text-red-600 shadow-2xl ring-[10px] ring-white/25 transition active:scale-95 sm:h-52 sm:w-52 sm:text-6xl"
+            >
+              SOS
+            </button>
+            <p className="mt-5 text-xs font-medium text-red-50/80">চাপুন — এলার্ট পাঠানোর আগে আবার নিশ্চিত করতে বলা হবে</p>
+
+            <a
+              href={`tel:${primary.tel}`}
+              className="mt-7 inline-flex min-h-14 w-full max-w-xs items-center justify-center gap-2.5 rounded-2xl bg-white/15 px-6 text-base font-bold text-white ring-1 ring-white/30 transition hover:bg-white/25"
+            >
+              <IconPhone className="h-5 w-5" />
+              {primary.number}-এ সরাসরি কল করুন
+            </a>
           </div>
-          <button
-            onClick={() => setStep('main')}
-            className="mt-6 w-full rounded-2xl btn-danger py-4 font-bold"
-          >
-            বুঝেছি, সেটআপ করুন
-          </button>
-        </>
-      )}
-    </main>
+        </section>
+
+        {/* ---- live location share ---- */}
+        <LiveSharePanel />
+      </div>
+
+      {/* ---- emergency numbers ---- */}
+      <section className="mt-12">
+        <div className="mb-5 flex items-end justify-between gap-3">
+          <div>
+            <h2 className="text-2xl font-bold sm:text-3xl">
+              জরুরি <span className="text-gradient">নম্বর</span>
+            </h2>
+            <p className="mt-1 text-sm text-white/60">ট্যাপ করলেই সরাসরি কল হবে</p>
+          </div>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {sosNumbers.map((n) => (
+            <a key={n.id} href={`tel:${n.tel}`} className="group flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong active:scale-[0.98]">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-red-500/15 text-red-300">
+                <IconPhone className="h-6 w-6" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-semibold text-white/80">{n.title}</span>
+                <span className="block text-3xl font-bold tracking-wider">{n.number}</span>
+              </span>
+              <IconChevronRight className="h-5 w-5 text-white/40 transition-transform group-hover:translate-x-1" />
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {/* ---- more safety tools ---- */}
+      <section className="mt-10 grid gap-4 sm:grid-cols-2">
+        <button onClick={() => setStep('silent')} className="group flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300">
+            <IconVibrate className="h-6 w-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">নীরব SOS সেটআপ</span>
+            <span className="block text-sm text-white/60">ফোন হাতে না নিয়েও বিপদ সংকেত পাঠান</span>
+          </span>
+          <IconChevronRight className="h-5 w-5 text-white/40 transition-transform group-hover:translate-x-1" />
+        </button>
+        <Link href="/sos/fake-call" className="group flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong">
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-300">
+            <IconPhone className="h-6 w-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-bold">ভুয়া কল স্ক্রিন</span>
+            <span className="block text-sm text-white/60">বিপদ থেকে বের হওয়ার নিরাপদ অজুহাত</span>
+          </span>
+          <IconChevronRight className="h-5 w-5 text-white/40 transition-transform group-hover:translate-x-1" />
+        </Link>
+      </section>
+
+      <p className="mt-8 rounded-2xl bg-amber-500/10 p-4 text-sm leading-relaxed text-amber-200 ring-1 ring-amber-500/20">
+        ⚠️ ভুয়া এলার্ট পাঠালে আইনগত ব্যবস্থা হতে পারে। শুধুমাত্র প্রকৃত বিপদে ব্যবহার করুন।
+      </p>
+    </>
   );
 }
