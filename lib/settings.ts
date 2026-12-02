@@ -89,7 +89,8 @@ function mergeSettings(raw: Record<string, string>): SiteSettings {
   return out;
 }
 
-export async function getSettings(): Promise<SiteSettings> {
+/** Read every settings row (Supabase first, demo store as fallback). */
+async function loadRaw(): Promise<Record<string, string>> {
   const raw: Record<string, string> = {};
   const supa = getSupabase();
   if (supa) {
@@ -105,18 +106,15 @@ export async function getSettings(): Promise<SiteSettings> {
     }
   }
   if (Object.keys(raw).length === 0) Object.assign(raw, demoStore());
-  return mergeSettings(raw);
+  return raw;
 }
 
-/** Admin write path. Only known keys are accepted; unknown keys are dropped. */
-export async function updateSettings(patch: Record<string, unknown>): Promise<SiteSettings> {
-  const rows: { key: string; value: string }[] = [];
-  for (const k of STRING_KEYS) {
-    if (typeof patch[k] === 'string') rows.push({ key: k, value: patch[k] as string });
-  }
-  for (const k of JSON_KEYS) {
-    if (patch[k] !== undefined) rows.push({ key: k, value: JSON.stringify(patch[k]) });
-  }
+export async function getSettings(): Promise<SiteSettings> {
+  return mergeSettings(await loadRaw());
+}
+
+/** Upsert key/value rows (Supabase if reachable) and mirror them in the demo store. */
+async function writeRows(rows: { key: string; value: string }[]): Promise<void> {
   const supa = getSupabase();
   if (supa) {
     try {
@@ -128,5 +126,86 @@ export async function updateSettings(patch: Record<string, unknown>): Promise<Si
   }
   const store = demoStore();
   for (const r of rows) store[r.key] = r.value;
+}
+
+/** Admin write path. Only known keys are accepted; unknown keys are dropped. */
+export async function updateSettings(patch: Record<string, unknown>): Promise<SiteSettings> {
+  const rows: { key: string; value: string }[] = [];
+  for (const k of STRING_KEYS) {
+    if (typeof patch[k] === 'string') rows.push({ key: k, value: patch[k] as string });
+  }
+  for (const k of JSON_KEYS) {
+    if (patch[k] !== undefined) rows.push({ key: k, value: JSON.stringify(patch[k]) });
+  }
+  await writeRows(rows);
   return getSettings();
+}
+
+/* ---------------- Phase 31 — স্বাগত বার্তা (welcome popup) ---------------- */
+
+export interface WelcomeConfig {
+  enabled: boolean;
+  /** Seconds a visitor must spend on the site before the popup appears. */
+  seconds: number;
+  title: string;
+  message: string;
+  button: string;
+  /** https URL, or a compressed data:image URL when no file storage is set up. */
+  image_url: string;
+}
+
+export const DEFAULT_WELCOME: WelcomeConfig = {
+  enabled: true,
+  seconds: 20,
+  title: 'ধন্যবাদ! 🙏',
+  message:
+    'জনতার কথায় আপনাকে স্বাগতম! সাইটটি ঘুরে দেখার জন্য ধন্যবাদ।\nআপনার এলাকার সমস্যা জানান, জরুরি খবর পান — সবাই মিলে এলাকাটাকে আরও নিরাপদ করি।',
+  button: 'ঠিক আছে',
+  image_url: '',
+};
+
+export const WELCOME_MIN_SECONDS = 3;
+export const WELCOME_MAX_SECONDS = 600;
+const WELCOME_IMAGE_MAX = 950_000;
+
+/** An https URL or a (size-limited) base64 image — anything else is dropped. */
+export function cleanWelcomeImage(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  const t = v.trim();
+  if (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(t) && t.length <= WELCOME_IMAGE_MAX) return t;
+  return /^https:\/\/\S+$/i.test(t) && t.length <= 2000 ? t : '';
+}
+
+function clampSeconds(v: unknown): number {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? Math.min(WELCOME_MAX_SECONDS, Math.max(WELCOME_MIN_SECONDS, n)) : DEFAULT_WELCOME.seconds;
+}
+
+function mergeWelcome(raw: Record<string, string>): WelcomeConfig {
+  const str = (k: string, fallback: string) => (typeof raw[k] === 'string' ? raw[k] : fallback);
+  return {
+    enabled: raw.welcome_enabled === undefined ? DEFAULT_WELCOME.enabled : raw.welcome_enabled === '1',
+    seconds: raw.welcome_seconds === undefined ? DEFAULT_WELCOME.seconds : clampSeconds(raw.welcome_seconds),
+    title: str('welcome_title', DEFAULT_WELCOME.title),
+    message: str('welcome_message', DEFAULT_WELCOME.message),
+    button: str('welcome_button', DEFAULT_WELCOME.button) || DEFAULT_WELCOME.button,
+    image_url: cleanWelcomeImage(raw.welcome_image),
+  };
+}
+
+export async function getWelcome(): Promise<WelcomeConfig> {
+  return mergeWelcome(await loadRaw());
+}
+
+/** Admin write path: validates every field; unknown keys are ignored. */
+export async function updateWelcome(patch: Record<string, unknown>): Promise<WelcomeConfig> {
+  const rows: { key: string; value: string }[] = [];
+  if (typeof patch.enabled === 'boolean') rows.push({ key: 'welcome_enabled', value: patch.enabled ? '1' : '0' });
+  if (patch.seconds !== undefined) rows.push({ key: 'welcome_seconds', value: String(clampSeconds(patch.seconds)) });
+  if (typeof patch.title === 'string') rows.push({ key: 'welcome_title', value: patch.title.trim().slice(0, 120) });
+  if (typeof patch.message === 'string') rows.push({ key: 'welcome_message', value: patch.message.trim().slice(0, 1000) });
+  if (typeof patch.button === 'string') rows.push({ key: 'welcome_button', value: patch.button.trim().slice(0, 40) });
+  if (patch.image_url !== undefined) rows.push({ key: 'welcome_image', value: cleanWelcomeImage(patch.image_url) });
+  if (rows.length > 0) await writeRows(rows);
+  return getWelcome();
 }

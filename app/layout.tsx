@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import BadgeToast from '@/components/BadgeToast';
 import { SwRegister } from '@/components/PwaClient';
 import { SiteFooterAuto, SiteHeaderAuto } from '@/components/SiteChrome';
+import WelcomePopup from '@/components/WelcomePopup';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -51,6 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <SwRegister />
+        <WelcomePopup />
         <BadgeToast />
         {/* Phase 21d — desktop sidebar removed; its nav moved into the
             floating header pill. Mobile (<lg): the original phone-width
