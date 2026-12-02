@@ -15,6 +15,8 @@ import SocialPostCard from './SocialPostCard';
 import SocialSubmitForm from './SocialSubmitForm';
 
 const WINDOWS = [
+  { h: 1, label: '১ ঘণ্টা' },
+  { h: 4, label: '৪ ঘণ্টা' },
   { h: 12, label: '১২ ঘণ্টা' },
   { h: 24, label: '২৪ ঘণ্টা' },
   { h: 72, label: '৩ দিন' },
