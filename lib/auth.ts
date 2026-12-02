@@ -21,13 +21,17 @@ function getSecret(): Uint8Array {
 }
 
 export function isDemoMode(): boolean {
-  return !process.env.SUPABASE_URL || !process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // Same URL lookup as lib/supabase.ts (either variable name works).
+  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+  return !url || !process.env.SUPABASE_SERVICE_ROLE_KEY;
 }
 
 /** The passcode that unlocks the admin panel, or null when login must be refused. */
 export function getExpectedPasscode(): string | null {
   if (process.env.ADMIN_PASSCODE) return process.env.ADMIN_PASSCODE;
-  if (isDemoMode()) return DEMO_PASSCODE;
+  // The well-known demo passcode is for local development only — on a
+  // deployed (production) site login stays refused until ADMIN_PASSCODE is set.
+  if (isDemoMode() && process.env.NODE_ENV !== 'production') return DEMO_PASSCODE;
   return null;
 }
 
