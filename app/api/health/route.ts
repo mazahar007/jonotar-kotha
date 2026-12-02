@@ -1,5 +1,5 @@
 import { ok } from '@/lib/api';
-import { isConfigured } from '@/lib/supabase';
+import { isConfigured, supabaseProblem } from '@/lib/supabase';
 
 /**
  * Health + setup check. `env` only says whether each variable is present
@@ -18,6 +18,7 @@ export async function GET() {
   return ok({
     ok: true,
     supabase: isConfigured(),
+    problem: supabaseProblem(),
     app: 'jonotar-kotha',
     env: { supabase_url: url, service_role_key: key, admin_passcode: has('ADMIN_PASSCODE'), session_secret: has('SESSION_SECRET') },
     missing,

@@ -22,8 +22,8 @@ function getSecret(): Uint8Array {
 
 export function isDemoMode(): boolean {
   // Same URL lookup as lib/supabase.ts (either variable name works).
-  const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
-  return !url || !process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const env = (k: string) => (process.env[k] ?? '').trim();
+  return !(env('SUPABASE_URL') || env('NEXT_PUBLIC_SUPABASE_URL')) || !env('SUPABASE_SERVICE_ROLE_KEY');
 }
 
 /** The passcode that unlocks the admin panel, or null when login must be refused. */
