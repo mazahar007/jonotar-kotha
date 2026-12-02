@@ -1,9 +1,11 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { STATUS_LABEL, STATUS_OPTIONS, type ReportStatus } from '@/lib/types';
-import { IconCheck, IconLogout, IconX } from '@/components/icons';
+import { IconCheck, IconLogout, IconMegaphone, IconX } from '@/components/icons';
+import AdminDashboard from '@/components/AdminDashboard';
 import AdminBroadcasts from '@/components/AdminBroadcasts';
 import AdminComments from '@/components/AdminComments';import AdminLocations from '@/components/AdminLocations';
 import AdminLiveShares from '@/components/AdminLiveShares';
@@ -14,9 +16,10 @@ import AdminSettings from '@/components/AdminSettings';
 import AdminSocial from '@/components/AdminSocial';
 import AdminSurveys from '@/components/AdminSurveys';
 
-type Tab = 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'guides' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'settings';
+type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'guides' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'settings';
 
 const TABS: { id: Tab; label: string; endpoint: string }[] = [
+  { id: 'dashboard', label: 'ড্যাশবোর্ড', endpoint: '' },
   { id: 'reports', label: 'রিপোর্ট', endpoint: '/api/reports' },
   { id: 'categories', label: 'ক্যাটাগরি', endpoint: '/api/categories' },
   { id: 'volunteers', label: 'স্বেচ্ছাসেবক', endpoint: '/api/volunteers' },
@@ -94,9 +97,20 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
   broadcasts: [],
   // Managed by a dedicated UI (AdminSocial), not the generic form.
   social: [],
+  dashboard: [],
   // Managed by a dedicated UI (AdminSettings), not the generic form.
   settings: [],
 };
+
+/** Sidebar groups (mzsalumni admin style): collapsible sections of tabs. */
+const NAV_GROUPS: { title: string; tabs: Tab[] }[] = [
+  { title: 'অনুমোদন', tabs: ['reports', 'social', 'comments', 'members', 'sos'] },
+  { title: 'প্রকাশ করুন', tabs: ['broadcasts', 'push', 'surveys', 'roads'] },
+  { title: 'তথ্য ব্যবস্থাপনা', tabs: ['categories', 'volunteers', 'donors', 'evidence', 'guides', 'shelters'] },
+  { title: 'এলাকা ও সেটিংস', tabs: ['locations', 'settings'] },
+];
+
+const labelOf = (t: Tab) => TABS.find((x) => x.id === t)!.label;
 
 interface Row {
   id: number;
@@ -105,7 +119,10 @@ interface Row {
 
 export default function AdminPage() {
   const router = useRouter();
-  const [tab, setTab] = useState<Tab>('reports');
+  const [tab, setTab] = useState<Tab>('dashboard');
+  const [navOpen, setNavOpen] = useState(false);
+  const [closedGroups, setClosedGroups] = useState<Set<string>>(new Set());
+  const [addNext, setAddNext] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<Row | null>(null);
@@ -138,6 +155,15 @@ export default function AdminPage() {
     setAdding(false);
     load();
   }, [load]);
+
+  useEffect(() => {
+    if (addNext && !loading && endpoint) {
+      setAddNext(false);
+      openAdd();
+    }
+    // openAdd reads the current tab's FIELDS; run only when loading settles
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addNext, loading, endpoint]);
 
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -197,31 +223,111 @@ export default function AdminPage() {
     return String(r.title ?? r.name ?? r.label ?? r.area ?? `#${r.id}`);
   }
 
+  /** Open a section from the sidebar or a dashboard shortcut. */
+  function go(t: string, add = false) {
+    setTab(t as Tab);
+    setAddNext(add);
+    setNavOpen(false);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
+  }
+
+  const navItem = (t: Tab, nested = true) => (
+    <button
+      key={t}
+      type="button"
+      onClick={() => go(t)}
+      aria-current={tab === t ? 'page' : undefined}
+      className={`block w-full rounded-xl px-3 py-2 text-left text-sm transition ${
+        tab === t ? 'btn-gradient font-semibold text-white' : 'text-white/70 hover:bg-white/5 hover:text-white'
+      } ${nested ? '' : 'font-semibold'}`}
+    >
+      {labelOf(t)}
+    </button>
+  );
+
   return (
-    <main className="min-h-dvh bg-cream">
-      <header className="sticky top-0 z-40 flex items-center justify-between border-b border-line bg-surface/95 px-4 py-3 text-ink backdrop-blur">
-        <h1 className="font-bold">জনতার কথা — অ্যাডমিন</h1>
-        <button onClick={logout} className="flex items-center gap-1.5 rounded-full bg-overlay-strong px-3 py-1.5 text-xs font-bold">
-          <IconLogout className="h-4 w-4" /> লগআউট
-        </button>
-      </header>
-
-      <div className="no-scrollbar sticky top-[52px] z-30 mx-auto flex w-full max-w-7xl gap-2 overflow-x-auto bg-cream px-4 py-3">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`shrink-0 rounded-full px-4 py-2 text-sm font-bold ${
-              tab === t.id ? 'bg-brand text-white' : 'bg-surface text-ink-soft shadow-sm'
-            }`}
-          >
-            {t.label}
+    <main className="section-fullbleed flex min-h-dvh bg-cream">
+      {/* ============ SIDEBAR (mzsalumni admin style) ============ */}
+      {navOpen && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setNavOpen(false)} aria-hidden />}
+      <aside
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col bg-[#0d1424] text-white transition-transform duration-300 lg:sticky lg:top-0 lg:h-dvh lg:translate-x-0 ${
+          navOpen ? 'translate-x-0' : '-translate-x-full'
+        }`}
+        aria-label="অ্যাডমিন মেনু"
+      >
+        <div className="flex items-center gap-3 px-4 py-5">
+          <span className="btn-gradient flex h-10 w-10 shrink-0 items-center justify-center rounded-full">
+            <IconMegaphone className="h-5 w-5 text-white" />
+          </span>
+          <div className="min-w-0">
+            <p className="truncate font-bold">অ্যাডমিন প্যানেল</p>
+            <p className="truncate text-xs text-white/50">জনতার কথা</p>
+          </div>
+          <button type="button" onClick={() => setNavOpen(false)} className="ml-auto rounded-full p-1.5 text-white/70 lg:hidden" aria-label="মেনু বন্ধ করুন">
+            <IconX className="h-5 w-5" />
           </button>
-        ))}
-      </div>
+        </div>
 
-      <div className="mx-auto w-full max-w-7xl px-4 pb-10">
-        {tab === 'locations' ? (
+        <nav className="no-scrollbar flex-1 space-y-4 overflow-y-auto px-3 pb-4">
+          {navItem('dashboard', false)}
+          {NAV_GROUPS.map((g) => {
+            const closed = closedGroups.has(g.title);
+            return (
+              <div key={g.title}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setClosedGroups((prev) => {
+                      const n = new Set(prev);
+                      if (n.has(g.title)) n.delete(g.title);
+                      else n.add(g.title);
+                      return n;
+                    })
+                  }
+                  aria-expanded={!closed}
+                  className="flex w-full items-center justify-between px-3 py-1.5 text-sm font-bold text-white"
+                >
+                  {g.title}
+                  <svg className={`h-4 w-4 text-white/60 transition-transform ${closed ? '' : 'rotate-180'}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>
+                    <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+                  </svg>
+                </button>
+                {!closed && <div className="ml-4 mt-1 space-y-0.5 border-l border-white/10 pl-2">{g.tabs.map((t) => navItem(t))}</div>}
+              </div>
+            );
+          })}
+        </nav>
+
+        <div className="border-t border-white/10 px-4 py-4">
+          <p className="text-sm font-semibold">অ্যাডমিন</p>
+          <p className="text-xs text-white/50">পাসকোড দিয়ে লগইন করা</p>
+          <div className="mt-3 flex items-center gap-2">
+            <Link href="/" className="rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold text-white/80 hover:bg-white/5">
+              সাইট দেখুন ↗
+            </Link>
+            <button onClick={logout} className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-bold text-[#0d1424]">
+              <IconLogout className="h-3.5 w-3.5" /> লগআউট
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      {/* ============ CONTENT ============ */}
+      <div className="min-w-0 flex-1">
+        <div className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-surface/95 px-4 py-3 backdrop-blur lg:hidden">
+          <button type="button" onClick={() => setNavOpen(true)} className="rounded-xl bg-overlay p-2 text-ink" aria-label="মেনু খুলুন">
+            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>
+              <path strokeLinecap="round" d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+          <p className="font-bold text-ink">{labelOf(tab)}</p>
+        </div>
+
+        <div className="mx-auto w-full max-w-6xl px-4 py-6 lg:px-10 lg:py-10">
+        {tab !== 'dashboard' && <h1 className="mb-6 hidden text-2xl font-bold text-ink lg:block">{labelOf(tab)}</h1>}
+        {tab === 'dashboard' ? (
+          <AdminDashboard onGo={go} />
+        ) : tab === 'locations' ? (
           <AdminLocations />
         ) : tab === 'surveys' ? (
           <AdminSurveys />
@@ -320,6 +426,7 @@ export default function AdminPage() {
         )}
           </>
         )}
+        </div>
       </div>
 
       {(editing || adding) && (
