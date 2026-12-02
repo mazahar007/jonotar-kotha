@@ -28,11 +28,20 @@ async function fetchTable<T>(table: string, fallback: T[], orderBy?: { col: stri
   const supa = getSupabase();
   if (!supa) return fallback;
   try {
-    let q = supa.from(table).select('*');
-    if (orderBy) q = q.order(orderBy.col, { ascending: orderBy.asc ?? true });
-    const { data, error } = await q;
-    if (error || !data) return fallback;
-    return data as T[];
+    // PostgREST caps one select at 1,000 rows; unions now has 4,536 rows, so
+    // page through with .range() (stable order: requested column, then id).
+    const PAGE = 1000;
+    const rows: T[] = [];
+    for (let from = 0; ; from += PAGE) {
+      let q = supa.from(table).select('*');
+      if (orderBy) q = q.order(orderBy.col, { ascending: orderBy.asc ?? true });
+      q = q.order('id', { ascending: true });
+      const { data, error } = await q.range(from, from + PAGE - 1);
+      if (error || !data) return fallback;
+      rows.push(...(data as T[]));
+      if (data.length < PAGE) break;
+    }
+    return rows;
   } catch {
     return fallback;
   }
