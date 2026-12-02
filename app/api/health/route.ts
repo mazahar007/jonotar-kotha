@@ -13,7 +13,7 @@ async function probeTables(): Promise<Record<string, string> | null> {
   const out: Record<string, string> = {};
   for (const t of ['categories', 'reports', 'members', 'roads', 'social_posts', 'settings']) {
     try {
-      const { error, status } = await supa.from(t).select('id').limit(1);
+      const { error, status } = await supa.from(t).select('*').limit(1);
       out[t] = error ? `HTTP ${status} ${(error.code || '').toString().slice(0, 12)} ${(error.message || '').slice(0, 90)}`.trim() : 'ok';
     } catch {
       out[t] = 'unreachable';
