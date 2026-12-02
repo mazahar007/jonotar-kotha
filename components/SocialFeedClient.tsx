@@ -121,9 +121,10 @@ export default function SocialFeedClient() {
         <div className="mt-8 space-y-4 rounded-3xl border border-line bg-surface p-4 sm:p-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="সময়">
+              <span className="mr-1 text-sm font-semibold text-ink-soft">সর্বশেষ</span>
               {WINDOWS.map((w) => (
-                <button key={w.h} type="button" onClick={() => setHours(w.h)} aria-pressed={hours === w.h} className={chip(hours === w.h)}>
-                  সর্বশেষ {w.label}
+                <button key={w.h} type="button" onClick={() => setHours(w.h)} aria-pressed={hours === w.h} aria-label={`সর্বশেষ ${w.label}`} className={chip(hours === w.h)}>
+                  {w.label}
                 </button>
               ))}
             </div>
