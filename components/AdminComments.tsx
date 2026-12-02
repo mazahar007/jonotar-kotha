@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { IconX } from '@/components/icons';
 import type { AdminComment } from '@/lib/report-comments';
+import { useConfirm } from '@/components/ConfirmProvider';
 
 /** Phase 7 — admin comments inbox: recent comments across all reports + delete. */
 export default function AdminComments() {
@@ -28,8 +29,9 @@ export default function AdminComments() {
     load();
   }, [load]);
 
+  const ask = useConfirm();
   async function remove(id: number) {
-    if (!confirm('এই মন্তব্যটি মুছে ফেলবেন?')) return;
+    if (!(await ask({ message: 'এই মন্তব্যটি মুছে যাবে।' }))) return;
     setDeleting(id);
     try {
       const res = await fetch(`/api/admin/comments/${id}`, { method: 'DELETE' });

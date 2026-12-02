@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { IconAlert, IconCheck, IconMegaphone, IconSend, IconX } from './icons';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from './LocationPicker';
 import { bnNum } from '@/lib/time';
+import { useConfirm } from '@/components/ConfirmProvider';
 
 interface Broadcast {
   id: number;
@@ -119,8 +120,9 @@ export default function AdminBroadcasts() {
     }
   }
 
+  const ask = useConfirm();
   async function remove(id: number) {
-    if (!confirm('এই ঘোষণাটি মুছে ফেলবেন?')) return;
+    if (!(await ask({ message: 'এই ঘোষণাটি মুছে যাবে।' }))) return;
     const res = await fetch(`/api/admin/broadcasts/${id}`, { method: 'DELETE' });
     if (res.ok) load();
     else alert('মোছা যায়নি');
@@ -204,14 +206,31 @@ export default function AdminBroadcasts() {
           )}
         </div>
 
-        <button
-          onClick={create}
-          disabled={busy || !title.trim() || !body.trim()}
-          className="mt-4 flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl btn-gradient py-3 text-sm font-bold text-white disabled:opacity-50"
-        >
-          <IconSend className="h-4 w-4" />
-          {busy ? 'প্রকাশ হচ্ছে...' : 'প্রকাশ ও পাঠান'}
-        </button>
+        <div className="mt-4 flex gap-2">
+          <button
+            onClick={create}
+            disabled={busy || !title.trim() || !body.trim()}
+            className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl btn-gradient py-3 text-sm font-bold text-white disabled:opacity-50"
+          >
+            <IconSend className="h-4 w-4" />
+            {busy ? 'প্রকাশ হচ্ছে...' : 'প্রকাশ ও পাঠান'}
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => {
+              setTitle('');
+              setBody('');
+              setScope(EMPTY_LOCATION);
+              setHours(24);
+              setError('');
+              setResult(null);
+            }}
+            className="min-h-11 rounded-2xl border border-line-strong px-5 text-sm font-bold text-ink transition hover:bg-overlay disabled:opacity-50"
+          >
+            বাতিল
+          </button>
+        </div>
 
         {result && (
           <div className="mt-3 flex items-start gap-2 rounded-xl bg-emerald-500/10 p-3 text-sm">

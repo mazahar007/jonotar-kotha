@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import type { EmergencyNumber, SiteSettings } from '@/lib/settings';
 import { IconX } from '@/components/icons';
+import { useConfirm } from '@/components/ConfirmProvider';
 
 /**
  * Phase 21aj — admin "সেটিংস" tab: the site's editable content.
@@ -15,6 +16,8 @@ const inputCls =
   'w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-brand';
 
 export default function AdminSettings() {
+  const ask = useConfirm();
+  const [saved, setSaved] = useState<{ form: SiteSettings; pills: string } | null>(null);
   const [form, setForm] = useState<SiteSettings | null>(null);
   const [pillsText, setPillsText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -27,6 +30,7 @@ export default function AdminSettings() {
         const data = (await res.json()) as SiteSettings;
         setForm(data);
         setPillsText(data.hero_pills.join(', '));
+        setSaved({ form: data, pills: data.hero_pills.join(', ') });
       } catch {
         /* keep empty — admin can still type values */
       }
@@ -59,6 +63,7 @@ export default function AdminSettings() {
         body: JSON.stringify(payload),
       });
       if (!res.ok) throw new Error();
+      setSaved({ form, pills: pillsText });
       setMsg('সংরক্ষণ হয়েছে ✓');
     } catch {
       setMsg('সংরক্ষণ করা যায়নি');
@@ -140,7 +145,11 @@ export default function AdminSettings() {
               />
               <button
                 type="button"
-                onClick={() => set('emergency_numbers', form.emergency_numbers.filter((_, j) => j !== i))}
+                onClick={async () => {
+                  if (await ask({ message: `জরুরি নম্বর "${form.emergency_numbers[i]?.name || form.emergency_numbers[i]?.number || ''}" মুছে যাবে।` })) {
+                    set('emergency_numbers', form.emergency_numbers.filter((_, j) => j !== i));
+                  }
+                }}
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-500/15 text-red-300"
                 aria-label="মুছুন"
               >
@@ -160,13 +169,28 @@ export default function AdminSettings() {
 
       {msg && <p className="rounded-xl bg-surface border border-line px-4 py-3 text-center text-sm font-bold text-ink">{msg}</p>}
 
-      <button
-        onClick={save}
-        disabled={busy}
-        className="w-full rounded-2xl btn-gradient py-3.5 font-bold text-white disabled:opacity-50"
-      >
-        {busy ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
-      </button>
+      <div className="flex gap-3">
+        <button
+          onClick={save}
+          disabled={busy}
+          className="min-h-12 flex-1 rounded-2xl btn-gradient font-bold text-white disabled:opacity-50"
+        >
+          {busy ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
+        </button>
+        <button
+          type="button"
+          disabled={busy || !saved}
+          onClick={() => {
+            if (!saved) return;
+            setForm(saved.form);
+            setPillsText(saved.pills);
+            setMsg('');
+          }}
+          className="min-h-12 rounded-2xl border border-line-strong px-5 font-bold text-ink transition hover:bg-overlay disabled:opacity-50"
+        >
+          বাতিল
+        </button>
+      </div>
     </div>
   );
 }

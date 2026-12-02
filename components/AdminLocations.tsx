@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { IconCheck, IconX } from './icons';
+import { useConfirm } from '@/components/ConfirmProvider';
 
 export interface LocRow {
   id: number;
@@ -82,8 +83,9 @@ function LevelList({
     }
   }
 
+  const ask = useConfirm();
   async function remove(r: LocRow) {
-    if (!confirm(`"${r.name_bn}" মুছে ফেলবেন? এর নিচের সব স্তরও মুছে যাবে।`)) return;
+    if (!(await ask({ message: `"${r.name_bn}" মুছে যাবে — এর নিচের সব স্তরও মুছে যাবে।` }))) return;
     if (await mutate(`${endpoint}/${r.id}`, 'DELETE')) {
       if (selectedId === r.id && onSelect) onSelect(null);
       onChanged();
@@ -180,12 +182,21 @@ function LevelList({
               className={inputCls}
             />
           </div>
-          <button
-            onClick={save}
-            className="flex w-full items-center justify-center gap-2 rounded-xl btn-gradient py-2.5 text-sm font-bold text-white"
-          >
-            <IconCheck className="h-4 w-4" /> সংরক্ষণ করুন
-          </button>
+          <div className="flex gap-2">
+            <button
+              onClick={save}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl btn-gradient py-2.5 text-sm font-bold text-white"
+            >
+              <IconCheck className="h-4 w-4" /> সংরক্ষণ করুন
+            </button>
+            <button
+              type="button"
+              onClick={() => setEditing(null)}
+              className="rounded-xl border border-line-strong px-5 py-2.5 text-sm font-bold text-ink transition hover:bg-overlay"
+            >
+              বাতিল
+            </button>
+          </div>
         </div>
       )}
     </section>

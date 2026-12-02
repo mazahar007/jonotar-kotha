@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
 import RoadStatusBadge from '@/components/RoadStatusBadge';
 import type { Road, RoadDetail } from '@/lib/types';
+import { useConfirm } from '@/components/ConfirmProvider';
 
 const inputCls =
   'w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-brand';
@@ -120,8 +121,9 @@ export default function AdminRoads() {
     }
   }
 
+  const ask = useConfirm();
   async function remove(id: number) {
-    if (!confirm('এটি মুছে ফেলবেন? এর সব আপডেটও মুছে যাবে।')) return;
+    if (!(await ask({ message: 'এটি এবং এর সব আপডেট মুছে যাবে।' }))) return;
     const res = await fetch(`/api/roads/${id}`, { method: 'DELETE' });
     if (res.ok) {
       if (openId === id) setOpenId(null);
@@ -142,7 +144,7 @@ export default function AdminRoads() {
   }
 
   async function deleteUpdate(roadId: number, updateId: number) {
-    if (!confirm('এই আপডেটটি মুছে ফেলবেন?')) return;
+    if (!(await ask({ message: 'এই আপডেটটি মুছে যাবে।' }))) return;
     const res = await fetch(`/api/roads/${roadId}/updates/${updateId}`, { method: 'DELETE' });
     if (res.ok) {
       const r = await fetch(`/api/roads/${roadId}`, { cache: 'no-store' });
@@ -215,7 +217,7 @@ export default function AdminRoads() {
           >
             {saving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
           </button>
-          <button onClick={closeForm} className="rounded-2xl bg-cream-dark px-5 py-3 font-bold text-ink">
+          <button onClick={closeForm} className="rounded-2xl border border-line-strong px-5 py-3 font-bold text-ink transition hover:bg-overlay">
             বাতিল
           </button>
         </div>

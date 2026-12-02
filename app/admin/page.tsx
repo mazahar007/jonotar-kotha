@@ -15,6 +15,7 @@ import AdminRoads from '@/components/AdminRoads';
 import AdminSettings from '@/components/AdminSettings';
 import AdminSocial from '@/components/AdminSocial';
 import AdminSurveys from '@/components/AdminSurveys';
+import { ConfirmProvider, useConfirm } from '@/components/ConfirmProvider';
 
 type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'guides' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'settings';
 
@@ -117,8 +118,9 @@ interface Row {
   [k: string]: unknown;
 }
 
-export default function AdminPage() {
+function AdminPageInner() {
   const router = useRouter();
+  const ask = useConfirm();
   const [tab, setTab] = useState<Tab>('dashboard');
   const [navOpen, setNavOpen] = useState(false);
   // All sidebar groups start closed; the admin clicks a group to open it.
@@ -204,7 +206,8 @@ export default function AdminPage() {
   }
 
   async function remove(id: number) {
-    if (!confirm('মুছে ফেলবেন?')) return;
+    const target = rows.find((x) => x.id === id);
+    if (!(await ask({ message: target ? `"${rowTitle(target)}" মুছে যাবে।` : 'এটি মুছে যাবে।' }))) return;
     const res = await fetch(`${endpoint}/${id}`, { method: 'DELETE' });
     if (res.ok) load();
     else alert('মোছা যায়নি');
@@ -480,15 +483,32 @@ export default function AdminPage() {
                 </label>
               ))}
             </div>
-            <button
-              onClick={save}
-              className="mt-5 w-full rounded-2xl btn-gradient py-3.5 font-bold text-white"
-            >
-              সংরক্ষণ করুন
-            </button>
+            <div className="mt-5 flex gap-3">
+              <button onClick={save} className="min-h-12 flex-1 rounded-2xl btn-gradient font-bold text-white">
+                সংরক্ষণ করুন
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEditing(null);
+                  setAdding(false);
+                }}
+                className="min-h-12 rounded-2xl border border-line-strong px-5 font-bold text-ink transition hover:bg-overlay"
+              >
+                বাতিল
+              </button>
+            </div>
           </div>
         </div>
       )}
     </main>
+  );
+}
+
+export default function AdminPage() {
+  return (
+    <ConfirmProvider>
+      <AdminPageInner />
+    </ConfirmProvider>
   );
 }

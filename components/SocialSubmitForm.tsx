@@ -43,9 +43,12 @@ async function compressImage(file: File): Promise<string> {
 export default function SocialSubmitForm({
   admin = false,
   onDone,
+  onCancel,
 }: {
   admin?: boolean;
   onDone?: (p: SocialPost) => void;
+  /** Shows a বাতিল button next to the submit button. */
+  onCancel?: () => void;
 }) {
   const [platform, setPlatform] = useState('facebook');
   const [sourceName, setSourceName] = useState('');
@@ -222,10 +225,17 @@ export default function SocialSubmitForm({
         </p>
       )}
 
-      <button type="submit" disabled={busy} className="btn-gradient flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold disabled:opacity-60">
-        <IconSend className="h-4 w-4" />
-        {busy ? 'অপেক্ষা করুন…' : admin ? 'প্রকাশ করুন' : 'যাচাইয়ের জন্য পাঠান'}
-      </button>
+      <div className="flex gap-3">
+        <button type="submit" disabled={busy} className="btn-gradient flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold disabled:opacity-60">
+          <IconSend className="h-4 w-4" />
+          {busy ? 'অপেক্ষা করুন…' : admin ? 'প্রকাশ করুন' : 'যাচাইয়ের জন্য পাঠান'}
+        </button>
+        {onCancel && (
+          <button type="button" onClick={onCancel} disabled={busy} className="min-h-12 rounded-xl border border-line-strong px-5 text-sm font-semibold text-ink transition hover:bg-overlay disabled:opacity-60">
+            বাতিল
+          </button>
+        )}
+      </div>
     </form>
   );
 }

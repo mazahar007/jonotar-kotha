@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { categoryOf, type SocialPost } from '@/lib/social';
 import { timeAgoBn } from '@/lib/time';
 import SocialSubmitForm from './SocialSubmitForm';
+import { useConfirm } from '@/components/ConfirmProvider';
 
 /**
  * Phase 30 — admin moderation for সোশ্যাল মিডিয়া লাইভ পোস্ট:
@@ -32,8 +33,9 @@ export default function AdminSocial() {
     load();
   }
 
+  const ask = useConfirm();
   async function remove(id: number) {
-    if (!confirm('পোস্টটি মুছে ফেলবেন?')) return;
+    if (!(await ask({ message: 'পোস্টটি মুছে যাবে।' }))) return;
     await fetch(`/api/social-posts/${id}`, { method: 'DELETE' });
     load();
   }
@@ -55,7 +57,7 @@ export default function AdminSocial() {
 
       {showForm && (
         <div className="rounded-2xl border border-line bg-surface p-4">
-          <SocialSubmitForm admin onDone={() => load()} />
+          <SocialSubmitForm admin onDone={() => load()} onCancel={() => setShowForm(false)} />
         </div>
       )}
 

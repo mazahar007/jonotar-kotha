@@ -197,7 +197,7 @@ export default function SocialFeedClient() {
                 <IconX className="h-5 w-5" />
               </button>
             </div>
-            <SocialSubmitForm />
+            <SocialSubmitForm onCancel={() => setShowForm(false)} />
           </div>
         </div>
       )}

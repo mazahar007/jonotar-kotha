@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
 import type { SurveyTargetLevel, SurveyWithState } from '@/lib/types';
+import { useConfirm } from '@/components/ConfirmProvider';
 
 const LEVELS: { value: SurveyTargetLevel; label: string }[] = [
   { value: 'all', label: 'সারা দেশ' },
@@ -100,8 +101,9 @@ export default function AdminSurveys() {
     else alert('আপডেট করা যায়নি');
   }
 
+  const ask = useConfirm();
   async function remove(id: number) {
-    if (!confirm('জরিপটি মুছে ফেলবেন? সব ভোটও মুছে যাবে।')) return;
+    if (!(await ask({ message: 'জরিপটি ও এর সব ভোট মুছে যাবে।' }))) return;
     const res = await fetch(`/api/surveys/${id}`, { method: 'DELETE' });
     if (res.ok) {
       if (openId === id) setOpenId(null);
@@ -166,9 +168,25 @@ export default function AdminSurveys() {
             </div>
           )}
           {formError && <p className="text-sm font-semibold text-brand">{formError}</p>}
-          <button onClick={create} disabled={saving} className="w-full rounded-2xl btn-gradient py-3 font-bold text-white disabled:opacity-50">
-            {saving ? 'তৈরি হচ্ছে...' : 'জরিপ প্রকাশ করুন'}
-          </button>
+          <div className="flex gap-2">
+            <button onClick={create} disabled={saving} className="flex-1 rounded-2xl btn-gradient py-3 font-bold text-white disabled:opacity-50">
+              {saving ? 'তৈরি হচ্ছে...' : 'জরিপ প্রকাশ করুন'}
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => {
+                setQuestion('');
+                setOptions(['', '']);
+                setLevel('all');
+                setLoc(EMPTY_LOCATION);
+                setFormError('');
+              }}
+              className="rounded-2xl border border-line-strong px-5 py-3 font-bold text-ink transition hover:bg-overlay disabled:opacity-50"
+            >
+              বাতিল
+            </button>
+          </div>
         </div>
       </div>
 
