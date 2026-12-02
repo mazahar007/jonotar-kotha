@@ -1,11 +1,27 @@
 import { ok } from '@/lib/api';
-import { isConfigured, supabaseProblem } from '@/lib/supabase';
+import { getSupabase, isConfigured, supabaseProblem } from '@/lib/supabase';
 
 /**
  * Health + setup check. `env` only says whether each variable is present
  * (never its value), so a missing Vercel setting can be spotted from the
  * browser: /api/health.
  */
+/** Read-only probe: does each table exist and answer a 1-row select? */
+async function probeTables(): Promise<Record<string, string> | null> {
+  const supa = getSupabase();
+  if (!supa) return null;
+  const out: Record<string, string> = {};
+  for (const t of ['categories', 'reports', 'members', 'roads', 'social_posts', 'settings']) {
+    try {
+      const { error } = await supa.from(t).select('id', { head: true, count: 'exact' }).limit(1);
+      out[t] = error ? `missing/blocked (${(error.code || 'err').toString().slice(0, 12)})` : 'ok';
+    } catch {
+      out[t] = 'unreachable';
+    }
+  }
+  return out;
+}
+
 export async function GET() {
   const has = (k: string) => Boolean(process.env[k] && process.env[k]!.trim());
   const url = has('SUPABASE_URL') || has('NEXT_PUBLIC_SUPABASE_URL');
@@ -21,6 +37,7 @@ export async function GET() {
     problem: supabaseProblem(),
     app: 'jonotar-kotha',
     env: { supabase_url: url, service_role_key: key, admin_passcode: has('ADMIN_PASSCODE'), session_secret: has('SESSION_SECRET') },
+    tables: await probeTables(),
     missing,
   });
 }
