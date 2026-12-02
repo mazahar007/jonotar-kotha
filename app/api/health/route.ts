@@ -14,7 +14,7 @@ async function probeTables(): Promise<Record<string, string> | null> {
   for (const t of ['categories', 'reports', 'members', 'roads', 'social_posts', 'settings']) {
     try {
       const { error } = await supa.from(t).select('id', { head: true, count: 'exact' }).limit(1);
-      out[t] = error ? `missing/blocked (${(error.code || 'err').toString().slice(0, 12)})` : 'ok';
+      out[t] = error ? `${(error.code || 'no-code').toString().slice(0, 12)}: ${(error.message || '').slice(0, 90)}` : 'ok';
     } catch {
       out[t] = 'unreachable';
     }
