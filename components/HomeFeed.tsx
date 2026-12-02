@@ -15,8 +15,7 @@ import SiteFooter from './SiteFooter';
 /**
  * Everything below the reports section, in the zilaseba-redesign
  * reference's look. Phase 23 — one screen per section on desktop:
- * সেফটি → রোড → কমিউনিটি (heading + stats | tabbed leaderboard) →
- * red emergency banner + footer sharing the last screen.
+ * সেফটি → জরুরি ব্যানার → রোড → কমিউনিটি (heading + stats | tabbed leaderboard) → footer.
  */
 export default function HomeFeed({
   reports,
@@ -33,6 +32,12 @@ export default function HomeFeed({
     <>
       <HomeSection orb="mid-left" tone="brand">
         <SafetyScoreSection />
+      </HomeSection>
+
+      {/* জরুরি সাহায্য দরকার? — right after the safety score (user request).
+          A compact band, not a full screen: the banner is short. */}
+      <HomeSection orb={null} className="py-10 sm:py-14 lg:py-16">
+        <EmergencyBanner numbers={emergencyNumbers} />
       </HomeSection>
 
       <HomeSection orb="bottom-right" tone="violet">
@@ -66,13 +71,7 @@ export default function HomeFeed({
         </div>
       </HomeSection>
 
-      {/* Last screen: emergency banner centred in the space above the footer */}
-      <div className="section-fullbleed lg:flex lg:min-h-svh lg:flex-col">
-        <HomeSection orb={null} className="pb-16 pt-4 sm:pb-20 lg:flex lg:flex-1 lg:flex-col lg:justify-center lg:py-24">
-          <EmergencyBanner numbers={emergencyNumbers} />
-        </HomeSection>
-        <SiteFooter siteName={siteName} numbers={emergencyNumbers} />
-      </div>
+      <SiteFooter siteName={siteName} numbers={emergencyNumbers} />
     </>
   );
 }
