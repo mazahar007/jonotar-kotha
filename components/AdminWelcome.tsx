@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { WelcomeConfig } from '@/lib/settings';
 import { IconCamera } from './icons';
 import { WelcomeCard } from './WelcomePopup';
+import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 
 const inputCls = 'w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-brand';
 const labelCls = 'mb-1.5 block text-xs font-semibold text-ink-soft';
@@ -173,8 +174,8 @@ export default function AdminWelcome() {
           <p className={`rounded-xl px-3.5 py-2.5 text-sm font-semibold ${msg.ok ? 'bg-emerald-500/10 text-emerald-300' : 'bg-red-500/10 text-red-300'}`}>{msg.text}</p>
         )}
 
-        <div className="flex flex-wrap gap-3">
-          <button type="button" onClick={save} disabled={busy || !dirty} className="min-h-12 flex-1 rounded-2xl btn-gradient font-bold text-white disabled:opacity-50">
+        <div className="grid grid-cols-2 gap-3">
+          <button type="button" onClick={save} disabled={busy || !dirty} className="min-h-12 rounded-2xl btn-gradient font-bold text-white disabled:opacity-50">
             {busy ? 'অপেক্ষা করুন…' : 'সংরক্ষণ করুন'}
           </button>
           <button
@@ -184,11 +185,11 @@ export default function AdminWelcome() {
               setForm(saved);
               setMsg(null);
             }}
-            className="min-h-12 rounded-2xl border border-line-strong px-5 font-bold text-ink transition hover:bg-overlay disabled:opacity-50"
+            className={`min-h-12 rounded-2xl ${BTN_CANCEL}`}
           >
             বাতিল
           </button>
-          <button type="button" onClick={() => setPreview(true)} className="min-h-12 rounded-2xl border border-brand/40 px-5 font-bold text-brand transition hover:bg-brand/10">
+          <button type="button" onClick={() => setPreview(true)} className="col-span-2 min-h-12 rounded-2xl border border-brand/40 px-5 font-bold text-brand transition hover:bg-brand/10">
             প্রিভিউ দেখুন
           </button>
         </div>

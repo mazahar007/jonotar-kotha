@@ -5,6 +5,7 @@ import { categoryOf, type SocialPost } from '@/lib/social';
 import { timeAgoBn } from '@/lib/time';
 import SocialSubmitForm from './SocialSubmitForm';
 import { useConfirm } from '@/components/ConfirmProvider';
+import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 
 /**
  * Phase 30 — admin moderation for সোশ্যাল মিডিয়া লাইভ পোস্ট:
@@ -102,7 +103,7 @@ export default function AdminSocial() {
                       মূল পোস্ট ↗
                     </a>
                   )}
-                  <button onClick={() => remove(p.id)} className={`${btn} bg-red-500/15 text-red-300`}>
+                  <button onClick={() => remove(p.id)} className={BTN_DELETE}>
                     মুছুন
                   </button>
                 </div>

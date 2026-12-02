@@ -17,6 +17,7 @@ import AdminSocial from '@/components/AdminSocial';
 import AdminWelcome from '@/components/AdminWelcome';
 import AdminSurveys from '@/components/AdminSurveys';
 import { ConfirmProvider, useConfirm } from '@/components/ConfirmProvider';
+import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from '@/components/adminStyles';
 
 type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'guides' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'settings';
 
@@ -400,16 +401,10 @@ function AdminPageInner() {
                   )}
                 </div>
                 <div className="flex shrink-0 gap-1.5">
-                  <button
-                    onClick={() => openEdit(r)}
-                    className="rounded-full bg-cream-dark px-3 py-1.5 text-xs font-bold text-ink"
-                  >
+                  <button onClick={() => openEdit(r)} className={BTN_EDIT}>
                     এডিট
                   </button>
-                  <button
-                    onClick={() => remove(r.id)}
-                    className="rounded-full bg-red-500/15 px-3 py-1.5 text-xs font-bold text-red-300"
-                  >
+                  <button onClick={() => remove(r.id)} className={BTN_DELETE}>
                     মুছুন
                   </button>
                 </div>
@@ -488,8 +483,8 @@ function AdminPageInner() {
                 </label>
               ))}
             </div>
-            <div className="mt-5 flex gap-3">
-              <button onClick={save} className="min-h-12 flex-1 rounded-2xl btn-gradient font-bold text-white">
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <button onClick={save} className="min-h-12 rounded-2xl btn-gradient font-bold text-white">
                 সংরক্ষণ করুন
               </button>
               <button
@@ -498,7 +493,7 @@ function AdminPageInner() {
                   setEditing(null);
                   setAdding(false);
                 }}
-                className="min-h-12 rounded-2xl border border-line-strong px-5 font-bold text-ink transition hover:bg-overlay"
+                className={`min-h-12 rounded-2xl ${BTN_CANCEL}`}
               >
                 বাতিল
               </button>

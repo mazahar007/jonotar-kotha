@@ -83,7 +83,7 @@ export default function AdminComments() {
                 onClick={() => remove(c.id)}
                 disabled={deleting === c.id}
                 aria-label="মন্তব্য মুছুন"
-                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-red-50 text-red-600 hover:bg-red-100 disabled:opacity-50"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl bg-red-500/15 text-red-300 ring-1 ring-inset ring-red-500/25 transition hover:bg-red-500/25 disabled:opacity-50"
               >
                 <IconX className="h-5 w-5" />
               </button>

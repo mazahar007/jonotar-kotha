@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { SOCIAL_CATEGORIES, SOCIAL_PLATFORMS, type SocialPost } from '@/lib/social';
 import DistrictPicker, { type DistrictValue } from './DistrictPicker';
 import { IconCamera, IconSend } from './icons';
+import { BTN_CANCEL } from './adminStyles';
 
 const inputCls =
   'w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink outline-none placeholder:text-ink-soft/60 focus:border-brand';
@@ -225,13 +226,13 @@ export default function SocialSubmitForm({
         </p>
       )}
 
-      <div className="flex gap-3">
-        <button type="submit" disabled={busy} className="btn-gradient flex min-h-12 flex-1 items-center justify-center gap-2 rounded-xl text-sm font-semibold disabled:opacity-60">
+      <div className={onCancel ? 'grid grid-cols-2 gap-3' : ''}>
+        <button type="submit" disabled={busy} className="btn-gradient flex min-h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-semibold disabled:opacity-60">
           <IconSend className="h-4 w-4" />
           {busy ? 'অপেক্ষা করুন…' : admin ? 'প্রকাশ করুন' : 'যাচাইয়ের জন্য পাঠান'}
         </button>
         {onCancel && (
-          <button type="button" onClick={onCancel} disabled={busy} className="min-h-12 rounded-xl border border-line-strong px-5 text-sm font-semibold text-ink transition hover:bg-overlay disabled:opacity-60">
+          <button type="button" onClick={onCancel} disabled={busy} className={`min-h-12 rounded-xl text-sm ${BTN_CANCEL}`}>
             বাতিল
           </button>
         )}

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
 import type { SurveyTargetLevel, SurveyWithState } from '@/lib/types';
 import { useConfirm } from '@/components/ConfirmProvider';
+import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 
 const LEVELS: { value: SurveyTargetLevel; label: string }[] = [
   { value: 'all', label: 'সারা দেশ' },
@@ -140,7 +141,7 @@ export default function AdminSurveys() {
                   className={inputCls}
                 />
                 {options.length > 2 && (
-                  <button onClick={() => setOptions(options.filter((_, j) => j !== i))} className="shrink-0 rounded-xl bg-red-50 px-3 text-sm font-bold text-brand">
+                  <button onClick={() => setOptions(options.filter((_, j) => j !== i))} className="shrink-0 rounded-xl bg-red-500/15 px-3 text-sm font-bold text-red-300 ring-1 ring-inset ring-red-500/25 transition hover:bg-red-500/25">
                     মুছুন
                   </button>
                 )}
@@ -167,9 +168,9 @@ export default function AdminSurveys() {
               <LocationPicker value={loc} onChange={setLoc} />
             </div>
           )}
-          {formError && <p className="text-sm font-semibold text-brand">{formError}</p>}
-          <div className="flex gap-2">
-            <button onClick={create} disabled={saving} className="flex-1 rounded-2xl btn-gradient py-3 font-bold text-white disabled:opacity-50">
+          {formError && <p className="text-sm font-semibold text-red-300">{formError}</p>}
+          <div className="grid grid-cols-2 gap-2">
+            <button onClick={create} disabled={saving} className="rounded-2xl btn-gradient py-3 font-bold text-white disabled:opacity-50">
               {saving ? 'তৈরি হচ্ছে...' : 'জরিপ প্রকাশ করুন'}
             </button>
             <button
@@ -182,7 +183,7 @@ export default function AdminSurveys() {
                 setLoc(EMPTY_LOCATION);
                 setFormError('');
               }}
-              className="rounded-2xl border border-line-strong px-5 py-3 font-bold text-ink transition hover:bg-overlay disabled:opacity-50"
+              className={`rounded-2xl py-3 ${BTN_CANCEL}`}
             >
               বাতিল
             </button>
@@ -204,7 +205,7 @@ export default function AdminSurveys() {
                   {s.status === 'active' ? 'চলমান' : 'বন্ধ'}
                 </p>
               </div>
-              <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${s.status === 'active' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-50 text-brand'}`}>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${s.status === 'active' ? 'bg-emerald-500/15 text-emerald-300' : 'bg-red-500/15 text-red-300'}`}>
                 {s.status === 'active' ? 'চলমান' : 'বন্ধ'}
               </span>
             </div>
@@ -212,10 +213,10 @@ export default function AdminSurveys() {
               <button onClick={() => openResults(s.id)} className="rounded-full btn-gradient px-3 py-1.5 text-xs font-bold text-white">
                 {openId === s.id ? 'ফলাফল লুকান' : 'ফলাফল দেখুন'}
               </button>
-              <button onClick={() => toggleStatus(s)} className="rounded-full bg-cream-dark px-3 py-1.5 text-xs font-bold text-ink">
+              <button onClick={() => toggleStatus(s)} className="rounded-full border border-line-strong px-3 py-1.5 text-xs font-bold text-ink transition hover:bg-overlay">
                 {s.status === 'active' ? 'বন্ধ করুন' : 'আবার চালু করুন'}
               </button>
-              <button onClick={() => remove(s.id)} className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-brand">
+              <button onClick={() => remove(s.id)} className={BTN_DELETE}>
                 মুছুন
               </button>
             </div>

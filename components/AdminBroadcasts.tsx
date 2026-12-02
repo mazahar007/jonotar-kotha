@@ -5,6 +5,7 @@ import { IconAlert, IconCheck, IconMegaphone, IconSend, IconX } from './icons';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from './LocationPicker';
 import { bnNum } from '@/lib/time';
 import { useConfirm } from '@/components/ConfirmProvider';
+import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 
 interface Broadcast {
   id: number;
@@ -135,7 +136,7 @@ export default function AdminBroadcasts() {
       {/* Create form */}
       <div className="rounded-2xl bg-surface border border-line p-4 shadow-sm">
         <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-red-100 text-brand">
+          <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-red-500/15 text-red-300">
             <IconMegaphone className="h-6 w-6" />
           </span>
           <div>
@@ -206,11 +207,11 @@ export default function AdminBroadcasts() {
           )}
         </div>
 
-        <div className="mt-4 flex gap-2">
+        <div className="mt-4 grid grid-cols-2 gap-2">
           <button
             onClick={create}
             disabled={busy || !title.trim() || !body.trim()}
-            className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-2xl btn-gradient py-3 text-sm font-bold text-white disabled:opacity-50"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-2xl btn-gradient py-3 text-sm font-bold text-white disabled:opacity-50"
           >
             <IconSend className="h-4 w-4" />
             {busy ? 'প্রকাশ হচ্ছে...' : 'প্রকাশ ও পাঠান'}
@@ -226,7 +227,7 @@ export default function AdminBroadcasts() {
               setError('');
               setResult(null);
             }}
-            className="min-h-11 rounded-2xl border border-line-strong px-5 text-sm font-bold text-ink transition hover:bg-overlay disabled:opacity-50"
+            className={`min-h-11 rounded-2xl text-sm ${BTN_CANCEL}`}
           >
             বাতিল
           </button>
@@ -244,9 +245,9 @@ export default function AdminBroadcasts() {
           </div>
         )}
         {error && (
-          <div className="mt-3 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm">
-            <IconX className="mt-0.5 h-4 w-4 shrink-0 text-brand" />
-            <p className="text-brand">{error}</p>
+          <div className="mt-3 flex items-start gap-2 rounded-xl bg-red-500/10 p-3 text-sm">
+            <IconX className="mt-0.5 h-4 w-4 shrink-0 text-red-300" />
+            <p className="text-red-300">{error}</p>
           </div>
         )}
       </div>
@@ -285,7 +286,7 @@ export default function AdminBroadcasts() {
                   </div>
                   <button
                     onClick={() => remove(b.id)}
-                    className="min-h-11 shrink-0 rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-brand"
+                    className={`min-h-11 ${BTN_DELETE}`}
                   >
                     মুছুন
                   </button>

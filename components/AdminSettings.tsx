@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import type { EmergencyNumber, SiteSettings } from '@/lib/settings';
 import { IconX } from '@/components/icons';
 import { useConfirm } from '@/components/ConfirmProvider';
+import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 
 /**
  * Phase 21aj — admin "সেটিংস" tab: the site's editable content.
@@ -169,11 +170,11 @@ export default function AdminSettings() {
 
       {msg && <p className="rounded-xl bg-surface border border-line px-4 py-3 text-center text-sm font-bold text-ink">{msg}</p>}
 
-      <div className="flex gap-3">
+      <div className="grid grid-cols-2 gap-3">
         <button
           onClick={save}
           disabled={busy}
-          className="min-h-12 flex-1 rounded-2xl btn-gradient font-bold text-white disabled:opacity-50"
+          className="min-h-12 rounded-2xl btn-gradient font-bold text-white disabled:opacity-50"
         >
           {busy ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
         </button>
@@ -186,7 +187,7 @@ export default function AdminSettings() {
             setPillsText(saved.pills);
             setMsg('');
           }}
-          className="min-h-12 rounded-2xl border border-line-strong px-5 font-bold text-ink transition hover:bg-overlay disabled:opacity-50"
+          className={`min-h-12 rounded-2xl ${BTN_CANCEL}`}
         >
           বাতিল
         </button>

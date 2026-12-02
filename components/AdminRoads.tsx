@@ -5,6 +5,7 @@ import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/compon
 import RoadStatusBadge from '@/components/RoadStatusBadge';
 import type { Road, RoadDetail } from '@/lib/types';
 import { useConfirm } from '@/components/ConfirmProvider';
+import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 
 const inputCls =
   'w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-brand';
@@ -209,15 +210,15 @@ export default function AdminRoads() {
           <p className="mb-2 text-xs font-bold text-ink-soft">{form.kind === 'spot' ? 'স্থানটির এলাকা' : 'রোডের এলাকা'}</p>
           <LocationPicker value={form.loc} onChange={(loc) => setForm({ ...form, loc })} />
         </div>
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2">
           <button
             onClick={save}
             disabled={saving}
-            className="flex-1 rounded-2xl btn-gradient py-3 font-bold text-white disabled:opacity-50"
+            className="rounded-2xl btn-gradient py-3 font-bold text-white disabled:opacity-50"
           >
             {saving ? 'সংরক্ষণ হচ্ছে...' : 'সংরক্ষণ করুন'}
           </button>
-          <button onClick={closeForm} className="rounded-2xl border border-line-strong px-5 py-3 font-bold text-ink transition hover:bg-overlay">
+          <button onClick={closeForm} className={`rounded-2xl py-3 ${BTN_CANCEL}`}>
             বাতিল
           </button>
         </div>
@@ -281,16 +282,10 @@ export default function AdminRoads() {
               >
                 {openId === r.id ? 'আপডেট লুকান' : 'আপডেটসমূহ'}
               </button>
-              <button
-                onClick={() => openEdit(r)}
-                className="rounded-full bg-cream-dark px-3 py-1.5 text-xs font-bold text-ink"
-              >
+              <button onClick={() => openEdit(r)} className={BTN_EDIT}>
                 এডিট
               </button>
-              <button
-                onClick={() => remove(r.id)}
-                className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-brand"
-              >
+              <button onClick={() => remove(r.id)} className={BTN_DELETE}>
                 মুছুন
               </button>
             </div>
@@ -313,10 +308,7 @@ export default function AdminRoads() {
                           <p className="mt-1 text-sm text-ink">{u.note}</p>
                           <p className="mt-0.5 text-xs text-ink-soft">— {u.reporter_name || 'বেনামী'}</p>
                         </div>
-                        <button
-                          onClick={() => deleteUpdate(r.id, u.id)}
-                          className="shrink-0 rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-brand"
-                        >
+                        <button onClick={() => deleteUpdate(r.id, u.id)} className={BTN_DELETE}>
                           মুছুন
                         </button>
                       </div>

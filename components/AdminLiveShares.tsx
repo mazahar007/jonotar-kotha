@@ -81,14 +81,14 @@ export default function AdminLiveShares() {
                   href={`/live/${s.id}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="rounded-full bg-cream-dark px-3 py-1.5 text-xs font-bold text-ink"
+                  className="rounded-full border border-line-strong px-3 py-1.5 text-xs font-bold text-ink transition hover:bg-overlay"
                 >
                   লাইভ দেখুন
                 </a>
                 {s.is_active && (
                   <button
                     onClick={() => stop(s.id)}
-                    className="rounded-full bg-red-50 px-3 py-1.5 text-xs font-bold text-brand"
+                    className="rounded-full bg-red-500/15 px-3 py-1.5 text-xs font-bold text-red-300 ring-1 ring-inset ring-red-500/25 transition hover:bg-red-500/25"
                   >
                     বন্ধ করুন
                   </button>
