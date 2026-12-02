@@ -12,13 +12,23 @@ import { DEFAULT_SETTINGS, getSettings } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
 
+/** One failing data source must never take the whole home page down. */
+async function safe<T>(load: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await load();
+  } catch (e) {
+    console.error('home data load failed:', e instanceof Error ? e.message : e);
+    return fallback;
+  }
+}
+
 export default async function HomePage() {
   const [categories, reports, volunteers, updates, settings] = await Promise.all([
-    getCategories(),
-    getReports(),
-    getVolunteers(),
-    getMunicipalityUpdates(),
-    getSettings(),
+    safe(() => getCategories(), []),
+    safe(() => getReports(), []),
+    safe(() => getVolunteers(), []),
+    safe(() => getMunicipalityUpdates(), []),
+    safe(() => getSettings(), DEFAULT_SETTINGS),
   ]);
   return (
     <>
