@@ -24,16 +24,19 @@ async function fetchList(url: string): Promise<LocRow[]> {
   }
 }
 
-async function mutate(url: string, method: string, body?: Record<string, unknown>): Promise<boolean> {
+/** ok, or the server's own explanation of what went wrong. */
+async function mutate(url: string, method: string, body?: Record<string, unknown>): Promise<{ ok: boolean; error?: string }> {
   try {
     const res = await fetch(url, {
       method,
       headers: { 'Content-Type': 'application/json' },
       body: body ? JSON.stringify(body) : undefined,
     });
-    return res.ok;
+    if (res.ok) return { ok: true };
+    const data = await res.json().catch(() => ({}));
+    return { ok: false, error: typeof data.error === 'string' ? data.error : undefined };
   } catch {
-    return false;
+    return { ok: false, error: 'সার্ভারের সাথে যোগাযোগ করা যায়নি — ইন্টারনেট দেখে আবার চেষ্টা করুন' };
   }
 }
 
@@ -104,25 +107,26 @@ function LevelList({
       return;
     }
     const body = { ...form, ...(parent && parentId ? { [parent.key]: parentId } : {}) };
-    const okSave =
+    const saved =
       editing === 'new'
         ? await mutate(endpoint, 'POST', body)
         : await mutate(`${endpoint}/${editing}`, 'PATCH', body);
-    if (okSave) {
+    if (saved.ok) {
       setEditing(null);
       onChanged();
     } else {
-      setError('সংরক্ষণ করা যায়নি (Supabase সেটআপ করা থাকলে আবার চেষ্টা করুন)');
+      setError(saved.error || 'সংরক্ষণ করা যায়নি');
     }
   }
 
   async function remove(r: LocRow) {
     if (!(await ask({ message: `"${r.name_bn}" মুছে যাবে — এর নিচের সব স্তরও মুছে যাবে।` }))) return;
-    if (await mutate(`${endpoint}/${r.id}`, 'DELETE')) {
+    const del = await mutate(`${endpoint}/${r.id}`, 'DELETE');
+    if (del.ok) {
       if (selectedId === r.id && onSelect) onSelect(null);
       onChanged();
     } else {
-      alert('মোছা যায়নি');
+      alert(del.error || 'মোছা যায়নি');
     }
   }
 

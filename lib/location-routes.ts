@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { err, needSupa, ok, requireAdmin } from './api';
+import { dbErr, err, needSupa, ok, requireAdmin } from './api';
 
 const TABLES = ['divisions', 'districts', 'upazilas', 'thanas', 'unions'] as const;
 export type LocationTable = (typeof TABLES)[number];
@@ -23,7 +23,7 @@ export function locationCollection(
     const body = await req.json().catch(() => ({}));
     delete body.id;
     const { data, error } = await supa.from(table).insert(body).select().single();
-    if (error) return err('সংরক্ষণ করা যায়নি');
+    if (error) return dbErr(error, 'সংরক্ষণ করা যায়নি');
     return ok(data, 201);
   }
 
@@ -40,7 +40,7 @@ export function locationItem(table: LocationTable) {
     const body = await req.json().catch(() => ({}));
     delete body.id;
     const { data, error } = await supa.from(table).update(body).eq('id', id).select().single();
-    if (error) return err('আপডেট করা যায়নি');
+    if (error) return dbErr(error, 'আপডেট করা যায়নি');
     return ok(data);
   }
 
@@ -50,7 +50,7 @@ export function locationItem(table: LocationTable) {
     if (!supa) return res;
     const { id } = await params;
     const { error } = await supa.from(table).delete().eq('id', id);
-    if (error) return err('মোছা যায়নি');
+    if (error) return dbErr(error, 'মোছা যায়নি');
     return ok({ ok: true });
   }
 
