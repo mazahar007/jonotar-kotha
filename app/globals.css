@@ -6,7 +6,7 @@
    in both themes. :root = light/white, .dark = lighter dark.
    ============================================================ */
 @theme {
-  --font-bengali: "Hind Siliguri", "Noto Sans Bengali", system-ui, sans-serif;
+  --font-bengali: "Noto Sans Bengali", "Noto Sans Bengali UI", "Kohinoor Bangla", "Bangla Sangam MN", "Nirmala UI", "Vrinda", system-ui, sans-serif;
 
   /* page + alt backgrounds → theme vars */
   --color-cream: var(--bg);
