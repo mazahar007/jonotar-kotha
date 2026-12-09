@@ -8,12 +8,19 @@ import { IconPhone } from './icons';
  * ("জরুরি রক্তের প্রয়োজন?"): red gradient + noise, pinging icon tile,
  * white primary button. Same in both themes.
  */
-export default function EmergencyBanner({ numbers }: { numbers: EmergencyNumber[] }) {
+export default function EmergencyBanner({
+  numbers,
+  fullWidth = false,
+}: {
+  numbers: EmergencyNumber[];
+  /** Edge-to-edge red band (content stays centred in max-w-7xl). */
+  fullWidth?: boolean;
+}) {
   return (
-    <div className="relative overflow-hidden rounded-3xl">
+    <div className={`relative overflow-hidden ${fullWidth ? '' : 'rounded-3xl'}`}>
       <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-red-600 via-red-500 to-red-600" />
       <div aria-hidden className="noise absolute inset-0" />
-      <div className="relative px-6 py-10 sm:px-14 sm:py-14">
+      <div className={fullWidth ? 'relative mx-auto w-full max-w-7xl px-4 py-12 sm:px-6 sm:py-14 lg:py-16' : 'relative px-6 py-10 sm:px-14 sm:py-14'}>
         <div className="flex flex-col gap-8 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
             <div className="relative shrink-0 self-start sm:self-auto">

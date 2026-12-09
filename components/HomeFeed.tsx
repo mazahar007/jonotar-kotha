@@ -36,10 +36,10 @@ export default function HomeFeed({
       </HomeSection>
 
       {/* জরুরি সাহায্য দরকার? — right after the safety score (user request).
-          A compact band, not a full screen: the banner is short. */}
-      <HomeSection orb={null} className="py-6 sm:py-8 lg:py-10">
-        <EmergencyBanner numbers={emergencyNumbers} />
-      </HomeSection>
+          Full page width, edge to edge (user request). */}
+      <section className="section-fullbleed relative">
+        <EmergencyBanner numbers={emergencyNumbers} fullWidth />
+      </section>
 
       {/* সেবা ডিরেক্টরি — district-wise hospital / police / fire / ambulance numbers. */}
       <HomeSection orb="top-left" tone="teal">
