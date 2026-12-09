@@ -162,35 +162,8 @@ export interface WelcomeConfig {
   social_links: SocialLink[];
 }
 
-export const SOCIAL_PLATFORMS = ['facebook', 'youtube', 'instagram', 'x', 'tiktok', 'whatsapp', 'telegram', 'website'] as const;
-export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];
-export interface SocialLink {
-  platform: SocialPlatform;
-  url: string;
-}
-
-/** Keep only known platforms with an https link (max one per platform). */
-export function cleanSocialLinks(v: unknown): SocialLink[] {
-  let arr: unknown = v;
-  if (typeof v === 'string') {
-    try {
-      arr = JSON.parse(v);
-    } catch {
-      return [];
-    }
-  }
-  if (!Array.isArray(arr)) return [];
-  const out: SocialLink[] = [];
-  for (const x of arr) {
-    const o = x as Record<string, unknown>;
-    const platform = String(o?.platform ?? '') as SocialPlatform;
-    const url = String(o?.url ?? '').trim();
-    if (!SOCIAL_PLATFORMS.includes(platform) || !/^https:\/\/\S+$/i.test(url) || url.length > 500) continue;
-    if (out.some((l) => l.platform === platform)) continue;
-    out.push({ platform, url });
-  }
-  return out;
-}
+import { cleanSocialLinks, type SocialLink } from './social-links';
+export { cleanSocialLinks, normalizeSocialUrl, SOCIAL_PLATFORMS, type SocialLink, type SocialPlatform } from './social-links';
 
 export const DEFAULT_WELCOME: WelcomeConfig = {
   enabled: true,

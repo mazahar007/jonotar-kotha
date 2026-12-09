@@ -1,4 +1,4 @@
-import type { SocialLink, SocialPlatform } from '@/lib/settings';
+import type { SocialLink, SocialPlatform } from '@/lib/social-links';
 
 /** Bangla names + brand colour for each platform. */
 export const SOCIAL_META: Record<SocialPlatform, { label: string; bg: string }> = {

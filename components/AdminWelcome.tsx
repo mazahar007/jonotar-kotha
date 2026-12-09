@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { SOCIAL_PLATFORMS, type SocialPlatform, type WelcomeConfig } from '@/lib/settings';
+import type { WelcomeConfig } from '@/lib/settings';
+import { normalizeSocialUrl, SOCIAL_PLATFORMS, type SocialPlatform } from '@/lib/social-links';
 import { SOCIAL_META, SocialGlyph } from './SocialIcons';
 import { IconCamera } from './icons';
 import { WelcomeCard } from './WelcomePopup';
@@ -75,7 +76,7 @@ export default function AdminWelcome() {
     next.sort((a, b) => SOCIAL_PLATFORMS.indexOf(a.platform) - SOCIAL_PLATFORMS.indexOf(b.platform));
     set('social_links', next);
   };
-  const badLinks = form.social_links.filter((l) => !/^https:\/\/\S+$/i.test(l.url.trim()));
+  const badLinks = form.social_links.filter((l) => !normalizeSocialUrl(l.url));
 
   async function pickImage(f: File | undefined) {
     if (!f || !form) return;
@@ -232,6 +233,10 @@ export default function AdminWelcome() {
                 <input
                   value={linkOf(p)}
                   onChange={(e) => setLink(p, e.target.value)}
+                  onBlur={(e) => {
+                    const n = normalizeSocialUrl(e.target.value);
+                    if (n && n !== e.target.value) setLink(p, n);
+                  }}
                   placeholder={`${SOCIAL_META[p].label} লিংক (https://…)`}
                   inputMode="url"
                   className={inputCls}
@@ -239,7 +244,7 @@ export default function AdminWelcome() {
               </label>
             ))}
           </div>
-          {badLinks.length > 0 && <p className="text-xs font-semibold text-red-300">লিংক https:// দিয়ে শুরু হতে হবে — না হলে সেটা সংরক্ষণ হবে না।</p>}
+          {badLinks.length > 0 && <p className="text-xs font-semibold text-red-300">লাল চিহ্নিত লিংকটা সঠিক ওয়েব ঠিকানা নয় (যেমন facebook.com/আপনার-পেজ লিখুন) — এটা সংরক্ষণ হবে না।</p>}
         </div>
 
         {msg && (
