@@ -75,7 +75,7 @@ export default function CommunityBoards({ volunteers }: { volunteers: Volunteer[
       {/* Both cards share one grid cell (inactive one is invisible) so the
           box keeps the taller card's height — no jump when switching tabs. */}
       <div className="grid min-w-0 lg:col-start-2 lg:row-start-2 [&>*]:col-start-1 [&>*]:row-start-1 [&>*]:h-full">
-        <div aria-hidden={showTop} className={`${showTop ? 'invisible' : ''} [&>*]:![transition-property:border-color]`}>
+        <div aria-hidden={showTop} className={`${showTop ? 'invisible max-lg:hidden' : ''} [&>*]:![transition-property:border-color]`}>
           <LeaderboardCard
             title="স্বেচ্ছাসেবক লিডারবোর্ড"
             subtitle="এলাকার সেরা স্বেচ্ছাসেবকগণ"
@@ -85,7 +85,7 @@ export default function CommunityBoards({ volunteers }: { volunteers: Volunteer[
           />
         </div>
         {leaders.length > 0 && (
-          <div aria-hidden={!showTop} className={`${showTop ? '' : 'invisible'} [&>*]:![transition-property:border-color]`}>
+          <div aria-hidden={!showTop} className={`${showTop ? '' : 'invisible max-lg:hidden'} [&>*]:![transition-property:border-color]`}>
             <LeaderboardCard
               title="শীর্ষ অবদানকারী"
               subtitle="পয়েন্টে এলাকার সেরা সদস্যরা"

@@ -5,6 +5,7 @@ import type { EmergencyNumber } from '@/lib/settings';
 import CommunityBoards from './CommunityBoards';
 import EmergencyBanner from './EmergencyBanner';
 import HomeMemberSections from './HomeMemberSections';
+import HomeServicesSection from './HomeServicesSection';
 import HomeSection from './HomeSection';
 import HomeStatsStrip from './HomeStatsStrip';
 import RoadsExplorer from './RoadsExplorer';
@@ -38,6 +39,11 @@ export default function HomeFeed({
           A compact band, not a full screen: the banner is short. */}
       <HomeSection orb={null} className="py-10 sm:py-14 lg:py-16">
         <EmergencyBanner numbers={emergencyNumbers} />
+      </HomeSection>
+
+      {/* সেবা ডিরেক্টরি — district-wise hospital / police / fire / ambulance numbers. */}
+      <HomeSection orb="top-left" tone="teal">
+        <HomeServicesSection />
       </HomeSection>
 
       <HomeSection orb="bottom-right" tone="violet">

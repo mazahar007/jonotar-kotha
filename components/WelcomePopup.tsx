@@ -4,16 +4,22 @@ import { usePathname } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { WelcomeConfig } from '@/lib/settings';
 import { IconX } from './icons';
+import SocialIconRow from './SocialIcons';
 
 const SEEN_KEY = 'jk-welcome-seen';
-const SECS_KEY = 'jk-welcome-secs';
 /** Emergency / admin screens are never interrupted (and the clock pauses there). */
 const QUIET = ['/sos', '/admin', '/login', '/offline', '/live'];
 
 type Config = WelcomeConfig & { visitor: string };
 
 /** The card itself — also used by the admin "প্রিভিউ". */
-export function WelcomeCard({ cfg, onClose }: { cfg: Pick<WelcomeConfig, 'title' | 'message' | 'button' | 'image_url'>; onClose: () => void }) {
+export function WelcomeCard({
+  cfg,
+  onClose,
+}: {
+  cfg: Pick<WelcomeConfig, 'title' | 'message' | 'button' | 'image_url'> & Partial<Pick<WelcomeConfig, 'social_title' | 'social_links'>>;
+  onClose: () => void;
+}) {
   const btn = useRef<HTMLButtonElement | null>(null);
   useEffect(() => {
     btn.current?.focus();
@@ -53,6 +59,12 @@ export function WelcomeCard({ cfg, onClose }: { cfg: Pick<WelcomeConfig, 'title'
             {cfg.title}
           </h2>
           {cfg.message && <p className="mt-3 whitespace-pre-line text-[15px] leading-relaxed text-ink-soft">{cfg.message}</p>}
+          {cfg.social_links && cfg.social_links.length > 0 && (
+            <div className="mt-5 rounded-2xl bg-overlay p-4" data-testid="welcome-social">
+              {cfg.social_title && <p className="mb-3 text-sm font-bold text-ink">{cfg.social_title}</p>}
+              <SocialIconRow links={cfg.social_links} />
+            </div>
+          )}
           <button ref={btn} type="button" onClick={onClose} className="btn-gradient mt-6 min-h-12 w-full rounded-2xl text-base font-semibold">
             {cfg.button}
           </button>
@@ -63,20 +75,25 @@ export function WelcomeCard({ cfg, onClose }: { cfg: Pick<WelcomeConfig, 'title'
 }
 
 /**
- * Phase 31 — "ধন্যবাদ" popup for visitors. Shows after the admin-set number of
- * seconds actually spent on the site (the clock pauses while the tab is hidden
- * or on emergency/admin screens and survives page changes), once per IP: the
- * server sends a hash of the visitor's IP, the browser remembers the last hash
- * it showed the popup for, and a different hash (= new IP) shows it again.
+ * "ধন্যবাদ" popup for visitors.
+ * - First visit in this browser (or from a new IP): appears `seconds` after
+ *   the page loads (default 20).
+ * - Once it has been shown, every later page load in the same browser shows
+ *   it again after `repeat_seconds` (default 50) — unless the admin switched
+ *   the repeat off, then it stays hidden until the IP changes.
+ * Only time the tab is actually visible counts; emergency/admin screens are
+ * never interrupted. It appears at most once per page load.
  */
 export default function WelcomePopup() {
   const pathname = usePathname();
   const quiet = QUIET.some((p) => pathname === p || pathname.startsWith(p + '/'));
   const [cfg, setCfg] = useState<Config | null>(null);
+  const [delay, setDelay] = useState<number | null>(null);
   const [open, setOpen] = useState(false);
   const shown = useRef(false);
+  const secs = useRef(0);
 
-  // Load the settings once; skip everything if this IP has already seen it.
+  // Load the settings once per page load and decide the delay.
   useEffect(() => {
     let alive = true;
     fetch('/api/welcome', { cache: 'no-store' })
@@ -87,9 +104,11 @@ export default function WelcomePopup() {
         try {
           seen = localStorage.getItem(SEEN_KEY);
         } catch {
-          /* storage blocked — falls back to once per page load via `shown` */
+          /* storage blocked — treated as a first visit */
         }
-        if (seen === c.visitor) return;
+        if (seen !== c.visitor) setDelay(c.seconds);
+        else if (c.repeat_enabled) setDelay(c.repeat_seconds);
+        else return;
         setCfg(c);
       })
       .catch(() => {});
@@ -98,37 +117,24 @@ export default function WelcomePopup() {
     };
   }, []);
 
-  // The visible-time clock.
+  // The visible-time clock for this page load.
   useEffect(() => {
-    if (!cfg || shown.current) return;
-    const tick = () => {
+    if (!cfg || delay === null || shown.current) return;
+    const id = window.setInterval(() => {
       if (document.visibilityState !== 'visible' || quiet || shown.current) return;
-      let secs = 0;
-      try {
-        secs = Number(sessionStorage.getItem(SECS_KEY)) || 0;
-      } catch {
-        /* ignore */
-      }
-      secs += 1;
-      try {
-        sessionStorage.setItem(SECS_KEY, String(secs));
-      } catch {
-        /* ignore */
-      }
-      if (secs >= cfg.seconds) {
+      secs.current += 1;
+      if (secs.current >= delay) {
         shown.current = true;
         try {
           localStorage.setItem(SEEN_KEY, cfg.visitor); // remembered the moment it is shown
-          sessionStorage.removeItem(SECS_KEY);
         } catch {
           /* ignore */
         }
         setOpen(true);
       }
-    };
-    const id = window.setInterval(tick, 1000);
+    }, 1000);
     return () => window.clearInterval(id);
-  }, [cfg, quiet]);
+  }, [cfg, delay, quiet]);
 
   const close = useCallback(() => setOpen(false), []);
   if (!open || !cfg || quiet) return null;

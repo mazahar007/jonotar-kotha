@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { ok } from '@/lib/api';
-import { getReports } from '@/lib/store';
+import { getDistricts, getDivisions, getReports, getThanas, getUnions, getUpazilas } from '@/lib/store';
 import { getRoads } from '@/lib/roads-store';
 import { getReportStats } from '@/lib/report-comments';
 import {
@@ -19,23 +19,68 @@ function numParam(req: NextRequest, key: string): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
+const LEVELS = ['union_id', 'thana_id', 'upazila_id', 'district_id', 'division_id'] as const;
+type Level = (typeof LEVELS)[number];
+
+/** The most specific level the visitor picked (union → … → division), or null for "সব এলাকা". */
+function deepestLevel(f: Partial<LocationIds>): Level | null {
+  return LEVELS.find((k) => f[k] != null) ?? null;
+}
+
 /**
- * A report belongs to the requested area when it has no stored hierarchy
- * (demo seed reports carry none — they count for every area) or when its
- * stored ids match every requested level.
+ * A report belongs to the requested area only when its own stored location
+ * matches the most specific level asked for (e.g. thana_id for a থানা).
+ * Reports with no location count only in the "সব এলাকা" total — before,
+ * they were counted for every area, so every division/district showed the
+ * same score.
  */
 function inArea(r: Report, f: Partial<LocationIds>): boolean {
-  if (f.division_id != null && r.division_id != null && r.division_id !== f.division_id) return false;
-  if (f.district_id != null && r.district_id != null && r.district_id !== f.district_id) return false;
-  if (f.upazila_id != null && r.upazila_id != null && r.upazila_id !== f.upazila_id) return false;
-  if (f.thana_id != null && r.thana_id != null && r.thana_id !== f.thana_id) return false;
-  if (f.union_id != null && r.union_id != null && r.union_id !== f.union_id) return false;
-  return true;
+  const level = deepestLevel(f);
+  if (!level) return true;
+  return r[level] != null && r[level] === f[level];
+}
+
+const LEVEL_WORD: Record<Level, string> = {
+  division_id: 'বিভাগ',
+  district_id: 'জেলা',
+  upazila_id: 'উপজেলা',
+  thana_id: 'থানা',
+  union_id: 'ইউনিয়ন',
+};
+
+/** Bangla possessive: জেলা → জেলার, বিভাগ → বিভাগের, ইউনিয়ন → ইউনিয়নের. */
+function genitive(label: string): string {
+  return /[\u09BE-\u09CC]$|[অআইঈউঊএঐওঔ]$/.test(label) ? `${label}র` : `${label}ের`;
+}
+
+/** Human name of the chosen area, e.g. "ময়মনসিংহ জেলা". */
+async function areaLabel(f: Partial<LocationIds>): Promise<string> {
+  const level = deepestLevel(f);
+  if (!level) return 'সব এলাকা';
+  const id = f[level]!;
+  const rows =
+    level === 'division_id'
+      ? await getDivisions()
+      : level === 'district_id'
+        ? await getDistricts()
+        : level === 'upazila_id'
+          ? await getUpazilas()
+          : level === 'thana_id'
+            ? await getThanas()
+            : await getUnions();
+  const name = (rows as { id: number; name_bn: string }[]).find((x) => x.id === id)?.name_bn;
+  return name ? `${name} ${LEVEL_WORD[level]}` : LEVEL_WORD[level];
 }
 
 export interface SafetyScoreResponse extends SafetyScore {
   grade_label: string;
   area: Partial<LocationIds>;
+  /** e.g. "ময়মনসিংহ জেলা" / "সব এলাকা". */
+  area_label: string;
+  /** Possessive heading, e.g. "ময়মনসিংহ জেলার সেফটি স্কোর". */
+  area_heading: string;
+  /** No reports and no roads in this area → the score is only a starting value. */
+  no_data: boolean;
   disclaimer: string;
 }
 
@@ -52,9 +97,10 @@ export async function GET(req: NextRequest): Promise<Response> {
     union_id: numParam(req, 'union_id'),
   };
 
-  const [reports, roads] = await Promise.all([
+  const [reports, roads, label] = await Promise.all([
     getReports(),
     getRoads({ ...area } as Partial<LocationIds> & { kind?: RoadKind }),
+    areaLabel(area),
   ]);
 
   const now = Date.now();
@@ -81,6 +127,9 @@ export async function GET(req: NextRequest): Promise<Response> {
     ...result,
     grade_label: GRADE_META[result.grade].label,
     area,
+    area_label: label,
+    area_heading: label === 'সব এলাকা' ? 'সব এলাকার সেফটি স্কোর' : `${genitive(label)} সেফটি স্কোর`,
+    no_data: inWindow.length === 0 && older.length === 0 && roads.length === 0,
     disclaimer: SCORE_DISCLAIMER,
   };
   return ok(body);

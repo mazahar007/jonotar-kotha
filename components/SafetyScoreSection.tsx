@@ -201,12 +201,12 @@ export default function SafetyScoreSection() {
 
       {/* 2×2 tool cards — after the score panel on phones */}
       <div className="order-last lg:order-none lg:col-start-1 lg:row-start-2 lg:self-start">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4">
           {SAFETY_TOOLS.map(({ href, title, text, Icon, tile }) => (
             <Link
               key={title}
               href={href}
-              className="group rounded-2xl border border-line bg-overlay p-5 transition-all duration-300 hover:border-line-strong hover:bg-overlay-strong"
+              className="group rounded-2xl border border-line bg-overlay p-4 transition-all duration-300 hover:border-line-strong hover:bg-overlay-strong sm:p-5"
             >
               <span className={`mb-3 flex h-9 w-9 items-center justify-center rounded-xl ${tile}`}>
                 <Icon className="h-[18px] w-[18px]" />
@@ -223,13 +223,29 @@ export default function SafetyScoreSection() {
         <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-brand/10 via-brand-dark/5 to-emerald-500/10" />
         <div aria-hidden className="noise absolute inset-0" />
         <div className="relative px-5 py-8 sm:px-10 sm:py-12">
-          <p className="mb-2 text-xs font-semibold text-ink-soft">এলাকা অনুযায়ী দেখুন</p>
+          <p className="mb-2 text-xs font-semibold text-ink-soft">বিভাগ, জেলা, উপজেলা, থানা বা ইউনিয়ন বেছে নিন</p>
           <LocationPicker compact value={area} onChange={setArea} />
 
+          <p className="mt-6 text-center text-sm font-semibold text-ink-soft" aria-live="polite">
+            <span className="text-ink">{data ? data.area_heading : '…'}</span>
+          </p>
+
+          {data?.no_data ? (
+            <div className="mt-5 flex flex-col items-center text-center" data-testid="safety-no-data">
+              <div className="flex h-32 w-32 items-center justify-center rounded-full border-[10px] border-overlay-strong text-3xl font-bold text-ink-soft">—</div>
+              <span className="mt-5 inline-flex items-center rounded-full bg-overlay-strong px-3 py-1 text-sm font-bold text-ink-soft">তথ্য নেই</span>
+              <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-ink-soft">
+                এই এলাকা থেকে এখনো কোনো রিপোর্ট বা রোডের আপডেট আসেনি, তাই স্কোর হিসাব করা যায়নি।
+              </p>
+              <Link href="/report" className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-ink px-6 text-sm font-semibold text-[var(--bg)] shadow-lg transition-all hover:-translate-y-0.5">
+                এই এলাকার প্রথম রিপোর্ট দিন
+              </Link>
+            </div>
+          ) : (
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="mt-8 flex w-full flex-col items-center text-center"
+            className="mt-5 flex w-full flex-col items-center text-center"
             aria-label="সেফটি স্কোরের বিস্তারিত দেখুন"
           >
             {data ? (
@@ -265,13 +281,14 @@ export default function SafetyScoreSection() {
               স্কোরের হিসাব দেখুন
             </span>
           </button>
+          )}
           {/* Always-visible honest disclaimer (also repeated inside the detail modal) */}
           <p className="mt-6 text-center text-[11px] leading-snug text-ink-soft">{SCORE_DISCLAIMER}</p>
         </div>
       </div>
 
       {/* Detail modal */}
-      {open && data && (
+      {open && data && !data.no_data && (
         <div
           className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
           onClick={() => setOpen(false)}

@@ -1,7 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import type { WelcomeConfig } from '@/lib/settings';
+import { SOCIAL_PLATFORMS, type SocialPlatform, type WelcomeConfig } from '@/lib/settings';
+import { SOCIAL_META, SocialGlyph } from './SocialIcons';
 import { IconCamera } from './icons';
 import { WelcomeCard } from './WelcomePopup';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
@@ -26,6 +27,19 @@ async function compressImage(file: File): Promise<string> {
   return url;
 }
 
+const pickCfg = (c: WelcomeConfig): WelcomeConfig => ({
+  enabled: c.enabled,
+  seconds: c.seconds,
+  title: c.title,
+  message: c.message,
+  button: c.button,
+  image_url: c.image_url,
+  repeat_enabled: c.repeat_enabled,
+  repeat_seconds: c.repeat_seconds,
+  social_title: c.social_title,
+  social_links: c.social_links ?? [],
+});
+
 /**
  * Admin "স্বাগত বার্তা": turn the visitor thank-you popup on/off, set the
  * seconds before it appears, its title, message, button label and an optional
@@ -42,7 +56,7 @@ export default function AdminWelcome() {
     fetch('/api/welcome', { cache: 'no-store' })
       .then((r) => r.json())
       .then((c) => {
-        const cfg: WelcomeConfig = { enabled: c.enabled, seconds: c.seconds, title: c.title, message: c.message, button: c.button, image_url: c.image_url };
+        const cfg = pickCfg(c);
         setSaved(cfg);
         setForm(cfg);
       })
@@ -53,6 +67,15 @@ export default function AdminWelcome() {
 
   const set = <K extends keyof WelcomeConfig>(k: K, v: WelcomeConfig[K]) => setForm({ ...form, [k]: v });
   const dirty = JSON.stringify(form) !== JSON.stringify(saved);
+  const linkOf = (p: SocialPlatform) => form.social_links.find((l) => l.platform === p)?.url ?? '';
+  const setLink = (p: SocialPlatform, url: string) => {
+    const others = form.social_links.filter((l) => l.platform !== p);
+    // keep the fixed platform order
+    const next = url.trim() ? [...others, { platform: p, url }] : others;
+    next.sort((a, b) => SOCIAL_PLATFORMS.indexOf(a.platform) - SOCIAL_PLATFORMS.indexOf(b.platform));
+    set('social_links', next);
+  };
+  const badLinks = form.social_links.filter((l) => !/^https:\/\/\S+$/i.test(l.url.trim()));
 
   async function pickImage(f: File | undefined) {
     if (!f || !form) return;
@@ -89,7 +112,7 @@ export default function AdminWelcome() {
       const res = await fetch('/api/welcome', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(form) });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(d.error || 'সংরক্ষণ করা যায়নি');
-      const cfg: WelcomeConfig = { enabled: d.enabled, seconds: d.seconds, title: d.title, message: d.message, button: d.button, image_url: d.image_url };
+      const cfg = pickCfg(d);
       setSaved(cfg);
       setForm(cfg);
       setMsg({ ok: true, text: 'সংরক্ষণ হয়েছে ✓' });
@@ -103,7 +126,7 @@ export default function AdminWelcome() {
   return (
     <div className="max-w-2xl space-y-5">
       <p className="rounded-2xl border border-line bg-surface p-4 text-sm leading-relaxed text-ink-soft">
-        নতুন কেউ সাইটে এসে নির্ধারিত সময় থাকলে এই ধন্যবাদ বার্তাটা একবার দেখাবে। প্রতিটি আইপির জন্য একবার — কারও আইপি বদলালে সে আবার দেখবে।
+        নতুন কেউ সাইটে এলে নির্ধারিত সেকেন্ড পর এই ধন্যবাদ বার্তাটা দেখাবে। একবার দেখানোর পর একই ব্রাউজারে আবার সাইট খুললে বা রিলোড দিলে নিচে দেওয়া “পরের বারের” সময় পর আবার দেখাবে (চাইলে বন্ধ রাখতে পারেন)। প্রতি পেজ লোডে সর্বোচ্চ একবার।
       </p>
 
       <div className="space-y-4 rounded-3xl border border-line bg-surface p-5">
@@ -123,7 +146,7 @@ export default function AdminWelcome() {
         </button>
 
         <label className="block">
-          <span className={labelCls}>কত সেকেন্ড পর দেখাবে (৩ – ৬০০)</span>
+          <span className={labelCls}>প্রথমবার: সাইট লোড হওয়ার কত সেকেন্ড পর দেখাবে (৩ – ৬০০)</span>
           <input
             type="number"
             min={3}
@@ -134,6 +157,29 @@ export default function AdminWelcome() {
           />
           <span className="mt-1.5 block text-xs text-ink-soft">ভিজিটর সত্যিই সাইট দেখছে এমন সময়টুকু গোনা হয় (ট্যাব লুকানো থাকলে থামে)।</span>
         </label>
+
+        <div className="space-y-3 rounded-2xl border border-line p-4">
+          <label className="flex items-start gap-3 text-sm font-semibold text-ink">
+            <input type="checkbox" checked={form.repeat_enabled} onChange={(e) => set('repeat_enabled', e.target.checked)} className="mt-0.5 h-4 w-4" />
+            <span>
+              একবার দেখানোর পর, একই ব্রাউজারে আবার সাইট খুললে বা রিলোড দিলে আবার দেখাবে
+              <span className="block text-xs font-normal text-ink-soft">বন্ধ রাখলে একই ব্রাউজারে আর দেখাবে না (আইপি বদলালে আবার প্রথমবারের মতো দেখাবে)।</span>
+            </span>
+          </label>
+          {form.repeat_enabled && (
+            <label className="block">
+              <span className={labelCls}>পরের বারগুলোতে কত সেকেন্ড পর দেখাবে (৩ – ৬০০)</span>
+              <input
+                type="number"
+                min={3}
+                max={600}
+                value={form.repeat_seconds}
+                onChange={(e) => set('repeat_seconds', Number(e.target.value))}
+                className={`${inputCls} !w-32`}
+              />
+            </label>
+          )}
+        </div>
 
         <label className="block">
           <span className={labelCls}>শিরোনাম</span>
@@ -168,6 +214,32 @@ export default function AdminWelcome() {
             </label>
           )}
           <span className="mt-1.5 block text-xs text-ink-soft">ছবি না দিলে শুধু রঙিন ব্যানার দেখাবে।</span>
+        </div>
+
+        <div className="space-y-3 rounded-2xl border border-line p-4">
+          <p className="font-bold text-ink">সোশ্যাল মিডিয়া লিংক</p>
+          <p className="-mt-2 text-xs text-ink-soft">যেগুলোর লিংক দেবেন শুধু সেগুলোর আইকন বার্তায় দেখাবে। সব খালি রাখলে অংশটা দেখাবে না।</p>
+          <label className="block">
+            <span className={labelCls}>শিরোনাম</span>
+            <input value={form.social_title} onChange={(e) => set('social_title', e.target.value)} maxLength={80} className={inputCls} />
+          </label>
+          <div className="grid gap-2.5 sm:grid-cols-2">
+            {SOCIAL_PLATFORMS.map((p) => (
+              <label key={p} className="flex items-center gap-2.5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white" style={{ backgroundColor: SOCIAL_META[p].bg }} title={SOCIAL_META[p].label}>
+                  <SocialGlyph platform={p} className="h-[18px] w-[18px]" />
+                </span>
+                <input
+                  value={linkOf(p)}
+                  onChange={(e) => setLink(p, e.target.value)}
+                  placeholder={`${SOCIAL_META[p].label} লিংক (https://…)`}
+                  inputMode="url"
+                  className={inputCls}
+                />
+              </label>
+            ))}
+          </div>
+          {badLinks.length > 0 && <p className="text-xs font-semibold text-red-300">লিংক https:// দিয়ে শুরু হতে হবে — না হলে সেটা সংরক্ষণ হবে না।</p>}
         </div>
 
         {msg && (

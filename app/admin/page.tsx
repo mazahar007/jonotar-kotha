@@ -16,11 +16,12 @@ import AdminSettings from '@/components/AdminSettings';
 import AdminSocial from '@/components/AdminSocial';
 import AdminWelcome from '@/components/AdminWelcome';
 import AdminUsers from '@/components/AdminUsers';
+import AdminServices from '@/components/AdminServices';
 import AdminSurveys from '@/components/AdminSurveys';
 import { ConfirmProvider, useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from '@/components/adminStyles';
 
-type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'guides' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'admins' | 'settings';
+type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'guides' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'admins' | 'services' | 'settings';
 
 const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'dashboard', label: 'ড্যাশবোর্ড', endpoint: '' },
@@ -42,6 +43,7 @@ const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'social', label: 'সোশ্যাল লাইভ', endpoint: '' },
   { id: 'welcome', label: 'স্বাগত বার্তা', endpoint: '' },
   { id: 'admins', label: 'অ্যাডমিন ইউজার', endpoint: '' },
+  { id: 'services', label: 'সেবা ডিরেক্টরি', endpoint: '' },
   { id: 'settings', label: 'সেটিংস', endpoint: '' },
 ];
 
@@ -105,6 +107,7 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
   social: [],
   welcome: [],
   admins: [],
+  services: [],
   dashboard: [],
   // Managed by a dedicated UI (AdminSettings), not the generic form.
   settings: [],
@@ -114,7 +117,7 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
 const NAV_GROUPS: { title: string; tabs: Tab[] }[] = [
   { title: 'অনুমোদন', tabs: ['reports', 'social', 'comments', 'members', 'sos'] },
   { title: 'প্রকাশ করুন', tabs: ['broadcasts', 'push', 'surveys', 'roads', 'welcome'] },
-  { title: 'তথ্য ব্যবস্থাপনা', tabs: ['categories', 'volunteers', 'donors', 'evidence', 'guides', 'shelters'] },
+  { title: 'তথ্য ব্যবস্থাপনা', tabs: ['services', 'categories', 'volunteers', 'donors', 'evidence', 'guides', 'shelters'] },
   { title: 'এলাকা ও সেটিংস', tabs: ['locations', 'admins', 'settings'] },
 ];
 
@@ -383,6 +386,8 @@ function AdminPageInner() {
           <AdminSocial />
         ) : tab === 'welcome' ? (
           <AdminWelcome />
+        ) : tab === 'services' ? (
+          <AdminServices />
         ) : tab === 'admins' ? (
           <AdminUsers />
         ) : tab === 'settings' ? (

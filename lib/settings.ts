@@ -152,6 +152,44 @@ export interface WelcomeConfig {
   button: string;
   /** https URL, or a compressed data:image URL when no file storage is set up. */
   image_url: string;
+  /** After it was shown once in this browser: show again on every new page load? */
+  repeat_enabled: boolean;
+  /** …and after how many seconds on that load. */
+  repeat_seconds: number;
+  /** "সোশ্যাল মিডিয়ায় যুক্ত হোন" heading inside the popup ('' hides it). */
+  social_title: string;
+  /** Only platforms with a link are shown. */
+  social_links: SocialLink[];
+}
+
+export const SOCIAL_PLATFORMS = ['facebook', 'youtube', 'instagram', 'x', 'tiktok', 'whatsapp', 'telegram', 'website'] as const;
+export type SocialPlatform = (typeof SOCIAL_PLATFORMS)[number];
+export interface SocialLink {
+  platform: SocialPlatform;
+  url: string;
+}
+
+/** Keep only known platforms with an https link (max one per platform). */
+export function cleanSocialLinks(v: unknown): SocialLink[] {
+  let arr: unknown = v;
+  if (typeof v === 'string') {
+    try {
+      arr = JSON.parse(v);
+    } catch {
+      return [];
+    }
+  }
+  if (!Array.isArray(arr)) return [];
+  const out: SocialLink[] = [];
+  for (const x of arr) {
+    const o = x as Record<string, unknown>;
+    const platform = String(o?.platform ?? '') as SocialPlatform;
+    const url = String(o?.url ?? '').trim();
+    if (!SOCIAL_PLATFORMS.includes(platform) || !/^https:\/\/\S+$/i.test(url) || url.length > 500) continue;
+    if (out.some((l) => l.platform === platform)) continue;
+    out.push({ platform, url });
+  }
+  return out;
 }
 
 export const DEFAULT_WELCOME: WelcomeConfig = {
@@ -162,6 +200,10 @@ export const DEFAULT_WELCOME: WelcomeConfig = {
     'জনতার কথায় আপনাকে স্বাগতম! সাইটটি ঘুরে দেখার জন্য ধন্যবাদ।\nআপনার এলাকার সমস্যা জানান, জরুরি খবর পান — সবাই মিলে এলাকাটাকে আরও নিরাপদ করি।',
   button: 'ঠিক আছে',
   image_url: '',
+  repeat_enabled: true,
+  repeat_seconds: 50,
+  social_title: 'সোশ্যাল মিডিয়ায় যুক্ত হোন',
+  social_links: [],
 };
 
 export const WELCOME_MIN_SECONDS = 3;
@@ -190,6 +232,10 @@ function mergeWelcome(raw: Record<string, string>): WelcomeConfig {
     message: str('welcome_message', DEFAULT_WELCOME.message),
     button: str('welcome_button', DEFAULT_WELCOME.button) || DEFAULT_WELCOME.button,
     image_url: cleanWelcomeImage(raw.welcome_image),
+    repeat_enabled: raw.welcome_repeat_enabled === undefined ? DEFAULT_WELCOME.repeat_enabled : raw.welcome_repeat_enabled === '1',
+    repeat_seconds: raw.welcome_repeat_seconds === undefined ? DEFAULT_WELCOME.repeat_seconds : clampSeconds(raw.welcome_repeat_seconds),
+    social_title: str('welcome_social_title', DEFAULT_WELCOME.social_title),
+    social_links: cleanSocialLinks(raw.welcome_social_links ?? '[]'),
   };
 }
 
@@ -206,6 +252,10 @@ export async function updateWelcome(patch: Record<string, unknown>): Promise<Wel
   if (typeof patch.message === 'string') rows.push({ key: 'welcome_message', value: patch.message.trim().slice(0, 1000) });
   if (typeof patch.button === 'string') rows.push({ key: 'welcome_button', value: patch.button.trim().slice(0, 40) });
   if (patch.image_url !== undefined) rows.push({ key: 'welcome_image', value: cleanWelcomeImage(patch.image_url) });
+  if (typeof patch.repeat_enabled === 'boolean') rows.push({ key: 'welcome_repeat_enabled', value: patch.repeat_enabled ? '1' : '0' });
+  if (patch.repeat_seconds !== undefined) rows.push({ key: 'welcome_repeat_seconds', value: String(clampSeconds(patch.repeat_seconds)) });
+  if (typeof patch.social_title === 'string') rows.push({ key: 'welcome_social_title', value: patch.social_title.trim().slice(0, 80) });
+  if (patch.social_links !== undefined) rows.push({ key: 'welcome_social_links', value: JSON.stringify(cleanSocialLinks(patch.social_links)) });
   if (rows.length > 0) await writeRows(rows);
   return getWelcome();
 }

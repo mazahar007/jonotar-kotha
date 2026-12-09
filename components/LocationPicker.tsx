@@ -228,7 +228,7 @@ export default function LocationPicker({
             className={sel}
             aria-label="থানা"
           >
-            <option value="">থানা বেছে নিন (ঐচ্ছিক)</option>
+            <option value="">{compact ? 'থানা (ঐচ্ছিক)' : 'থানা বেছে নিন (ঐচ্ছিক)'}</option>
             {thanas.map((t) => (
               <option key={t.id} value={t.id}>
                 {t.name_bn}
@@ -245,7 +245,7 @@ export default function LocationPicker({
             className={sel}
             aria-label="ইউনিয়ন"
           >
-            <option value="">ইউনিয়ন বেছে নিন (ঐচ্ছিক)</option>
+            <option value="">{compact ? 'ইউনিয়ন (ঐচ্ছিক)' : 'ইউনিয়ন বেছে নিন (ঐচ্ছিক)'}</option>
             {unions.map((u) => (
               <option key={u.id} value={u.id}>
                 {u.name_bn}
