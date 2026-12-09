@@ -17,6 +17,7 @@ import AdminSocial from '@/components/AdminSocial';
 import AdminWelcome from '@/components/AdminWelcome';
 import AdminUsers from '@/components/AdminUsers';
 import AdminServices from '@/components/AdminServices';
+import AdminReportMedia from '@/components/AdminReportMedia';
 import AdminSurveys from '@/components/AdminSurveys';
 import { ConfirmProvider, useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from '@/components/adminStyles';
@@ -463,6 +464,10 @@ function AdminPageInner() {
                   </button>
                 </div>
               </div>
+
+              {tab === 'reports' && (
+                <AdminReportMedia id={r.id} urls={Array.isArray(r.media_urls) ? (r.media_urls as string[]) : []} onSaved={load} />
+              )}
 
               {tab === 'reports' && (
                 <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl bg-overlay p-2">

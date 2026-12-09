@@ -5,18 +5,12 @@ import { IconClock, IconEye, IconPin } from './icons';
 import LikeButton from './LikeButton';
 import StatusBadge from './StatusBadge';
 import VerifyButton from './VerifyButton';
+import MediaThumbs from './MediaLightbox';
 
 function distanceLabel(m: number | null): string {
   if (m == null) return '';
   if (m >= 1000) return `${bnNum((m / 1000).toFixed(1))} কিমি`;
   return `${bnNum(m)} মি`;
-}
-
-const VIDEO_EXT = ['.mp4', '.webm', '.mov', '.m4v'];
-
-function isVideoUrl(url: string): boolean {
-  const clean = url.split('?')[0].toLowerCase();
-  return VIDEO_EXT.some((e) => clean.endsWith(e));
 }
 
 /**
@@ -33,9 +27,7 @@ export default function ReportCard({
   large?: boolean;
   tall?: boolean;
 }) {
-  const media = (report.media_urls ?? []).filter(Boolean);
-  const images = media.filter((u) => !isVideoUrl(u));
-  const videos = media.filter((u) => isVideoUrl(u));
+  const media = (report.media_urls ?? []).filter((u) => typeof u === 'string' && u && !u.startsWith('blob:'));
   const breadcrumb = [report.union_name, report.upazila_name, report.district_name].filter(Boolean) as string[];
   const roomy = large || tall;
 
@@ -49,12 +41,6 @@ export default function ReportCard({
             }`
       }
     >
-      {/* Cover: first uploaded photo */}
-      {images.length > 0 && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={images[0]} alt="" className={`${tall ? 'h-56' : large ? 'h-52' : 'h-44'} w-full object-cover`} loading="lazy" />
-      )}
-
       <div className={tall ? 'flex flex-1 flex-col p-6' : large ? 'flex flex-1 flex-col p-5 lg:p-6' : 'p-4'}>
         <div className={`flex flex-wrap items-center gap-2 ${tall ? 'mb-4' : 'mb-2'}`}>
           <span className="rounded-full bg-cream-dark px-2.5 py-1 text-xs font-semibold text-ink-soft">
@@ -79,21 +65,12 @@ export default function ReportCard({
           {report.description}
         </p>
 
-        {/* Extra photos as a thumbnail row */}
-        {images.length > 1 && (
-          <div className="mt-3 flex gap-2">
-            {images.slice(1, 4).map((u) => (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img key={u} src={u} alt="" className={`${tall ? 'h-20 w-20' : 'h-16 w-16'} rounded-xl object-cover`} loading="lazy" />
-            ))}
+        {/* Photos & videos: small thumbnails, tap to see them large. */}
+        {media.length > 0 && (
+          <div className="mt-3">
+            <MediaThumbs urls={media} size={tall || large ? 'h-20 w-20' : 'h-16 w-16'} />
           </div>
         )}
-
-        {/* Uploaded videos with native controls */}
-        {videos.map((u) => (
-          // eslint-disable-next-line jsx-a11y/media-has-caption
-          <video key={u} src={u} controls preload="metadata" className="mt-3 w-full rounded-xl" />
-        ))}
 
         <div className="mt-4 flex items-center justify-between gap-3 text-xs text-ink-soft">
           <span className="flex min-w-0 items-center gap-1 truncate">

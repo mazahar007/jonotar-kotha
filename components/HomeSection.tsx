@@ -4,11 +4,8 @@ import type { ReactNode } from 'react';
  * Full-bleed home section in the zilaseba-redesign reference's rhythm: one
  * soft blurred colour orb behind the content, content centred in max-w-7xl.
  *
- * Phase 23 — "screen" rhythm (user: "web এর ক্ষেত্রে প্রতি সেকশন যেন এক
- * পেজে থাকে উপরে নিচের গ্যাপ সহ"): on lg+ every section is exactly one
- * viewport tall with its content vertically centred and the same 96px
- * breathing room top and bottom (clears the floating header pill). Phones
- * keep a uniform py-16 stack.
+ * Spacing: a standard, even padding per section (the old one-screen-per-
+ * section rhythm left big empty gaps around short sections).
  */
 const ORB_POS = {
   'top-left': '-top-24 -left-24',
@@ -25,7 +22,9 @@ const ORB_TONE = {
   red: 'bg-red-glow/10',
 } as const;
 
-export const SCREEN_CLS = 'home-screen py-16 sm:py-20 lg:flex lg:min-h-svh lg:flex-col lg:justify-center lg:py-24';
+/** Standard section rhythm (user: sections were too far apart) — content
+ *  decides the height; the same padding everywhere. */
+export const SCREEN_CLS = 'py-12 sm:py-16 lg:py-20';
 
 export default function HomeSection({
   children,

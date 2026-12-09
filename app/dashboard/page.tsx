@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import BottomNav from '@/components/BottomNav';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
@@ -26,7 +26,7 @@ import { uploadImage } from '@/lib/image-client';
 import { bnNum, timeAgoBn } from '@/lib/time';
 import { MODERATION_LABEL, type MemberProfile, type Report } from '@/lib/types';
 
-type Tab = 'info' | 'area' | 'photos' | 'reports' | 'account';
+type Tab = 'home' | 'info' | 'area' | 'photos' | 'reports' | 'account';
 
 const inputCls =
   'w-full rounded-xl border border-line bg-overlay px-3.5 pb-2 pt-5 text-sm text-ink outline-none transition focus:border-brand focus:bg-surface';
@@ -63,8 +63,9 @@ function Dashboard() {
   const router = useRouter();
   const params = useSearchParams();
   const { member, setMember } = useMember();
-  const initialTab = (params.get('tab') as Tab) || 'info';
-  const [tab, setTab] = useState<Tab>(['info', 'area', 'photos', 'reports', 'account'].includes(initialTab) ? initialTab : 'info');
+  const initialTab = (params.get('tab') as Tab) || 'home';
+  const [tab, setTab] = useState<Tab>(['home', 'info', 'area', 'photos', 'reports', 'account'].includes(initialTab) ? initialTab : 'home');
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const [reports, setReports] = useState<Report[] | null>(null);
 
   useEffect(() => {
@@ -86,6 +87,13 @@ function Dashboard() {
     const url = new URL(window.location.href);
     url.searchParams.set('tab', t);
     window.history.replaceState(null, '', url);
+    // Bring the opened panel into view (it sits below the cover).
+    requestAnimationFrame(() => {
+      const el = panelRef.current;
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.scrollY - 96;
+      if (Math.abs(window.scrollY - top) > 40) window.scrollTo({ top, behavior: 'smooth' });
+    });
   }
 
   const steps = useMemo(() => {
@@ -113,7 +121,8 @@ function Dashboard() {
   }
 
   const menu: { label: string; icon: React.ReactNode; tab?: Tab; href?: string; badge?: number }[] = [
-    { label: 'ড্যাশবোর্ড', icon: <IconHome className="h-4 w-4" />, tab: 'info' },
+    { label: 'ড্যাশবোর্ড', icon: <IconHome className="h-4 w-4" />, tab: 'home' },
+    { label: 'প্রোফাইল এডিট', icon: <IconUser className="h-4 w-4" />, tab: 'info' },
     { label: 'আমার রিপোর্ট', icon: <IconMegaphone className="h-4 w-4" />, tab: 'reports', badge: reports?.length },
     { label: 'নতুন রিপোর্ট করুন', icon: <IconCamera className="h-4 w-4" />, href: '/report' },
     { label: 'আমার এলাকার মানুষ', icon: <IconPin className="h-4 w-4" />, href: '/amar-elaka' },
@@ -205,7 +214,7 @@ function Dashboard() {
             <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
             <div className="absolute bottom-3 right-3 flex flex-wrap justify-end gap-2">
               <button onClick={() => go('photos')} className="flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-bold text-white backdrop-blur transition hover:bg-black/70">
-                <IconCamera className="h-3.5 w-3.5" /> কভার ছবি বদলান
+                <IconCamera className="h-3.5 w-3.5" /> <span className="hidden sm:inline">কভার ছবি বদলান</span><span className="sm:hidden">কভার</span>
               </button>
               <ShareProfileButton path={`/m/${member.id}`} name={member.name} compact />
             </div>
@@ -227,8 +236,8 @@ function Dashboard() {
         </section>
 
         {/* ===== progress card + form card ===== */}
-        <div className="mt-6 grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
-          <div className="force-dark rounded-3xl bg-[#0d1424] p-4 text-white shadow-xl lg:sticky lg:top-24">
+        <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
+          <div className="force-dark min-w-0 rounded-3xl bg-[#0d1424] p-4 text-white shadow-xl lg:sticky lg:top-24">
             <div className="flex items-center gap-4 rounded-2xl bg-white/5 p-4">
               <svg viewBox="0 0 36 36" className="h-16 w-16 shrink-0 -rotate-90" aria-hidden>
                 <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="3.5" />
@@ -254,13 +263,13 @@ function Dashboard() {
                 <p className="text-xs text-white/60">প্রোফাইল সম্পূর্ণ</p>
               </div>
             </div>
-            <ul className="mt-3 space-y-1">
+            <ul className="-mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:mx-0 lg:block lg:space-y-1 lg:overflow-visible lg:px-0 lg:pb-0">
               {steps.map((s) => (
-                <li key={s.id}>
+                <li key={s.id} className="shrink-0 lg:shrink">
                   <button
                     onClick={() => go(s.id)}
                     aria-current={tab === s.id ? 'step' : undefined}
-                    className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3.5 text-left text-sm transition ${
+                    className={`flex min-h-11 w-full items-center justify-between gap-2 whitespace-nowrap rounded-xl px-3.5 text-left text-sm transition ${
                       tab === s.id ? 'btn-gradient font-semibold text-white' : 'text-white/75 hover:bg-white/5 hover:text-white'
                     }`}
                   >
@@ -277,17 +286,24 @@ function Dashboard() {
             )}
           </div>
 
-          <div className="rounded-3xl border border-line bg-surface p-5 sm:p-7">
+          <div ref={panelRef} className="min-w-0 scroll-mt-24 rounded-3xl border border-line bg-surface p-5 sm:p-7">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-2xl font-bold text-ink">স্বাগতম, {firstName}!</h2>
-                <p className="mt-0.5 text-sm text-ink-soft">{steps.find((s) => s.id === tab)?.label} — তথ্য লেখার সাথে সাথে নয়, “সংরক্ষণ করুন” চাপলে জমা হয়।</p>
+                <h2 className="text-2xl font-bold text-ink">{tab === 'home' ? `স্বাগতম, ${firstName}!` : steps.find((s) => s.id === tab)?.label}</h2>
+                <p className="mt-0.5 text-sm text-ink-soft">
+                  {tab === 'home'
+                    ? 'আপনার অ্যাকাউন্টের সারসংক্ষেপ — রিপোর্ট, পয়েন্ট আর বাকি কাজগুলো এক নজরে।'
+                    : tab === 'reports' || tab === 'account'
+                      ? 'আপনার তথ্য শুধু আপনিই দেখতে পান।'
+                      : 'তথ্য লিখে “সংরক্ষণ করুন” চাপলে জমা হয়।'}
+                </p>
               </div>
               {member.account_status === 'verified' && (
                 <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300">✓ ভেরিফাইড</span>
               )}
             </div>
             <div className="mt-5">
+              {tab === 'home' && <Overview member={member} reports={reports} steps={steps} pct={pct} go={go} />}
               {tab === 'info' && <InfoForm member={member} onSaved={setMember} />}
               {tab === 'area' && <AreaForm member={member} onSaved={setMember} />}
               {tab === 'photos' && <PhotosForm member={member} onSaved={setMember} />}
@@ -298,6 +314,96 @@ function Dashboard() {
         </div>
       </div>
     </main>
+  );
+}
+
+/* ---------------- ড্যাশবোর্ড (overview) ---------------- */
+
+function Overview({
+  member,
+  reports,
+  steps,
+  pct,
+  go,
+}: {
+  member: MemberSelfPayload;
+  reports: Report[] | null;
+  steps: { id: Tab; label: string; done: boolean }[];
+  pct: number;
+  go: (t: Tab) => void;
+}) {
+  const count = (m: string) => (reports ?? []).filter((r) => (r.moderation ?? 'approved') === m).length;
+  const stats = [
+    { label: 'মোট রিপোর্ট', value: reports?.length ?? 0, tone: 'text-ink', tab: 'reports' as Tab },
+    { label: 'অনুমোদনের অপেক্ষায়', value: count('pending'), tone: 'text-amber-300', tab: 'reports' as Tab },
+    { label: 'প্রকাশিত', value: count('approved'), tone: 'text-emerald-300', tab: 'reports' as Tab },
+    { label: 'পয়েন্ট', value: member.points ?? 0, tone: 'text-violet-300', href: '/profile' },
+  ];
+  const todo = steps.filter((s) => !s.done && s.id !== 'reports');
+  return (
+    <div className="space-y-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {stats.map((st) => {
+          const inner = (
+            <>
+              <span className={`block text-2xl font-bold ${st.tone}`}>{bnNum(st.value)}</span>
+              <span className="mt-0.5 block text-xs text-ink-soft">{st.label}</span>
+            </>
+          );
+          return st.href ? (
+            <Link key={st.label} href={st.href} className="rounded-2xl border border-line bg-overlay p-4 transition hover:border-line-strong">
+              {inner}
+            </Link>
+          ) : (
+            <button key={st.label} onClick={() => go(st.tab!)} className="rounded-2xl border border-line bg-overlay p-4 text-left transition hover:border-line-strong">
+              {inner}
+            </button>
+          );
+        })}
+      </div>
+
+      {todo.length > 0 && (
+        <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4">
+          <p className="text-sm font-bold text-amber-200">প্রোফাইল {bnNum(pct)}% সম্পূর্ণ — বাকি আছে:</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {todo.map((t) => (
+              <button key={t.id} onClick={() => go(t.id)} className="rounded-full bg-amber-500/20 px-3.5 py-1.5 text-xs font-bold text-amber-100 transition hover:bg-amber-500/30">
+                {t.label} →
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Link href="/report" className="flex items-center gap-3 rounded-2xl btn-gradient p-4 text-white">
+          <IconMegaphone className="h-6 w-6 shrink-0" />
+          <span>
+            <span className="block font-bold">নতুন রিপোর্ট করুন</span>
+            <span className="block text-xs text-white/80">এলাকার সমস্যা জানান — যাচাইয়ের পর প্রকাশ হবে</span>
+          </span>
+        </Link>
+        <Link href={`/m/${member.id}`} className="flex items-center gap-3 rounded-2xl border border-line p-4 transition hover:bg-overlay">
+          <IconUser className="h-6 w-6 shrink-0 text-brand" />
+          <span>
+            <span className="block font-bold text-ink">আমার পাবলিক প্রোফাইল</span>
+            <span className="block text-xs text-ink-soft">লিংক শেয়ার করুন — ফোন/ইমেইল দেখায় না</span>
+          </span>
+        </Link>
+      </div>
+
+      {reports && reports.length > 0 && (
+        <div>
+          <div className="mb-2 flex items-center justify-between">
+            <p className="text-sm font-bold text-ink">সাম্প্রতিক রিপোর্ট</p>
+            <button onClick={() => go('reports')} className="text-xs font-bold text-brand">
+              সব দেখুন →
+            </button>
+          </div>
+          <MyReports reports={reports.slice(0, 3)} compact />
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -523,13 +629,15 @@ function PhotosForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: S
 
 /* ---------------- আমার রিপোর্ট ---------------- */
 
-function MyReports({ reports }: { reports: Report[] | null }) {
+function MyReports({ reports, compact = false }: { reports: Report[] | null; compact?: boolean }) {
   if (reports === null) return <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>;
   return (
     <div className="space-y-3">
-      <Link href="/report" className="flex min-h-12 items-center justify-center rounded-xl btn-gradient text-sm font-bold text-white">
-        + নতুন রিপোর্ট করুন
-      </Link>
+      {!compact && (
+        <Link href="/report" className="flex min-h-12 items-center justify-center rounded-xl btn-gradient text-sm font-bold text-white">
+          + নতুন রিপোর্ট করুন
+        </Link>
+      )}
       {reports.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-ink-soft">
           এখনো কোনো রিপোর্ট করেননি। এলাকার কোনো সমস্যা দেখলে জানান — অ্যাডমিন যাচাই করে প্রকাশ করবেন।

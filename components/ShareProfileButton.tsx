@@ -37,7 +37,16 @@ export default function ShareProfileButton({ path, name, compact = false }: { pa
       <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>
         <path strokeLinecap="round" strokeLinejoin="round" d="M7.2 10.9l9.6-4.8M7.2 13.1l9.6 4.8M21 5a3 3 0 11-6 0 3 3 0 016 0zM21 19a3 3 0 11-6 0 3 3 0 016 0zM9 12a3 3 0 11-6 0 3 3 0 016 0z" />
       </svg>
-      {copied ? 'লিংক কপি হয়েছে ✓' : 'প্রোফাইল শেয়ার করুন'}
+      {copied ? (
+        'লিংক কপি হয়েছে ✓'
+      ) : compact ? (
+        <>
+          <span className="sm:hidden">শেয়ার</span>
+          <span className="hidden sm:inline">প্রোফাইল শেয়ার করুন</span>
+        </>
+      ) : (
+        'প্রোফাইল শেয়ার করুন'
+      )}
     </button>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import MediaThumbs from './MediaLightbox';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Report } from '@/lib/types';
@@ -31,7 +32,6 @@ function distanceLabel(m: number | null): string {
   return `${bnNum(m)} মি`;
 }
 
-const isVideo = (u: string) => /\.(mp4|webm|mov|m4v)(\?|$)/i.test(u);
 
 /**
  * Phase 23 — home "জনতার রিপোর্ট" spotlight slider (replaces the plain card
@@ -75,7 +75,7 @@ export default function ReportSpotlight({ items }: { items: Report[] }) {
   if (items.length === 0) return null;
   const r = items[Math.min(index, items.length - 1)];
   const accent = accentOf(r.category);
-  const cover = (r.media_urls ?? []).find((u) => u && !isVideo(u));
+  const media = (r.media_urls ?? []).filter((u) => typeof u === 'string' && u && !u.startsWith('blob:'));
   const breadcrumb = [r.union_name, r.upazila_name, r.district_name].filter(Boolean).join(', ');
 
   const arrowBtn =
@@ -119,13 +119,6 @@ export default function ReportSpotlight({ items }: { items: Report[] }) {
         </span>
 
         <div key={r.id} className={dir === 1 ? 'spot-in-right' : 'spot-in-left'}>
-          {cover && (
-            <div className="relative h-48 overflow-hidden sm:h-56">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={cover} alt="" className="h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[var(--surface)] via-transparent to-transparent" />
-            </div>
-          )}
 
           <div className="relative p-6 sm:p-8">
             <div className="flex flex-wrap items-center gap-2">
@@ -145,6 +138,13 @@ export default function ReportSpotlight({ items }: { items: Report[] }) {
               {r.title}
             </h3>
             <p className="mt-3 line-clamp-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">{r.description}</p>
+
+            {/* Photos/videos: small thumbnails, tap to view large. */}
+            {media.length > 0 && (
+              <div className="mt-4">
+                <MediaThumbs urls={media} />
+              </div>
+            )}
 
             <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-soft">
               <span className="flex items-center gap-1.5">

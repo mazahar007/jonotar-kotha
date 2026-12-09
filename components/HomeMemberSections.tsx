@@ -97,6 +97,7 @@ export default function HomeMemberSections() {
 export function HomeSurveySection() {
   const { member } = useMember();
   const [survey, setSurvey] = useState<SurveyWithState | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -110,6 +111,8 @@ export function HomeSurveySection() {
         }
       } catch {
         /* sections are optional — never break the feed */
+      } finally {
+        setLoaded(true);
       }
     })();
   }, [member]);
@@ -127,26 +130,38 @@ export function HomeSurveySection() {
         </section>
       )}
 
-      {/* Non-members see the compact link card ONLY when there is no active
-          survey — otherwise the poll card above (with its register CTA)
-          already covers it. Phase 21t: fixes the duplicated "একটা সেকশন"
-          headers the user reported (user: "একটা সেকশন হবে"). */}
-      {member === null && !survey && (
-        <section className="space-y-[30px]">
+      {/* No active survey (for guests AND logged-in members): a friendly empty
+          state instead of an empty screen. */}
+      {loaded && member !== undefined && !survey && (
+        <section className="space-y-[30px]" data-testid="survey-empty">
           <SurveySectionHead />
-          <Link
-            href="/surveys"
-            className="flex items-center gap-3 rounded-3xl bg-surface border border-line p-5 shadow-[0_2px_12px_rgba(0,0,0,0.05)]"
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-300">
-              <IconUsers className="h-6 w-6" />
+          <div className="mx-auto grid max-w-4xl items-center gap-6 rounded-3xl border border-line bg-surface p-6 sm:p-8 md:grid-cols-[auto_1fr_auto]">
+            <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-300 md:mx-0">
+              <IconUsers className="h-8 w-8" />
             </span>
-            <span className="flex-1">
-              <span className="block font-bold text-ink">এলাকার জরিপ</span>
-              <span className="block text-xs text-ink-soft">চলমান জরিপ দেখুন — ভোট দিতে নিবন্ধন লাগবে</span>
-            </span>
-            <IconChevronRight className="h-5 w-5 text-ink-soft" />
-          </Link>
+            <div className="text-center md:text-left">
+              <p className="text-lg font-bold text-ink">এই মুহূর্তে কোনো চলমান জরিপ নেই</p>
+              <p className="mt-1 text-sm leading-relaxed text-ink-soft">
+                {member
+                  ? 'নতুন জরিপ এলেই এখানে দেখাবে। আপনার এলাকা ঠিক করে রাখলে শুধু আপনার এলাকার জরিপগুলোও পাবেন।'
+                  : 'নতুন জরিপ এলেই এখানে দেখাবে। ভোট দিতে সদস্য হতে হয় — এক মিনিটেই নিবন্ধন।'}
+              </p>
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row md:flex-col">
+              {member ? (
+                <Link href="/dashboard?tab=area" className="btn-gradient inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-semibold text-white">
+                  আমার এলাকা ঠিক করুন
+                </Link>
+              ) : (
+                <Link href="/register?returnTo=/dashboard" className="btn-gradient inline-flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-semibold text-white">
+                  সদস্য হোন
+                </Link>
+              )}
+              <Link href="/surveys" className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl border border-line px-5 text-sm font-semibold text-ink-soft transition hover:bg-overlay hover:text-ink">
+                সব জরিপ <IconChevronRight className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
         </section>
       )}
     </>
