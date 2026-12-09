@@ -1,5 +1,5 @@
 import { cookies } from 'next/headers';
-import { SESSION_COOKIE, verifySession } from './auth';
+import { readSession, SESSION_COOKIE, verifySession, type AdminSession } from './auth';
 import { getSupabase } from './supabase';
 
 export function ok(data: unknown, status = 200) {
@@ -13,6 +13,12 @@ export function err(message: string, status = 400) {
 export async function requireAdmin(): Promise<boolean> {
   const c = await cookies();
   return verifySession(c.get(SESSION_COOKIE)?.value);
+}
+
+/** The logged-in admin (null when not logged in). */
+export async function getAdminSession(): Promise<AdminSession | null> {
+  const c = await cookies();
+  return readSession(c.get(SESSION_COOKIE)?.value);
 }
 
 /**

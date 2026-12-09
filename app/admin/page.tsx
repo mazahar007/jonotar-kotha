@@ -15,11 +15,12 @@ import AdminRoads from '@/components/AdminRoads';
 import AdminSettings from '@/components/AdminSettings';
 import AdminSocial from '@/components/AdminSocial';
 import AdminWelcome from '@/components/AdminWelcome';
+import AdminUsers from '@/components/AdminUsers';
 import AdminSurveys from '@/components/AdminSurveys';
 import { ConfirmProvider, useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from '@/components/adminStyles';
 
-type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'guides' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'settings';
+type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'guides' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'admins' | 'settings';
 
 const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'dashboard', label: 'ড্যাশবোর্ড', endpoint: '' },
@@ -40,6 +41,7 @@ const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'broadcasts', label: 'ঘোষণা', endpoint: '' },
   { id: 'social', label: 'সোশ্যাল লাইভ', endpoint: '' },
   { id: 'welcome', label: 'স্বাগত বার্তা', endpoint: '' },
+  { id: 'admins', label: 'অ্যাডমিন ইউজার', endpoint: '' },
   { id: 'settings', label: 'সেটিংস', endpoint: '' },
 ];
 
@@ -102,6 +104,7 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
   // Managed by a dedicated UI (AdminSocial), not the generic form.
   social: [],
   welcome: [],
+  admins: [],
   dashboard: [],
   // Managed by a dedicated UI (AdminSettings), not the generic form.
   settings: [],
@@ -112,7 +115,7 @@ const NAV_GROUPS: { title: string; tabs: Tab[] }[] = [
   { title: 'অনুমোদন', tabs: ['reports', 'social', 'comments', 'members', 'sos'] },
   { title: 'প্রকাশ করুন', tabs: ['broadcasts', 'push', 'surveys', 'roads', 'welcome'] },
   { title: 'তথ্য ব্যবস্থাপনা', tabs: ['categories', 'volunteers', 'donors', 'evidence', 'guides', 'shelters'] },
-  { title: 'এলাকা ও সেটিংস', tabs: ['locations', 'settings'] },
+  { title: 'এলাকা ও সেটিংস', tabs: ['locations', 'admins', 'settings'] },
 ];
 
 const labelOf = (t: Tab) => TABS.find((x) => x.id === t)!.label;
@@ -171,6 +174,15 @@ function AdminPageInner() {
     // openAdd reads the current tab's FIELDS; run only when loading settles
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [addNext, loading, endpoint]);
+
+  // Who is logged in (shown at the bottom of the sidebar).
+  const [me, setMe] = useState<{ name: string; username: string; role: string } | null>(null);
+  useEffect(() => {
+    fetch('/api/auth/me', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setMe(d))
+      .catch(() => {});
+  }, []);
 
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST' });
@@ -311,8 +323,8 @@ function AdminPageInner() {
         </nav>
 
         <div className="border-t border-white/10 px-4 py-4">
-          <p className="text-sm font-semibold">অ্যাডমিন</p>
-          <p className="text-xs text-white/50">পাসকোড দিয়ে লগইন করা</p>
+          <p className="truncate text-sm font-semibold">{me ? me.name : 'অ্যাডমিন'}</p>
+          <p className="truncate text-xs text-white/50">{me ? `@${me.username} · ${me.role === 'owner' ? 'প্রধান অ্যাডমিন' : 'অ্যাডমিন'}` : 'লগইন করা'}</p>
           <div className="mt-3 flex items-center gap-2">
             <Link href="/" className="rounded-full border border-white/20 px-3 py-1.5 text-xs font-semibold text-white/80 hover:bg-white/5">
               সাইট দেখুন ↗
@@ -357,6 +369,8 @@ function AdminPageInner() {
           <AdminSocial />
         ) : tab === 'welcome' ? (
           <AdminWelcome />
+        ) : tab === 'admins' ? (
+          <AdminUsers />
         ) : tab === 'settings' ? (
           <AdminSettings />
         ) : (
