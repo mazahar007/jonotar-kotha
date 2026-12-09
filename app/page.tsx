@@ -36,12 +36,8 @@ export default async function HomePage() {
           whose background spans the full viewport from the top edge. */}
       <Header overlay />
       {/* Phase 20 — landing hero at the very top, then the broadcast banner (renders nothing when inactive), then the feed */}
-      <Hero settings={settings} />
-      {/* Phase 21d — unified red emergency strip (replaces the old separate
-          broadcast banner + emergency cards): 4 equal columns */}
-      <div className="mx-auto w-full max-w-7xl px-4 py-2.5">
-        <EmergencyStrip updates={updates} />
-      </div>
+      {/* Quick-access strip sits inside the hero's first screen (no empty gap). */}
+      <Hero settings={settings} bottom={<EmergencyStrip updates={updates} />} />
       {/* From here down every section is one screen on desktop (Phase 23,
           HomeSection SCREEN_CLS): জরিপ → রিপোর্ট → সেফটি → রোড →
           কমিউনিটি → জরুরি ব্যানার + ফুটার. */}

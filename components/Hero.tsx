@@ -19,7 +19,7 @@ const ORBITS: { icon: string; pos: string; label: string }[] = [
  * Phase 21aj — headline/badge/subtext/pills come from site settings
  * (admin → সেটিংস); DEFAULT_SETTINGS keep the current live copy.
  */
-export default function Hero({ settings }: { settings?: SiteSettings }) {
+export default function Hero({ settings, bottom }: { settings?: SiteSettings; /** Quick-access strip shown inside the hero, under the content. */ bottom?: React.ReactNode }) {
   const s = settings ?? DEFAULT_SETTINGS;
   const pills = s.hero_pills.length > 0 ? s.hero_pills : DEFAULT_SETTINGS.hero_pills;
   return (
@@ -49,7 +49,7 @@ export default function Hero({ settings }: { settings?: SiteSettings }) {
         </svg>
       </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-6 pb-16 pt-28 md:pb-24 md:pt-36 lg:px-8">
+      <div className={`relative z-10 mx-auto w-full max-w-7xl px-6 pt-28 md:pt-36 lg:px-8 ${bottom ? 'pb-10 md:pb-14 lg:pb-10 lg:pt-28' : 'pb-16 md:pb-24'}`}>
         <div className="grid items-center gap-14 lg:grid-cols-2 lg:gap-6">
           {/* ============ LEFT: content ============ */}
           <div>
@@ -98,7 +98,7 @@ export default function Hero({ settings }: { settings?: SiteSettings }) {
             </div>
 
             {/* CTAs — upgraded: larger + stronger glow */}
-            <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+            <div className="mt-10 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4 lg:mt-8">
               {/* Phase 21g: solid vibrant blue (less gradient) per user —
                   matches the SOS button's flat vibrant feel */}
               <Link
@@ -128,7 +128,7 @@ export default function Hero({ settings }: { settings?: SiteSettings }) {
             </div>
 
             {/* honest coverage row — real data only, no invented stats */}
-            <div className="mt-10 flex items-center gap-x-3 text-sm text-ink-soft">
+            <div className="mt-10 flex items-center gap-x-3 text-sm text-ink-soft lg:mt-7">
               <span className="btn-gradient flex h-9 w-9 items-center justify-center rounded-xl">
                 <IconPin className="h-4 w-4 text-white" />
               </span>
@@ -264,6 +264,7 @@ export default function Hero({ settings }: { settings?: SiteSettings }) {
             ))}
           </div>
         </div>
+        {bottom && <div className="mt-12 lg:mt-10">{bottom}</div>}
       </div>
 
       {/* bottom fade into page bg — tall for a seamless section blend */}
