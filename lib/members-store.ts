@@ -47,6 +47,15 @@ export function rowToMember(r: MemberRow): Member {
     is_visible: r.is_visible,
     created_at: r.created_at,
     updated_at: r.updated_at,
+    profile: {
+      avatar_url: r.avatar_url ?? null,
+      cover_url: r.cover_url ?? null,
+      bio: r.bio ?? '',
+      occupation: r.occupation ?? '',
+      blood_group: r.blood_group ?? '',
+      gender: r.gender ?? '',
+      birth_date: r.birth_date ?? null,
+    },
   };
 }
 
@@ -248,22 +257,38 @@ export async function markChannelVerified(
   return m;
 }
 
+/** Thrown when the dashboard profile columns are missing (schema-v22 not run). */
+export class ProfileColumnsMissing extends Error {}
+
 export async function updateMemberRow(
   id: number,
-  patch: Partial<{ name: string; is_visible: boolean; show_on_leaderboard: boolean; current: LocationIds }>
+  patch: Partial<{
+    name: string;
+    is_visible: boolean;
+    show_on_leaderboard: boolean;
+    current: LocationIds;
+    home: LocationIds;
+    profile: Partial<import('./types').MemberProfile>;
+  }>
 ): Promise<MemberRow | null> {
   const dbRow: Record<string, unknown> = { updated_at: new Date().toISOString() };
   if (patch.name !== undefined) dbRow.name = patch.name;
   if (patch.is_visible !== undefined) dbRow.is_visible = patch.is_visible;
   if (patch.show_on_leaderboard !== undefined) dbRow.show_on_leaderboard = patch.show_on_leaderboard;
   if (patch.current) Object.assign(dbRow, flat('current', patch.current));
+  if (patch.home) Object.assign(dbRow, flat('home', patch.home));
+  if (patch.profile) Object.assign(dbRow, patch.profile);
 
   const supa = getSupabase();
   if (supa) {
     try {
       const { data, error } = await supa.from('members').update(dbRow).eq('id', id).select().single();
       if (!error && data) return data as MemberRow;
-    } catch {
+      // A profile column that does not exist yet → tell the owner to run the SQL
+      // (never silently "save" into the in-memory demo store on a live site).
+      if (error && (error.code === 'PGRST204' || error.code === '42703')) throw new ProfileColumnsMissing(error.message);
+    } catch (e) {
+      if (e instanceof ProfileColumnsMissing) throw e;
       /* fall through to demo */
     }
   }

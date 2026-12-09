@@ -5,6 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useState } from 'react';
 import { IconMegaphone, IconPin, IconUser } from './icons';
 import NotificationBell from './NotificationBell';
+import { useMember } from '@/lib/member';
 import ThemeToggle from './ThemeToggle';
 
 /** Primary desktop nav links (moved from the removed desktop sidebar). */
@@ -60,6 +61,8 @@ function ChevronDown({ className = '' }: { className?: string }) {
 export default function Header({ overlay = false }: { overlay?: boolean }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  // undefined = still checking; null = logged out; otherwise the member.
+  const { member } = useMember();
   const isActive = (href: string) =>
     href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(href + '/');
 
@@ -160,6 +163,21 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
             </button>
             {menuOpen && (
               <div className="menu-dropdown absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl p-2 shadow-xl shadow-black/40">
+                {member === null && (
+                  <div className="mb-2 grid grid-cols-2 gap-2 border-b border-line pb-2">
+                    <Link href="/signin" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center justify-center rounded-xl bg-overlay text-sm font-bold text-ink">
+                      লগইন
+                    </Link>
+                    <Link href="/register?returnTo=/dashboard" onClick={() => setMenuOpen(false)} className="btn-gradient flex min-h-11 items-center justify-center rounded-xl text-sm font-bold text-white">
+                      সদস্য হোন
+                    </Link>
+                  </div>
+                )}
+                {member && (
+                  <Link href="/dashboard" onClick={() => setMenuOpen(false)} className="mb-2 flex min-h-11 items-center gap-2 rounded-xl border-b border-line bg-brand/10 px-4 py-2.5 text-sm font-bold text-ink">
+                    <IconUser className="h-4 w-4" /> আমার ড্যাশবোর্ড
+                  </Link>
+                )}
                 {[...NAV_LINKS, ...MENU_LINKS]
                   .filter((link) => !MOBILE_MENU_HIDDEN.has(link.href))
                   .map((link) => {
@@ -183,14 +201,39 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
               </div>
             )}
           </div>
-          <Link
-            href="/profile"
-            aria-label="প্রোফাইল"
-            className="chip-violet hidden items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold sm:flex"
-          >
-            <IconUser className="h-3.5 w-3.5" />
-            প্রোফাইল
-          </Link>
+          {member === null && (
+            <>
+              <Link
+                href="/signin"
+                className="hidden min-h-10 items-center rounded-xl px-3 text-sm font-semibold text-ink-soft transition hover:bg-overlay hover:text-ink sm:inline-flex"
+              >
+                লগইন
+              </Link>
+              <Link
+                href="/register?returnTo=/dashboard"
+                className="chip-violet hidden min-h-10 items-center gap-1 rounded-xl px-3 text-sm font-semibold sm:inline-flex"
+              >
+                <IconUser className="h-3.5 w-3.5" />
+                সদস্য হোন
+              </Link>
+            </>
+          )}
+          {member && (
+            <Link
+              href="/dashboard"
+              aria-label="আমার ড্যাশবোর্ড"
+              title="আমার ড্যাশবোর্ড"
+              className="chip-violet hidden min-h-10 max-w-[10rem] items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold sm:inline-flex"
+            >
+              {member.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={member.avatar_url} alt="" className="h-6 w-6 shrink-0 rounded-full object-cover" />
+              ) : (
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/25 text-xs font-bold">{member.name.charAt(0)}</span>
+              )}
+              <span className="truncate">ড্যাশবোর্ড</span>
+            </Link>
+          )}
           <ThemeToggle />
           <NotificationBell />
           <Link

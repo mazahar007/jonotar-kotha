@@ -1,0 +1,624 @@
+'use client';
+
+import Link from 'next/link';
+import { Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import BottomNav from '@/components/BottomNav';
+import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
+import PhoneVerify from '@/components/PhoneVerify';
+import ShareProfileButton from '@/components/ShareProfileButton';
+import {
+  IconBell,
+  IconCamera,
+  IconCheck,
+  IconChevronRight,
+  IconHome,
+  IconLogout,
+  IconMegaphone,
+  IconPin,
+  IconShield,
+  IconStar,
+  IconUser,
+} from '@/components/icons';
+import { BTN_CANCEL } from '@/components/adminStyles';
+import { logoutMember, updateMe, useMember, type MemberSelfPayload } from '@/lib/member';
+import { uploadImage } from '@/lib/image-client';
+import { bnNum, timeAgoBn } from '@/lib/time';
+import { MODERATION_LABEL, type MemberProfile, type Report } from '@/lib/types';
+
+type Tab = 'info' | 'area' | 'photos' | 'reports' | 'account';
+
+const inputCls =
+  'w-full rounded-xl border border-line bg-overlay px-3.5 pb-2 pt-5 text-sm text-ink outline-none transition focus:border-brand focus:bg-surface';
+const BLOOD = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
+const GENDER = ['পুরুষ', 'নারী', 'অন্যান্য'];
+
+/** A text field with its label sitting inside the box (mzsalumni style). */
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <label className="relative block">
+      <span className="pointer-events-none absolute left-3.5 top-1.5 text-[11px] font-semibold text-ink-soft">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function Avatar({ m, size }: { m: MemberSelfPayload; size: string }) {
+  return m.profile?.avatar_url ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={m.profile.avatar_url} alt={m.name} className={`${size} shrink-0 rounded-full object-cover`} />
+  ) : (
+    <span className={`${size} flex shrink-0 items-center justify-center rounded-full btn-gradient font-bold text-white`}>{m.name.charAt(0)}</span>
+  );
+}
+
+const hasArea = (l: { district_id: number | null }) => !!l.district_id;
+
+/**
+ * সদস্য ড্যাশবোর্ড — mzsalumni.vercel.app/dashboard style: member menu on the
+ * left, cover + photo + name on top, a dark "profile progress" card with the
+ * steps, and a light card with the selected step's form.
+ */
+function Dashboard() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const { member, setMember } = useMember();
+  const initialTab = (params.get('tab') as Tab) || 'info';
+  const [tab, setTab] = useState<Tab>(['info', 'area', 'photos', 'reports', 'account'].includes(initialTab) ? initialTab : 'info');
+  const [reports, setReports] = useState<Report[] | null>(null);
+
+  useEffect(() => {
+    if (member === null) router.replace('/signin?returnTo=/dashboard');
+  }, [member, router]);
+
+  const loadReports = useCallback(() => {
+    fetch('/api/members/me/reports', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => setReports(Array.isArray(d) ? d : []))
+      .catch(() => setReports([]));
+  }, []);
+  useEffect(() => {
+    if (member) loadReports();
+  }, [member, loadReports]);
+
+  function go(t: Tab) {
+    setTab(t);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', t);
+    window.history.replaceState(null, '', url);
+  }
+
+  const steps = useMemo(() => {
+    if (!member) return [];
+    const p = member.profile;
+    return [
+      { id: 'info' as Tab, label: 'প্রাথমিক তথ্য', done: !!(p?.occupation && p?.blood_group && p?.gender) },
+      { id: 'area' as Tab, label: 'নিজ ও বর্তমান এলাকা', done: hasArea(member.home) && hasArea(member.current) },
+      { id: 'photos' as Tab, label: 'ছবি ও কভার', done: !!p?.avatar_url },
+      { id: 'reports' as Tab, label: 'আমার রিপোর্ট', done: (reports?.length ?? 0) > 0 },
+      { id: 'account' as Tab, label: 'যোগাযোগ ও যাচাই', done: member.account_status === 'verified' },
+    ];
+  }, [member, reports]);
+
+  if (!member) return <main className="py-20 text-center text-sm text-ink-soft">লোড হচ্ছে…</main>;
+
+  const pct = Math.round((steps.filter((s) => s.done).length / steps.length) * 100);
+  const firstName = member.name.split(/\s+/)[0];
+  const pendingCount = reports?.filter((r) => r.moderation === 'pending').length ?? 0;
+
+  async function logout() {
+    await logoutMember();
+    setMember(null);
+    router.push('/');
+  }
+
+  const menu: { label: string; icon: React.ReactNode; tab?: Tab; href?: string; badge?: number }[] = [
+    { label: 'ড্যাশবোর্ড', icon: <IconHome className="h-4 w-4" />, tab: 'info' },
+    { label: 'আমার রিপোর্ট', icon: <IconMegaphone className="h-4 w-4" />, tab: 'reports', badge: reports?.length },
+    { label: 'নতুন রিপোর্ট করুন', icon: <IconCamera className="h-4 w-4" />, href: '/report' },
+    { label: 'আমার এলাকার মানুষ', icon: <IconPin className="h-4 w-4" />, href: '/amar-elaka' },
+    { label: 'জরিপ', icon: <IconCheck className="h-4 w-4" />, href: '/surveys' },
+    { label: 'নোটিফিকেশন', icon: <IconBell className="h-4 w-4" />, href: '/notifications' },
+    { label: 'আমার পাবলিক প্রোফাইল', icon: <IconUser className="h-4 w-4" />, href: `/m/${member.id}` },
+    { label: 'পয়েন্ট ও সেটিংস', icon: <IconStar className="h-4 w-4" />, href: '/profile' },
+  ];
+
+  return (
+    <main className="mx-auto w-full max-w-7xl px-4 pb-12 pt-4 lg:flex lg:gap-8 lg:px-6">
+      {/* ===== সদস্য মেনু (desktop sidebar) ===== */}
+      <aside className="hidden w-64 shrink-0 lg:block">
+        <div className="sticky top-24 rounded-3xl border border-line bg-surface p-4">
+          <p className="px-2 text-lg font-bold text-ink">সদস্য মেনু</p>
+          <div className="mt-3 flex items-center gap-3 rounded-2xl bg-overlay p-2.5">
+            <Avatar m={member} size="h-10 w-10 text-sm" />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-bold text-ink">{member.name}</p>
+              <p className="truncate text-[11px] text-ink-soft">{member.account_status === 'verified' ? '✓ ভেরিফাইড সদস্য' : 'সদস্য'}</p>
+            </div>
+          </div>
+          <nav className="mt-3 space-y-0.5 border-t border-line pt-3">
+            {menu.map((m) => {
+              const active = m.tab !== undefined && tab === m.tab && (m.tab !== 'info' || true);
+              const cls = `flex min-h-10 w-full items-center gap-3 rounded-xl px-3 text-sm font-medium transition ${
+                active && m.tab ? 'bg-brand/15 font-semibold text-ink' : 'text-ink-soft hover:bg-overlay hover:text-ink'
+              }`;
+              const body = (
+                <>
+                  {m.icon}
+                  <span className="flex-1 text-left">{m.label}</span>
+                  {!!m.badge && <span className="rounded-full bg-overlay-strong px-2 text-[11px] font-bold text-ink">{bnNum(m.badge)}</span>}
+                </>
+              );
+              return m.href ? (
+                <Link key={m.label} href={m.href} className={cls}>
+                  {body}
+                </Link>
+              ) : (
+                <button key={m.label} onClick={() => go(m.tab!)} className={cls}>
+                  {body}
+                </button>
+              );
+            })}
+            <button onClick={logout} className="mt-2 flex min-h-10 w-full items-center gap-3 rounded-xl border-t border-line px-3 pt-2 text-sm font-medium text-red-300 transition hover:bg-red-500/10">
+              <IconLogout className="h-4 w-4" /> লগআউট
+            </button>
+          </nav>
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        {/* ===== mobile menu chips ===== */}
+        <nav className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:hidden" aria-label="সদস্য মেনু">
+          {menu.map((m) =>
+            m.href ? (
+              <Link key={m.label} href={m.href} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink-soft">
+                {m.icon} {m.label}
+              </Link>
+            ) : (
+              <button
+                key={m.label}
+                onClick={() => go(m.tab!)}
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold ${
+                  tab === m.tab ? 'btn-gradient text-white' : 'border border-line bg-surface text-ink-soft'
+                }`}
+              >
+                {m.icon} {m.label}
+              </button>
+            ),
+          )}
+          <button onClick={logout} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-300">
+            <IconLogout className="h-4 w-4" /> লগআউট
+          </button>
+        </nav>
+
+        {/* ===== cover + photo + name ===== */}
+        <section className="relative">
+          <div className="relative h-40 overflow-hidden rounded-3xl sm:h-56 lg:h-64">
+            {member.profile?.cover_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={member.profile.cover_url} alt="কভার ছবি" className="h-full w-full object-cover" />
+            ) : (
+              <div className="h-full w-full btn-gradient">
+                <div aria-hidden className="noise h-full w-full" />
+              </div>
+            )}
+            <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
+            <div className="absolute bottom-3 right-3 flex flex-wrap justify-end gap-2">
+              <button onClick={() => go('photos')} className="flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-bold text-white backdrop-blur transition hover:bg-black/70">
+                <IconCamera className="h-3.5 w-3.5" /> কভার ছবি বদলান
+              </button>
+              <ShareProfileButton path={`/m/${member.id}`} name={member.name} compact />
+            </div>
+          </div>
+          <div className="flex flex-col gap-3 px-4 sm:flex-row sm:items-end sm:gap-5 sm:px-6">
+            <div className="relative z-10 -mt-12 w-fit rounded-full border-4 border-[color:var(--color-cream)] bg-cream sm:-mt-16">
+              <Avatar m={member} size="h-24 w-24 text-3xl sm:h-32 sm:w-32 sm:text-4xl" />
+            </div>
+            <div className="min-w-0 flex-1 pb-1">
+              <h1 className="truncate text-2xl font-bold text-ink sm:text-3xl">{member.name}</h1>
+              <p className="mt-0.5 text-sm text-ink-soft">
+                {[member.profile?.occupation, member.home_breadcrumb || null, `সদস্য ${timeAgoBn(member.created_at)} থেকে`].filter(Boolean).join(' · ')}
+              </p>
+            </div>
+            <Link href={`/m/${member.id}`} className="mb-1 inline-flex shrink-0 items-center gap-1 self-start rounded-full border border-line px-3.5 py-2 text-xs font-bold text-ink-soft transition hover:bg-overlay hover:text-ink sm:self-auto">
+              পাবলিক প্রোফাইল দেখুন ↗
+            </Link>
+          </div>
+        </section>
+
+        {/* ===== progress card + form card ===== */}
+        <div className="mt-6 grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
+          <div className="force-dark rounded-3xl bg-[#0d1424] p-4 text-white shadow-xl lg:sticky lg:top-24">
+            <div className="flex items-center gap-4 rounded-2xl bg-white/5 p-4">
+              <svg viewBox="0 0 36 36" className="h-16 w-16 shrink-0 -rotate-90" aria-hidden>
+                <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="3.5" />
+                <circle
+                  cx="18"
+                  cy="18"
+                  r="15.5"
+                  fill="none"
+                  stroke="url(#jkring)"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                  strokeDasharray={`${(pct / 100) * 97.4} 97.4`}
+                />
+                <defs>
+                  <linearGradient id="jkring" x1="0" x2="1">
+                    <stop offset="0" stopColor="#3b82f6" />
+                    <stop offset="1" stopColor="#8b5cf6" />
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div>
+                <p className="text-2xl font-bold">{bnNum(pct)}%</p>
+                <p className="text-xs text-white/60">প্রোফাইল সম্পূর্ণ</p>
+              </div>
+            </div>
+            <ul className="mt-3 space-y-1">
+              {steps.map((s) => (
+                <li key={s.id}>
+                  <button
+                    onClick={() => go(s.id)}
+                    aria-current={tab === s.id ? 'step' : undefined}
+                    className={`flex min-h-11 w-full items-center justify-between rounded-xl px-3.5 text-left text-sm transition ${
+                      tab === s.id ? 'btn-gradient font-semibold text-white' : 'text-white/75 hover:bg-white/5 hover:text-white'
+                    }`}
+                  >
+                    {s.label}
+                    {s.done ? <IconCheck className="h-4 w-4 opacity-80" /> : <span className="h-2 w-2 rounded-full bg-amber-400" aria-label="বাকি" />}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {pendingCount > 0 && (
+              <p className="mt-3 rounded-xl bg-amber-500/15 px-3 py-2 text-xs text-amber-200">
+                {bnNum(pendingCount)}টি রিপোর্ট অনুমোদনের অপেক্ষায়
+              </p>
+            )}
+          </div>
+
+          <div className="rounded-3xl border border-line bg-surface p-5 sm:p-7">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-2xl font-bold text-ink">স্বাগতম, {firstName}!</h2>
+                <p className="mt-0.5 text-sm text-ink-soft">{steps.find((s) => s.id === tab)?.label} — তথ্য লেখার সাথে সাথে নয়, “সংরক্ষণ করুন” চাপলে জমা হয়।</p>
+              </div>
+              {member.account_status === 'verified' && (
+                <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300">✓ ভেরিফাইড</span>
+              )}
+            </div>
+            <div className="mt-5">
+              {tab === 'info' && <InfoForm member={member} onSaved={setMember} />}
+              {tab === 'area' && <AreaForm member={member} onSaved={setMember} />}
+              {tab === 'photos' && <PhotosForm member={member} onSaved={setMember} />}
+              {tab === 'reports' && <MyReports reports={reports} />}
+              {tab === 'account' && <AccountPanel member={member} onSaved={setMember} />}
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+/* ---------------- shared save bar ---------------- */
+
+function SaveBar({ dirty, busy, onSave, onCancel, msg }: { dirty: boolean; busy: boolean; onSave: () => void; onCancel: () => void; msg: { ok: boolean; text: string } | null }) {
+  return (
+    <div className="space-y-3">
+      {dirty && (
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5">
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-bold text-amber-200">নতুন পরিবর্তন জমা দেওয়া হয়নি</p>
+            <p className="text-xs text-amber-200/70">সংরক্ষণ না করলে পরিবর্তন হারিয়ে যাবে।</p>
+          </div>
+        </div>
+      )}
+      {msg && <p className={`rounded-xl px-3.5 py-2.5 text-sm font-semibold ${msg.ok ? 'bg-emerald-500/10 text-emerald-300' : 'bg-red-500/10 text-red-300'}`}>{msg.text}</p>}
+      <div className="grid grid-cols-2 gap-3">
+        <button type="button" onClick={onSave} disabled={busy || !dirty} className="min-h-12 rounded-xl btn-gradient text-sm font-bold text-white disabled:opacity-50">
+          {busy ? 'সংরক্ষণ হচ্ছে…' : 'সংরক্ষণ করুন'}
+        </button>
+        <button type="button" onClick={onCancel} disabled={busy || !dirty} className={`min-h-12 rounded-xl text-sm ${BTN_CANCEL}`}>
+          বাতিল
+        </button>
+      </div>
+    </div>
+  );
+}
+
+type Saved = (m: MemberSelfPayload) => void;
+
+function useSaver(onSaved: Saved) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  async function save(patch: Parameters<typeof updateMe>[0]) {
+    setBusy(true);
+    setMsg(null);
+    try {
+      onSaved(await updateMe(patch));
+      setMsg({ ok: true, text: 'সংরক্ষণ হয়েছে ✓' });
+      return true;
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : 'সংরক্ষণ করা যায়নি' });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+  return { busy, msg, setMsg, save };
+}
+
+/* ---------------- প্রাথমিক তথ্য ---------------- */
+
+function InfoForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: Saved }) {
+  const initial = useMemo(
+    () => ({
+      name: member.name,
+      occupation: member.profile?.occupation ?? '',
+      blood_group: member.profile?.blood_group ?? '',
+      gender: member.profile?.gender ?? '',
+      birth_date: member.profile?.birth_date ?? '',
+      bio: member.profile?.bio ?? '',
+    }),
+    [member],
+  );
+  const [f, setF] = useState(initial);
+  useEffect(() => setF(initial), [initial]);
+  const { busy, msg, setMsg, save } = useSaver(onSaved);
+  const dirty = JSON.stringify(f) !== JSON.stringify(initial);
+
+  return (
+    <div className="space-y-3">
+      <Field label="পুরো নাম">
+        <input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={80} />
+      </Field>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Field label="পেশা">
+          <input className={inputCls} value={f.occupation} onChange={(e) => setF({ ...f, occupation: e.target.value })} placeholder="যেমন: শিক্ষক" maxLength={80} />
+        </Field>
+        <Field label="রক্তের গ্রুপ">
+          <select className={inputCls} value={f.blood_group} onChange={(e) => setF({ ...f, blood_group: e.target.value })}>
+            <option value="">বেছে নিন</option>
+            {BLOOD.map((b) => (
+              <option key={b}>{b}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="লিঙ্গ">
+          <select className={inputCls} value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value })}>
+            <option value="">বেছে নিন</option>
+            {GENDER.map((g) => (
+              <option key={g}>{g}</option>
+            ))}
+          </select>
+        </Field>
+        <Field label="জন্মতারিখ">
+          <input type="date" className={inputCls} value={f.birth_date} onChange={(e) => setF({ ...f, birth_date: e.target.value })} />
+        </Field>
+      </div>
+      <Field label="নিজের সম্পর্কে কিছু কথা">
+        <textarea className={`${inputCls} min-h-28`} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} maxLength={600} />
+      </Field>
+      <p className="text-xs text-ink-soft">মোবাইল নম্বর ও ইমেইল কখনো অন্য কাউকে দেখানো হয় না।</p>
+      <SaveBar
+        dirty={dirty}
+        busy={busy}
+        msg={msg}
+        onCancel={() => {
+          setF(initial);
+          setMsg(null);
+        }}
+        onSave={() =>
+          save({
+            name: f.name,
+            profile: { occupation: f.occupation, blood_group: f.blood_group, gender: f.gender, birth_date: f.birth_date || null, bio: f.bio },
+          })
+        }
+      />
+    </div>
+  );
+}
+
+/* ---------------- এলাকা ---------------- */
+
+function AreaForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: Saved }) {
+  const initial = useMemo(() => ({ home: { ...EMPTY_LOCATION, ...member.home }, current: { ...EMPTY_LOCATION, ...member.current } }), [member]);
+  const [home, setHome] = useState<LocationSelection>(initial.home);
+  const [current, setCurrent] = useState<LocationSelection>(initial.current);
+  const [key, setKey] = useState(0); // remount pickers on cancel
+  const { busy, msg, setMsg, save } = useSaver(onSaved);
+  const dirty = JSON.stringify({ home, current }) !== JSON.stringify(initial);
+
+  return (
+    <div className="space-y-5">
+      <div className="rounded-2xl border border-line p-4">
+        <p className="font-bold text-ink">নিজ এলাকা</p>
+        <p className="mb-3 text-xs text-ink-soft">যেখানকার মানুষ আপনি (স্থায়ী ঠিকানা)। এখন: {member.home_breadcrumb || '—'}</p>
+        <LocationPicker key={`h${key}`} value={home} onChange={setHome} />
+      </div>
+      <div className="rounded-2xl border border-line p-4">
+        <p className="font-bold text-ink">বর্তমান এলাকা</p>
+        <p className="mb-3 text-xs text-ink-soft">এখন যেখানে থাকেন — আপনার দেওয়া তথ্য, GPS নয়। এখন: {member.current_breadcrumb || '—'}</p>
+        <LocationPicker key={`c${key}`} value={current} onChange={setCurrent} />
+      </div>
+      <SaveBar
+        dirty={dirty}
+        busy={busy}
+        msg={msg}
+        onCancel={() => {
+          setHome(initial.home);
+          setCurrent(initial.current);
+          setKey((k) => k + 1);
+          setMsg(null);
+        }}
+        onSave={() => save({ home, current })}
+      />
+    </div>
+  );
+}
+
+/* ---------------- ছবি ---------------- */
+
+function PhotosForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: Saved }) {
+  const initial = useMemo(() => ({ avatar_url: member.profile?.avatar_url ?? null, cover_url: member.profile?.cover_url ?? null }), [member]);
+  const [f, setF] = useState<Pick<MemberProfile, 'avatar_url' | 'cover_url'>>(initial);
+  const [uploading, setUploading] = useState<'' | 'avatar' | 'cover'>('');
+  const { busy, msg, setMsg, save } = useSaver(onSaved);
+  const dirty = JSON.stringify(f) !== JSON.stringify(initial);
+
+  async function pick(kind: 'avatar' | 'cover', file: File | undefined) {
+    if (!file) return;
+    setUploading(kind);
+    setMsg(null);
+    try {
+      const url = await uploadImage(file, kind === 'avatar' ? 480 : 1600);
+      setF((x) => ({ ...x, [kind === 'avatar' ? 'avatar_url' : 'cover_url']: url }));
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : 'ছবিটি নেওয়া যায়নি' });
+    } finally {
+      setUploading('');
+    }
+  }
+
+  const box = (kind: 'avatar' | 'cover') => {
+    const url = kind === 'avatar' ? f.avatar_url : f.cover_url;
+    return (
+      <div className="flex flex-col gap-4 rounded-2xl border border-dashed border-line-strong p-4 sm:flex-row sm:items-center">
+        {url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={url} alt="" className={kind === 'avatar' ? 'h-20 w-20 rounded-full object-cover' : 'h-20 w-full rounded-xl object-cover sm:w-40'} />
+        ) : (
+          <span className={`flex items-center justify-center bg-overlay text-ink-soft ${kind === 'avatar' ? 'h-20 w-20 rounded-full' : 'h-20 w-full rounded-xl sm:w-40'}`}>
+            <IconCamera className="h-6 w-6" />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="font-bold text-ink">{kind === 'avatar' ? 'প্রোফাইল ছবি' : 'কভার ছবি'}</p>
+          <p className="text-xs text-ink-soft">{kind === 'avatar' ? 'মুখ স্পষ্ট দেখা যায় এমন ছবি দিন।' : 'চওড়া (আড়াআড়ি) ছবি সবচেয়ে ভালো দেখায়।'}</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <label className="cursor-pointer rounded-full border border-brand/40 px-3.5 py-1.5 text-xs font-bold text-brand transition hover:bg-brand/10">
+              {uploading === kind ? 'আপলোড হচ্ছে…' : url ? 'ছবি বদলান' : 'ছবি বেছে নিন'}
+              <input type="file" accept="image/*" className="sr-only" disabled={!!uploading} onChange={(e) => pick(kind, e.target.files?.[0])} />
+            </label>
+            {url && (
+              <button type="button" onClick={() => setF((x) => ({ ...x, [kind === 'avatar' ? 'avatar_url' : 'cover_url']: null }))} className="rounded-full bg-red-500/10 px-3.5 py-1.5 text-xs font-bold text-red-300">
+                সরান
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="space-y-3">
+      {box('avatar')}
+      {box('cover')}
+      <SaveBar dirty={dirty} busy={busy || !!uploading} msg={msg} onCancel={() => { setF(initial); setMsg(null); }} onSave={() => save({ profile: f })} />
+    </div>
+  );
+}
+
+/* ---------------- আমার রিপোর্ট ---------------- */
+
+function MyReports({ reports }: { reports: Report[] | null }) {
+  if (reports === null) return <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>;
+  return (
+    <div className="space-y-3">
+      <Link href="/report" className="flex min-h-12 items-center justify-center rounded-xl btn-gradient text-sm font-bold text-white">
+        + নতুন রিপোর্ট করুন
+      </Link>
+      {reports.length === 0 ? (
+        <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-ink-soft">
+          এখনো কোনো রিপোর্ট করেননি। এলাকার কোনো সমস্যা দেখলে জানান — অ্যাডমিন যাচাই করে প্রকাশ করবেন।
+        </p>
+      ) : (
+        reports.map((r) => {
+          const mod = r.moderation ?? 'approved';
+          const tone = mod === 'pending' ? 'bg-amber-500/15 text-amber-300' : mod === 'rejected' ? 'bg-red-500/15 text-red-300' : 'bg-emerald-500/15 text-emerald-300';
+          const inner = (
+            <>
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-bold text-ink">{r.title}</p>
+                <p className="mt-0.5 line-clamp-1 text-xs text-ink-soft">
+                  {[r.category, r.union_name || r.upazila_name || r.district_name, timeAgoBn(r.created_at)].filter(Boolean).join(' · ')}
+                </p>
+              </div>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${tone}`}>{MODERATION_LABEL[mod]}</span>
+              {mod === 'approved' && <IconChevronRight className="h-4 w-4 shrink-0 text-ink-soft" />}
+            </>
+          );
+          return mod === 'approved' ? (
+            <Link key={r.id} href={`/reports/${r.id}`} className="flex items-center gap-3 rounded-2xl border border-line p-3.5 transition hover:bg-overlay">
+              {inner}
+            </Link>
+          ) : (
+            <div key={r.id} className="flex items-center gap-3 rounded-2xl border border-line p-3.5">
+              {inner}
+            </div>
+          );
+        })
+      )}
+    </div>
+  );
+}
+
+/* ---------------- যোগাযোগ ও যাচাই ---------------- */
+
+function AccountPanel({ member, onSaved }: { member: MemberSelfPayload; onSaved: Saved }) {
+  const { msg, save } = useSaver(onSaved);
+  return (
+    <div className="space-y-3">
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="rounded-2xl bg-overlay p-4">
+          <p className="text-[11px] font-semibold text-ink-soft">মোবাইল</p>
+          <p className="mt-0.5 font-bold text-ink">{member.phone || '—'}</p>
+          <p className="mt-1 text-xs">{member.phone_verified ? <span className="text-emerald-300">✓ যাচাই হয়েছে</span> : <span className="text-amber-300">যাচাই বাকি</span>}</p>
+        </div>
+        <div className="rounded-2xl bg-overlay p-4">
+          <p className="text-[11px] font-semibold text-ink-soft">ইমেইল</p>
+          <p className="mt-0.5 truncate font-bold text-ink">{member.email || '—'}</p>
+          <p className="mt-1 text-xs text-ink-soft">কখনো অন্য কাউকে দেখানো হয় না</p>
+        </div>
+      </div>
+      <PhoneVerify member={member} onVerified={(m) => onSaved(m)} />
+      <button
+        onClick={() => save({ is_visible: !member.is_visible })}
+        className="flex w-full items-center gap-3 rounded-2xl border border-line p-4 text-left"
+      >
+        <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${member.is_visible ? 'bg-emerald-500 text-white' : 'bg-overlay-strong'}`}>
+          {member.is_visible && <IconCheck className="h-4 w-4" />}
+        </span>
+        <span className="text-sm text-ink">
+          <span className="font-semibold">এলাকার সদস্যদের কাছে আমাকে দেখান</span>
+          <span className="block text-xs text-ink-soft">{member.is_visible ? 'চালু — এলাকার মানুষ আপনার নাম দেখতে পাবেন' : 'বন্ধ — শুধু সংখ্যায় গণনা হবে'}</span>
+        </span>
+      </button>
+      {msg && <p className={`text-sm font-semibold ${msg.ok ? 'text-emerald-300' : 'text-red-300'}`}>{msg.text}</p>}
+      <Link href="/profile" className="flex items-center gap-3 rounded-2xl border border-line p-4 transition hover:bg-overlay">
+        <IconShield className="h-5 w-5 text-brand" />
+        <span className="flex-1 text-sm">
+          <span className="block font-bold text-ink">পয়েন্ট, ব্যাজ, বিশ্বস্ত যোগাযোগ ও নোটিফিকেশন</span>
+          <span className="block text-xs text-ink-soft">বাকি সব সেটিংস</span>
+        </span>
+        <IconChevronRight className="h-4 w-4 text-ink-soft" />
+      </Link>
+      <p className="flex items-center gap-1.5 text-xs text-ink-soft">
+        <IconUser className="h-3.5 w-3.5" /> সদস্য আইডি #{bnNum(member.id)}
+      </p>
+    </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
+    <>
+      <Suspense fallback={<main className="py-20 text-center text-sm text-ink-soft">লোড হচ্ছে…</main>}>
+        <Dashboard />
+      </Suspense>
+      <BottomNav />
+    </>
+  );
+}

@@ -30,7 +30,17 @@ export interface Report {
   union_name?: string | null;
   upazila_name?: string | null;
   district_name?: string | null;
+  // Phase 33 — admin approval before publishing + who sent it
+  moderation?: 'pending' | 'approved' | 'rejected';
+  member_id?: number | null;
+  moderation_note?: string | null;
 }
+
+export const MODERATION_LABEL = {
+  pending: 'অনুমোদনের অপেক্ষায়',
+  approved: 'প্রকাশিত',
+  rejected: 'প্রকাশ করা হয়নি',
+} as const;
 
 /* ---------- Bangladesh administrative hierarchy (Phase 2) ---------- */
 
@@ -238,6 +248,18 @@ export interface Member {
   is_visible: boolean;
   created_at: string;
   updated_at: string;
+  profile: MemberProfile;
+}
+
+/** Phase 33 — extra profile fields shown on the member dashboard. */
+export interface MemberProfile {
+  avatar_url: string | null;
+  cover_url: string | null;
+  bio: string;
+  occupation: string;
+  blood_group: string;
+  gender: string;
+  birth_date: string | null;
 }
 
 /** Member as shown to other members / the public — never includes phone. */

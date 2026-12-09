@@ -14,7 +14,8 @@ const inputCls =
 /** Phase 17 — safe post-login destination: only same-origin paths allowed. */
 function safeReturnTo(raw: string | null): string {
   if (raw && raw.startsWith('/') && !raw.startsWith('//') && !raw.includes('://')) return raw;
-  return '/profile';
+  // After registering, members land on their dashboard.
+  return '/dashboard';
 }
 
 function RegisterForm({ returnTo }: { returnTo: string }) {

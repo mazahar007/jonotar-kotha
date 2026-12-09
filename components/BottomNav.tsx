@@ -8,7 +8,7 @@ const tabs = [
   { href: '/', label: 'হোম', Icon: IconHome },
   { href: '/map', label: 'ম্যাপ', Icon: IconMap },
   { href: '/blood', label: 'রক্ত', Icon: IconDroplet },
-  { href: '/profile', label: 'প্রোফাইল', Icon: IconUser },
+  { href: '/dashboard', label: 'প্রোফাইল', Icon: IconUser },
 ];
 
 export default function BottomNav() {

@@ -51,10 +51,36 @@ export function getCategories() {
   return fetchTable('categories', mockCategories, { col: 'sort_order' });
 }
 
-export async function getReports(): Promise<Report[]> {
-  const reports = await fetchTable<Report>('reports', mockReports, { col: 'created_at', asc: false });
-  return attachLocationNames(reports);
+/** Is this report visible to the public? (Rows from before moderation count as approved.) */
+export function isPublished(r: Pick<Report, 'moderation'>): boolean {
+  return !r.moderation || r.moderation === 'approved';
 }
+
+/**
+ * Reports, newest first. The public only sees approved reports; pass
+ * { all: true } (admin) to include the ones waiting for approval or rejected.
+ */
+export async function getReports(opts: { all?: boolean } = {}): Promise<Report[]> {
+  const reports = await fetchTable<Report>('reports', mockReports, { col: 'created_at', asc: false });
+  return attachLocationNames(opts.all ? reports : reports.filter(isPublished));
+}
+
+/** A member's own reports (any moderation state), newest first. */
+export async function getMemberReports(memberId: number): Promise<Report[]> {
+  const supa = getSupabase();
+  if (!supa) return demoReports.filter((r) => r.member_id === memberId);
+  const { data, error } = await supa
+    .from('reports')
+    .select('*')
+    .eq('member_id', memberId)
+    .order('created_at', { ascending: false })
+    .limit(200);
+  if (error || !data) return [];
+  return attachLocationNames(data as Report[]);
+}
+
+/** Reports created in demo mode (no database), so "আমার রিপোর্ট" works locally. */
+const demoReports: Report[] = [];
 
 /* ---------- Location hierarchy (Phase 2) ---------- */
 
@@ -152,24 +178,36 @@ export async function createReport(input: {
   thana_id?: number | null;
   union_id?: number | null;
   media_urls?: string[];
+  member_id?: number | null;
 }): Promise<Report> {
   const supa = getSupabase();
   const row = {
     ...input,
+    member_id: input.member_id ?? null,
     media_urls: input.media_urls ?? [],
     status: 'pending' as ReportStatus,
+    // Waits in the admin panel until an admin approves it.
+    moderation: 'pending' as const,
     distance_m: null,
     created_at: new Date().toISOString(),
     time_ago: 'এইমাত্র',
   };
   if (!supa) {
-    return { id: Date.now(), ...row } as Report;
+    const r = { id: Date.now(), ...row } as Report;
+    demoReports.unshift(r);
+    return r;
   }
   const { data, error } = await supa.from('reports').insert(row).select().single();
   if (!error && data) return data as Report;
-  // If schema-v2 has not been run yet, the new columns don't exist —
-  // retry with the Phase-1 fields so reporting never breaks.
+  // Older databases miss newer columns — retry step by step so reporting
+  // never breaks: first without the moderation columns (schema-v22), then
+  // with only the Phase-1 fields (schema-v2).
   const base = { ...row } as Record<string, unknown>;
+  delete base.moderation;
+  delete base.member_id;
+  console.warn('reports: moderation columns missing — run supabase/schema-v22-moderation-profile.sql');
+  const noMod = await supa.from('reports').insert(base).select().single();
+  if (!noMod.error && noMod.data) return noMod.data as Report;
   for (const k of ['division_id', 'district_id', 'upazila_id', 'thana_id', 'union_id', 'media_urls']) {
     delete base[k];
   }

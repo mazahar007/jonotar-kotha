@@ -37,6 +37,8 @@ export async function memberSelfPayload(m: Member) {
     current: m.current,
     is_visible: m.is_visible,
     created_at: m.created_at,
+    profile: m.profile,
+    avatar_url: m.profile.avatar_url,
     home_breadcrumb: breadcrumb(m.home, maps),
     current_breadcrumb: breadcrumb(m.current, maps),
   };

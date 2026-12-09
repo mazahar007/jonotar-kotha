@@ -46,7 +46,7 @@ const QUICK: [string, string, boolean][] = [
  */
 export default function AdminDashboard({ onGo }: { onGo: Go }) {
   const [pending, setPending] = useState<Card[]>([
-    { key: 'reports', label: 'যাচাইয়ের অপেক্ষায় রিপোর্ট', tab: 'reports', value: null, tone: 'text-amber-400' },
+    { key: 'reports', label: 'অনুমোদনের অপেক্ষায় রিপোর্ট', tab: 'reports', value: null, tone: 'text-amber-400' },
     { key: 'social', label: 'অপেক্ষমাণ সোশ্যাল পোস্ট', tab: 'social', value: null, tone: 'text-sky-400' },
     { key: 'sos', label: 'SOS অ্যালার্ট', tab: 'sos', value: null, tone: 'text-red-400' },
     { key: 'comments', label: 'রিপোর্টের মন্তব্য', tab: 'comments', value: null, tone: 'text-violet-400' },
@@ -63,7 +63,7 @@ export default function AdminDashboard({ onGo }: { onGo: Go }) {
     (async () => {
       const now = Date.now();
       const [reports, social, sos, comments, members, broadcasts, surveys, live] = await Promise.all([
-        count('/api/reports', (d) => (Array.isArray(d) ? d.filter((r: { status?: string }) => r.status === 'pending').length : 0)),
+        count('/api/reports', (d) => (Array.isArray(d) ? d.filter((r: { moderation?: string }) => r.moderation === 'pending').length : 0)),
         count('/api/social-posts?status=pending&limit=100', len),
         count('/api/sos-alerts', len),
         count('/api/admin/comments', len),

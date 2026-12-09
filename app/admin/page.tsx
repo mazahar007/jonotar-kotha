@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { STATUS_LABEL, STATUS_OPTIONS, type ReportStatus } from '@/lib/types';
+import { MODERATION_LABEL, STATUS_LABEL, STATUS_OPTIONS, type ReportStatus } from '@/lib/types';
 import { IconCheck, IconLogout, IconMegaphone, IconX } from '@/components/icons';
 import AdminDashboard from '@/components/AdminDashboard';
 import AdminBroadcasts from '@/components/AdminBroadcasts';
@@ -118,6 +118,8 @@ const NAV_GROUPS: { title: string; tabs: Tab[] }[] = [
   { title: 'এলাকা ও সেটিংস', tabs: ['locations', 'admins', 'settings'] },
 ];
 
+const bnDigits = (n: number) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
+
 const labelOf = (t: Tab) => TABS.find((x) => x.id === t)!.label;
 
 interface Row {
@@ -135,6 +137,8 @@ function AdminPageInner() {
   const [addNext, setAddNext] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
+  // Reports tab: which moderation state to list (new reports wait for approval).
+  const [modFilter, setModFilter] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending');
   const [editing, setEditing] = useState<Row | null>(null);
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<Record<string, unknown>>({});
@@ -227,6 +231,16 @@ function AdminPageInner() {
     const res = await fetch(`${endpoint}/${id}`, { method: 'DELETE' });
     if (res.ok) load();
     else alert('মোছা যায়নি');
+  }
+
+  async function setModeration(id: number, moderation: 'approved' | 'rejected' | 'pending') {
+    const res = await fetch(`/api/reports/${id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ moderation }),
+    });
+    if (res.ok) load();
+    else alert('আপডেট করা যায়নি — Supabase-এ schema-v22-moderation-profile.sql চালানো হয়েছে কি?');
   }
 
   async function setStatus(id: number, status: ReportStatus) {
@@ -385,8 +399,29 @@ function AdminPageInner() {
 
         {loading && <p className="py-10 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>}
 
+        {tab === 'reports' && !loading && (
+          <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="রিপোর্টের অবস্থা">
+            {(['pending', 'approved', 'rejected', 'all'] as const).map((m) => {
+              const n = m === 'all' ? rows.length : rows.filter((r) => (r.moderation ?? 'approved') === m).length;
+              return (
+                <button
+                  key={m}
+                  role="tab"
+                  aria-selected={modFilter === m}
+                  onClick={() => setModFilter(m)}
+                  className={`rounded-full px-4 py-2 text-xs font-bold transition ${
+                    modFilter === m ? 'btn-gradient text-white' : 'bg-surface text-ink-soft ring-1 ring-inset ring-line'
+                  }`}
+                >
+                  {m === 'all' ? 'সব' : MODERATION_LABEL[m]} ({bnDigits(n)})
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         <div className="grid gap-2 lg:grid-cols-2">
-          {rows.map((r) => (
+          {(tab === 'reports' && modFilter !== 'all' ? rows.filter((r) => (r.moderation ?? 'approved') === modFilter) : rows).map((r) => (
             <div key={r.id} className="rounded-2xl bg-surface border border-line p-4 shadow-sm">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0 flex-1">
@@ -425,6 +460,35 @@ function AdminPageInner() {
               </div>
 
               {tab === 'reports' && (
+                <div className="mt-3 flex flex-wrap items-center gap-1.5 rounded-xl bg-overlay p-2">
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                      (r.moderation ?? 'approved') === 'pending'
+                        ? 'bg-amber-500/15 text-amber-300'
+                        : (r.moderation ?? 'approved') === 'rejected'
+                          ? 'bg-red-500/15 text-red-300'
+                          : 'bg-emerald-500/15 text-emerald-300'
+                    }`}
+                  >
+                    {MODERATION_LABEL[(r.moderation as 'pending' | 'approved' | 'rejected') ?? 'approved']}
+                  </span>
+                  {r.member_id ? <span className="text-[11px] text-ink-soft">সদস্যের রিপোর্ট</span> : <span className="text-[11px] text-ink-soft">অতিথির রিপোর্ট</span>}
+                  <span className="ml-auto flex gap-1.5">
+                    {(r.moderation ?? 'approved') !== 'approved' && (
+                      <button onClick={() => setModeration(r.id, 'approved')} className="rounded-full bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-500">
+                        ✓ অনুমোদন দিন
+                      </button>
+                    )}
+                    {(r.moderation ?? 'approved') !== 'rejected' && (
+                      <button onClick={() => setModeration(r.id, 'rejected')} className={BTN_DELETE}>
+                        {(r.moderation ?? 'approved') === 'approved' ? 'প্রকাশ বন্ধ করুন' : 'প্রকাশ করবেন না'}
+                      </button>
+                    )}
+                  </span>
+                </div>
+              )}
+
+              {tab === 'reports' && (
                 <div className="mt-3 flex flex-wrap gap-1.5">
                   {STATUS_OPTIONS.map((s) => (
                     <button
@@ -443,6 +507,11 @@ function AdminPageInner() {
           ))}
         </div>
 
+        {!loading && tab === 'reports' && rows.length > 0 && modFilter !== 'all' && !rows.some((r) => (r.moderation ?? 'approved') === modFilter) && (
+          <p className="rounded-2xl bg-surface border border-line p-8 text-center text-sm text-ink-soft">
+            {modFilter === 'pending' ? 'অনুমোদনের অপেক্ষায় কোনো রিপোর্ট নেই ✓' : 'এই তালিকায় কোনো রিপোর্ট নেই।'}
+          </p>
+        )}
         {!loading && rows.length === 0 && (
           <p className="rounded-2xl bg-surface border border-line p-8 text-center text-sm text-ink-soft">কোনো ডেটা নেই।</p>
         )}

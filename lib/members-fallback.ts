@@ -38,6 +38,14 @@ export interface MemberRow {
   is_visible: boolean;
   created_at: string;
   updated_at: string;
+  // Phase 33 — dashboard profile (schema-v22)
+  avatar_url?: string | null;
+  cover_url?: string | null;
+  bio?: string | null;
+  occupation?: string | null;
+  blood_group?: string | null;
+  gender?: string | null;
+  birth_date?: string | null;
 }
 
 export interface SurveyRow {

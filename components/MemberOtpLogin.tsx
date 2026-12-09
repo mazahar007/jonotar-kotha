@@ -9,7 +9,7 @@ const inputCls =
   'w-full rounded-2xl border border-line bg-surface px-4 py-3 text-[15px] outline-none focus:border-brand';
 
 /** Shared Phase-13 OTP login box (used on /register and /profile). */
-export default function MemberOtpLogin({ redirectTo = '/profile' }: { redirectTo?: string }) {
+export default function MemberOtpLogin({ redirectTo = '/dashboard' }: { redirectTo?: string }) {
   const router = useRouter();
   const { setMember } = useMember();
   const [destination, setDestination] = useState('');

@@ -18,7 +18,8 @@ export default function ReportPage() {
   const [anonymous, setAnonymous] = useState(false);
   const [saveToLocker, setSaveToLocker] = useState(false);
   const [sending, setSending] = useState(false);
-  const [done, setDone] = useState(false);
+  // null = not sent yet; otherwise whether the sender was a logged-in member.
+  const [done, setDone] = useState<null | { member: boolean }>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -80,7 +81,7 @@ export default function ReportPage() {
       if (!res.ok) throw new Error();
       const data = await res.json().catch(() => null);
       announceBadges(data?.newBadges);
-      setDone(true);
+      setDone({ member: !!data?.is_member });
     } catch {
       setError('পাঠানো যায়নি। আবার চেষ্টা করুন।');
     } finally {
@@ -90,18 +91,44 @@ export default function ReportPage() {
 
   if (done) {
     return (
-      <main className="flex min-h-dvh flex-col items-center justify-center bg-cream px-6 text-center">
-        <span className="flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
-          <IconCheck className="h-10 w-10" />
-        </span>
-        <h1 className="mt-4 text-xl font-bold text-ink">পোস্ট করুন সম্পন্ন!</h1>
-        <p className="mt-2 text-sm text-ink-soft">আপনার রিপোর্ট যাচাইয়ের জন্য যাবে।</p>
-        <Link
-          href="/"
-          className="mt-6 flex items-center gap-1 rounded-full btn-gradient px-6 py-3 text-sm font-bold text-white"
-        >
-          হোমে ফিরুন <IconChevronRight className="h-4 w-4" />
-        </Link>
+      <main className="flex min-h-dvh flex-col items-center justify-center bg-cream px-5 py-10 text-center">
+        <div className="w-full max-w-md rounded-3xl border border-line bg-surface p-6 sm:p-8">
+          <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
+            <IconCheck className="h-10 w-10" />
+          </span>
+          <h1 className="mt-4 text-xl font-bold text-ink">রিপোর্ট পাঠানো হয়েছে!</h1>
+          <p className="mt-2 text-sm leading-relaxed text-ink-soft">
+            ধন্যবাদ। অ্যাডমিন যাচাই করে অনুমোদন দিলেই রিপোর্টটি ওয়েবসাইটে প্রকাশ হবে।
+          </p>
+
+          {done.member ? (
+            <Link
+              href="/dashboard?tab=reports"
+              className="mt-5 flex min-h-12 items-center justify-center gap-1 rounded-2xl border border-brand/40 text-sm font-bold text-brand transition hover:bg-brand/10"
+            >
+              আমার রিপোর্ট দেখুন <IconChevronRight className="h-4 w-4" />
+            </Link>
+          ) : (
+            <div className="mt-5 rounded-2xl border border-brand/30 bg-brand/10 p-4 text-left" data-testid="register-nudge">
+              <p className="text-sm font-bold text-ink">আপনার অ্যাকাউন্ট ও রিপোর্ট দেখতে রেজিস্ট্রেশন করুন</p>
+              <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+                সদস্য হলে নিজের সব রিপোর্টের অবস্থা (অপেক্ষমাণ / প্রকাশিত) এক জায়গায় দেখতে পাবেন।
+              </p>
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <Link href="/register?returnTo=/dashboard" className="flex min-h-11 items-center justify-center rounded-xl btn-gradient text-sm font-bold text-white">
+                  সদস্য হোন
+                </Link>
+                <Link href="/signin?returnTo=/dashboard" className="flex min-h-11 items-center justify-center rounded-xl border border-line bg-overlay text-sm font-bold text-ink">
+                  লগইন
+                </Link>
+              </div>
+            </div>
+          )}
+
+          <Link href="/" className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-ink-soft hover:text-ink">
+            হোমে ফিরুন <IconChevronRight className="h-4 w-4" />
+          </Link>
+        </div>
       </main>
     );
   }
@@ -114,7 +141,7 @@ export default function ReportPage() {
         icon={<IconMegaphone className="h-6 w-6" />}
         tileClassName="btn-gradient text-white"
         title="নতুন সমস্যা জানান"
-        subtitle="আপনার এলাকার সমস্যা জানান — যাচাইয়ের পর পৌরসভা দেখবে।"
+        subtitle="আপনার এলাকার সমস্যা জানান — লগইন ছাড়াও পাঠানো যায়। অ্যাডমিন অনুমোদন দিলেই প্রকাশ হবে।"
       />
       <div className="mt-8 w-full max-w-3xl rounded-3xl border border-line bg-surface p-5 sm:p-8">
 

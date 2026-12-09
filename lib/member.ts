@@ -17,6 +17,16 @@ export function getStoredToken(): string | null {
   }
 }
 
+/** Tell every useMember() on the page (header, menus …) that login state changed. */
+const CHANGE_EVENT = 'jk-member-change';
+function announce() {
+  try {
+    window.dispatchEvent(new Event(CHANGE_EVENT));
+  } catch {
+    /* ignore */
+  }
+}
+
 function storeSession(member: MemberSelfPayload, token: string) {
   try {
     localStorage.setItem(TOKEN_KEY, token);
@@ -24,6 +34,7 @@ function storeSession(member: MemberSelfPayload, token: string) {
   } catch {
     /* private mode — cookie session still works */
   }
+  announce();
 }
 
 function clearSession() {
@@ -33,6 +44,7 @@ function clearSession() {
   } catch {
     /* ignore */
   }
+  announce();
 }
 
 async function call(path: string, init?: RequestInit): Promise<Response> {
@@ -90,6 +102,8 @@ export async function updateMe(patch: {
   is_visible?: boolean;
   show_on_leaderboard?: boolean;
   current?: LocationIds;
+  home?: LocationIds;
+  profile?: Partial<import('./types').MemberProfile>;
 }): Promise<MemberSelfPayload> {
   const res = await call('/api/members/me', { method: 'PATCH', body: JSON.stringify(patch) });
   const data = await res.json().catch(() => ({}));
@@ -99,6 +113,7 @@ export async function updateMe(patch: {
   } catch {
     /* ignore */
   }
+  announce();
   return data as MemberSelfPayload;
 }
 
@@ -178,11 +193,16 @@ export function useMember() {
 
   useEffect(() => {
     let alive = true;
-    fetchMe().then((m) => {
-      if (alive) setMember(m);
-    });
+    const load = () =>
+      fetchMe().then((m) => {
+        if (alive) setMember(m);
+      });
+    load();
+    // Login / logout / profile save anywhere on the page → refresh here too.
+    window.addEventListener(CHANGE_EVENT, load);
     return () => {
       alive = false;
+      window.removeEventListener(CHANGE_EVENT, load);
     };
   }, []);
 

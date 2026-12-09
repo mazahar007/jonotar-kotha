@@ -26,7 +26,8 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
   {
     title: 'সদস্য',
     links: [
-      { label: 'প্রোফাইল', href: '/profile' },
+      { label: 'আমার ড্যাশবোর্ড', href: '/dashboard' },
+      { label: 'লগইন', href: '/signin' },
       { label: 'নিবন্ধন করুন', href: '/register' },
       { label: 'এলাকার জরিপ', href: '/surveys' },
       { label: 'আমার এলাকার মানুষ', href: '/amar-elaka' },

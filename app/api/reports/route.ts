@@ -1,12 +1,15 @@
 import { NextRequest } from 'next/server';
-import { err, ok } from '@/lib/api';
+import { err, ok, requireAdmin } from '@/lib/api';
 import { createReport, getCategories } from '@/lib/store';
 import { getReports } from '@/lib/store';
 import { getSessionMember } from '@/lib/member-session';
 import { award } from '@/lib/points';
 
+export const dynamic = 'force-dynamic';
+
+/** Public: approved reports only. Admin: every report (pending/rejected too). */
 export async function GET() {
-  return ok(await getReports());
+  return ok(await getReports({ all: await requireAdmin() }));
 }
 
 export async function POST(req: NextRequest) {
@@ -20,8 +23,10 @@ export async function POST(req: NextRequest) {
     const n = Number(v);
     return v != null && v !== '' && !Number.isNaN(n) ? n : null;
   };
+  const member = await getSessionMember();
   try {
     const row = await createReport({
+      member_id: member ? member.id : null,
       title,
       description,
       category: String(body.category || ''),
@@ -39,11 +44,11 @@ export async function POST(req: NextRequest) {
         : [],
     });
     // Phase 15: লগ-ইন করা সদস্যের রিপোর্ট পোস্টে +১ পয়েন্ট (সেশন না থাকলে চুপচাপ বাদ)।
-    const member = await getSessionMember();
     const bonus = member
       ? await award(member.id, 'report_post', { refType: 'report', refId: `report:${row.id}` })
       : { newBadges: [] as string[] };
-    return ok({ ...row, newBadges: bonus.newBadges }, 201);
+    // `awaiting_approval`: the site shows it only after an admin approves.
+    return ok({ ...row, newBadges: bonus.newBadges, awaiting_approval: row.moderation === 'pending', is_member: !!member }, 201);
   } catch {
     return err('রিপোর্ট সংরক্ষণ করা যায়নি');
   }
