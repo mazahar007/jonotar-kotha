@@ -140,9 +140,50 @@ function filterRows(rows: Row[], q: SocialQuery): Row[] {
     .slice(0, q.limit ?? 60);
 }
 
+/* ---------- auto-delete after 7 days ---------- */
+
+/** Posts are kept for 7 days (by when they were posted), then removed for good. */
+export const SOCIAL_KEEP_DAYS = 7;
+const PURGE_EVERY_MS = 10 * 60_000;
+let lastPurge = 0;
+
+/** Storage path inside the `media` bucket for one of our uploaded files, else null. */
+function mediaPath(url: string | null): string | null {
+  const m = url?.match(/\/storage\/v1\/object\/public\/media\/(.+)$/);
+  return m ? decodeURIComponent(m[1].split('?')[0]) : null;
+}
+
+/**
+ * Delete every post (published or pending) posted more than 7 days ago —
+ * from the database and their uploaded screenshots from storage. Runs at
+ * most every 10 minutes per server instance, piggy-backing on feed reads.
+ */
+export async function purgeOldSocialPosts(force = false): Promise<number> {
+  if (!force && Date.now() - lastPurge < PURGE_EVERY_MS) return 0;
+  lastPurge = Date.now();
+  const cutoff = new Date(Date.now() - SOCIAL_KEEP_DAYS * 24 * HOUR).toISOString();
+  const supa = getSupabase();
+  if (supa) {
+    try {
+      const { data, error } = await supa.from('social_posts').delete().lt('posted_at', cutoff).select('id, screenshot_url');
+      if (error) return 0;
+      const paths = (data ?? []).map((r: { screenshot_url: string | null }) => mediaPath(r.screenshot_url)).filter((x): x is string => !!x);
+      if (paths.length) await supa.storage.from('media').remove(paths).catch(() => {});
+      return data?.length ?? 0;
+    } catch {
+      return 0;
+    }
+  }
+  const rows = seedDemo();
+  const before = rows.length;
+  for (let i = rows.length - 1; i >= 0; i--) if (rows[i].posted_at < cutoff) rows.splice(i, 1);
+  return before - rows.length;
+}
+
 /* ---------- public API ---------- */
 
 export async function listSocialPosts(q: SocialQuery = {}): Promise<SocialPost[]> {
+  await purgeOldSocialPosts();
   const supa = getSupabase();
   if (supa) {
     try {

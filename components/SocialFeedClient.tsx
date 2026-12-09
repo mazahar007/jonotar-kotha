@@ -43,6 +43,10 @@ export default function SocialFeedClient() {
   const [, tick] = useState(0);
   const [open, setOpen] = useState<SocialPost | null>(null);
   const [showForm, setShowForm] = useState(false);
+  // Show posts a page at a time (the full list made a very long page).
+  const PAGE = 12;
+  const [visible, setVisible] = useState(PAGE);
+  useEffect(() => setVisible(PAGE), [hours, area.division_id, area.district_id, category]);
   const { member } = useMember();
 
   const load = useCallback(async () => {
@@ -161,9 +165,9 @@ export default function SocialFeedClient() {
         {/* feed */}
         <div className="mt-5">
           {posts === null ? (
-            <div className="columns-1 gap-5 sm:columns-2 xl:columns-3">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }, (_, i) => (
-                <div key={i} className="mb-5 h-56 animate-pulse rounded-3xl border border-line bg-surface" />
+                <div key={i} className="h-96 animate-pulse rounded-3xl border border-line bg-surface" />
               ))}
             </div>
           ) : shown.length === 0 ? (
@@ -172,13 +176,24 @@ export default function SocialFeedClient() {
               <p className="mt-1 text-sm text-ink-soft">সময়সীমা বাড়িয়ে দেখুন অথবা অন্য জেলা/ক্যাটাগরি বেছে নিন।</p>
             </div>
           ) : (
-            <div className="columns-1 gap-5 sm:columns-2 xl:columns-3">
-              {shown.map((p) => (
-                <div key={p.id} className="mb-5 break-inside-avoid">
-                  <SocialPostCard post={p} onOpen={setOpen} />
+            <>
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3" data-testid="social-grid">
+                {shown.slice(0, visible).map((p) => (
+                  <SocialPostCard key={p.id} post={p} onOpen={setOpen} />
+                ))}
+              </div>
+              {shown.length > visible && (
+                <div className="mt-8 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisible((v) => v + PAGE)}
+                    className="inline-flex min-h-12 items-center rounded-2xl border border-line bg-surface px-6 text-sm font-semibold text-ink transition hover:border-line-strong hover:bg-overlay"
+                  >
+                    আরও দেখুন ({bnNum(shown.length - visible)}টি বাকি)
+                  </button>
                 </div>
-              ))}
-            </div>
+              )}
+            </>
           )}
         </div>
       </main>

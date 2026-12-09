@@ -19,7 +19,7 @@ export default function AdminSocial() {
 
   const load = useCallback(async () => {
     setRows(null);
-    const url = view === 'pending' ? '/api/social-posts?status=pending&limit=100' : '/api/social-posts?hours=720&limit=100';
+    const url = view === 'pending' ? '/api/social-posts?status=pending&limit=100' : '/api/social-posts?hours=168&limit=100';
     const res = await fetch(url, { cache: 'no-store' });
     const d = await res.json().catch(() => []);
     setRows(Array.isArray(d) ? d : []);
@@ -45,10 +45,13 @@ export default function AdminSocial() {
 
   return (
     <div className="space-y-4">
+      <p className="rounded-2xl border border-line bg-surface p-3.5 text-xs leading-relaxed text-ink-soft">
+        ⏱ পোস্ট হওয়ার ৭ দিন পর প্রতিটি পোস্ট (অপেক্ষমাণগুলোও) স্ক্রিনশটসহ ডাটাবেস থেকে নিজে থেকেই মুছে যায়।
+      </p>
       <div className="flex flex-wrap items-center gap-2">
         {(['pending', 'published'] as const).map((v) => (
           <button key={v} onClick={() => setView(v)} className={`${btn} ${view === v ? 'bg-brand text-white' : 'bg-surface text-ink-soft'}`}>
-            {v === 'pending' ? 'অনুমোদনের অপেক্ষায়' : 'প্রকাশিত (৩০ দিন)'}
+            {v === 'pending' ? 'অনুমোদনের অপেক্ষায়' : 'প্রকাশিত (৭ দিন)'}
           </button>
         ))}
         <button onClick={() => setShowForm((s) => !s)} className={`${btn} btn-gradient ml-auto`}>

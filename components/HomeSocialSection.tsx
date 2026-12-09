@@ -41,7 +41,7 @@ export default function HomeSocialSection() {
       Number(b.is_viral) - Number(a.is_viral) ||
       new Date(b.posted_at).getTime() - new Date(a.posted_at).getTime()
   );
-  const top = ranked.slice(0, 4);
+  const top = ranked.slice(0, 6); // 3 columns × 2 rows on desktop
   const cats = SOCIAL_CATEGORIES.filter((c) => (posts ?? []).some((p) => p.category === c.key)).slice(0, 6);
 
   return (
@@ -87,8 +87,8 @@ export default function HomeSocialSection() {
       </div>
 
       {posts === null ? (
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {Array.from({ length: 4 }, (_, i) => (
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {Array.from({ length: 6 }, (_, i) => (
             <div key={i} className="h-72 animate-pulse rounded-3xl border border-line bg-surface" />
           ))}
         </div>
@@ -102,7 +102,7 @@ export default function HomeSocialSection() {
       ) : (
         /* Phones: one swipeable row (the stacked list made this section very
            long); sm+: the grid. */
-        <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4" data-testid="home-social-row">
+        <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3" data-testid="home-social-row">
           {top.map((p) => (
             <div key={p.id} className="w-[85%] shrink-0 snap-start sm:w-auto">
               <SocialPostCard post={p} onOpen={setOpen} compact />

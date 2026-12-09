@@ -81,26 +81,26 @@ export default function SocialPostCard({
         aria-label="পুরো পোস্ট দেখুন"
       >
         {post.screenshot_url ? (
-          <span className="block overflow-hidden rounded-2xl border border-line bg-overlay">
+          <span className={`relative block overflow-hidden rounded-2xl border border-line bg-white ${compact ? 'h-44' : 'h-56'}`}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={post.screenshot_url}
               alt={`${post.source_name} — পোস্টের স্ক্রিনশট`}
               loading="lazy"
-              className={`w-full object-cover object-top transition duration-300 group-hover:scale-[1.01] ${compact ? 'max-h-52' : 'max-h-[420px]'}`}
+              className="block h-auto w-full transition duration-500 group-hover:scale-[1.02]"
             />
+            <span aria-hidden className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent" />
+            <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">
+              🔍 বড় করে দেখুন
+            </span>
           </span>
         ) : (
-          <span
-            className={`block rounded-2xl border border-line bg-overlay p-4 text-[15px] leading-relaxed text-ink ${
-              compact ? 'line-clamp-5' : ''
-            }`}
-          >
+          <span className={`block rounded-2xl border border-line bg-overlay p-4 text-[15px] leading-relaxed text-ink ${compact ? 'line-clamp-5' : 'line-clamp-[8]'}`}>
             {post.excerpt}
           </span>
         )}
         {post.screenshot_url && post.excerpt && (
-          <span className={`mt-2 block text-sm leading-relaxed text-ink-soft ${compact ? 'line-clamp-2' : 'line-clamp-4'}`}>
+          <span className={`mt-3 block text-sm leading-relaxed text-ink-soft ${compact ? 'line-clamp-2' : 'line-clamp-3'}`}>
             {post.excerpt}
           </span>
         )}
