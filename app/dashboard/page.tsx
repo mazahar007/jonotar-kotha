@@ -7,6 +7,8 @@ import BottomNav from '@/components/BottomNav';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
 import PhoneVerify from '@/components/PhoneVerify';
 import ShareProfileButton from '@/components/ShareProfileButton';
+import ReportForm from '@/components/ReportForm';
+import AmarElakaPanel from '@/components/AmarElakaPanel';
 import {
   IconBell,
   IconCamera,
@@ -26,7 +28,7 @@ import { uploadImage } from '@/lib/image-client';
 import { bnNum, timeAgoBn } from '@/lib/time';
 import { MODERATION_LABEL, type MemberProfile, type Report } from '@/lib/types';
 
-type Tab = 'home' | 'info' | 'area' | 'photos' | 'reports' | 'account';
+type Tab = 'home' | 'info' | 'area' | 'photos' | 'reports' | 'account' | 'new' | 'people';
 
 const inputCls =
   'w-full rounded-xl border border-line bg-overlay px-3.5 pb-2 pt-5 text-sm text-ink outline-none transition focus:border-brand focus:bg-surface';
@@ -64,7 +66,7 @@ function Dashboard() {
   const params = useSearchParams();
   const { member, setMember } = useMember();
   const initialTab = (params.get('tab') as Tab) || 'home';
-  const [tab, setTab] = useState<Tab>(['home', 'info', 'area', 'photos', 'reports', 'account'].includes(initialTab) ? initialTab : 'home');
+  const [tab, setTab] = useState<Tab>(['home', 'info', 'area', 'photos', 'reports', 'account', 'new', 'people'].includes(initialTab) ? initialTab : 'home');
   const panelRef = useRef<HTMLDivElement | null>(null);
   const [reports, setReports] = useState<Report[] | null>(null);
 
@@ -73,7 +75,7 @@ function Dashboard() {
   }, [member, router]);
 
   const loadReports = useCallback(() => {
-    fetch('/api/members/me/reports', { cache: 'no-store' })
+    return fetch('/api/members/me/reports', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : []))
       .then((d) => setReports(Array.isArray(d) ? d : []))
       .catch(() => setReports([]));
@@ -124,8 +126,8 @@ function Dashboard() {
     { label: 'ড্যাশবোর্ড', icon: <IconHome className="h-4 w-4" />, tab: 'home' },
     { label: 'প্রোফাইল এডিট', icon: <IconUser className="h-4 w-4" />, tab: 'info' },
     { label: 'আমার রিপোর্ট', icon: <IconMegaphone className="h-4 w-4" />, tab: 'reports', badge: reports?.length },
-    { label: 'নতুন রিপোর্ট করুন', icon: <IconCamera className="h-4 w-4" />, href: '/report' },
-    { label: 'আমার এলাকার মানুষ', icon: <IconPin className="h-4 w-4" />, href: '/amar-elaka' },
+    { label: 'নতুন রিপোর্ট করুন', icon: <IconCamera className="h-4 w-4" />, tab: 'new' },
+    { label: 'আমার এলাকার মানুষ', icon: <IconPin className="h-4 w-4" />, tab: 'people' },
     { label: 'জরিপ', icon: <IconCheck className="h-4 w-4" />, href: '/surveys' },
     { label: 'নোটিফিকেশন', icon: <IconBell className="h-4 w-4" />, href: '/notifications' },
     { label: 'আমার পাবলিক প্রোফাইল', icon: <IconUser className="h-4 w-4" />, href: `/m/${member.id}` },
@@ -176,28 +178,39 @@ function Dashboard() {
       </aside>
 
       <div className="min-w-0 flex-1">
-        {/* ===== mobile menu chips ===== */}
-        <nav className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:hidden" aria-label="সদস্য মেনু">
-          {menu.map((m) =>
-            m.href ? (
-              <Link key={m.label} href={m.href} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-line bg-surface px-3.5 py-2 text-xs font-semibold text-ink-soft">
-                {m.icon} {m.label}
-              </Link>
-            ) : (
-              <button
-                key={m.label}
-                onClick={() => go(m.tab!)}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-semibold ${
-                  tab === m.tab ? 'btn-gradient text-white' : 'border border-line bg-surface text-ink-soft'
-                }`}
-              >
-                {m.icon} {m.label}
-              </button>
-            ),
-          )}
-          <button onClick={logout} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-red-500/30 bg-red-500/10 px-3.5 py-2 text-xs font-semibold text-red-300">
-            <IconLogout className="h-4 w-4" /> লগআউট
-          </button>
+        {/* ===== mobile menu: big, clear tiles ===== */}
+        <nav className="mb-5 rounded-3xl border border-line bg-surface p-3 shadow-lg lg:hidden" aria-label="সদস্য মেনু" data-testid="mobile-member-menu">
+          <p className="px-1 pb-2 text-sm font-bold text-ink">সদস্য মেনু</p>
+          <div className="grid grid-cols-3 gap-2">
+            {menu.map((m) => {
+              const active = !!m.tab && tab === m.tab;
+              const cls = `relative flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1.5 py-2.5 text-center text-[12px] font-semibold leading-tight transition [&_svg]:h-6 [&_svg]:w-6 ${
+                active ? 'btn-gradient text-white shadow-lg' : 'bg-overlay text-ink ring-1 ring-inset ring-line active:scale-95'
+              }`;
+              const body = (
+                <>
+                  {m.icon}
+                  <span>{m.label}</span>
+                  {!!m.badge && (
+                    <span className={`absolute right-1.5 top-1.5 rounded-full px-1.5 text-[10px] font-bold ${active ? 'bg-white/25 text-white' : 'bg-brand text-white'}`}>{bnNum(m.badge)}</span>
+                  )}
+                </>
+              );
+              return m.href ? (
+                <Link key={m.label} href={m.href} className={cls}>
+                  {body}
+                </Link>
+              ) : (
+                <button key={m.label} type="button" onClick={() => go(m.tab!)} className={cls} aria-current={active ? 'page' : undefined}>
+                  {body}
+                </button>
+              );
+            })}
+            <button type="button" onClick={logout} className="flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-red-500/10 px-1.5 py-2.5 text-[12px] font-semibold text-red-300 ring-1 ring-inset ring-red-500/25 [&_svg]:h-6 [&_svg]:w-6">
+              <IconLogout className="h-6 w-6" />
+              লগআউট
+            </button>
+          </div>
         </nav>
 
         {/* ===== cover + photo + name ===== */}
@@ -289,11 +302,23 @@ function Dashboard() {
           <div ref={panelRef} className="min-w-0 scroll-mt-24 rounded-3xl border border-line bg-surface p-5 sm:p-7">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-2xl font-bold text-ink">{tab === 'home' ? `স্বাগতম, ${firstName}!` : steps.find((s) => s.id === tab)?.label}</h2>
+                <h2 className="text-2xl font-bold text-ink">
+                  {tab === 'home'
+                    ? `স্বাগতম, ${firstName}!`
+                    : tab === 'new'
+                      ? 'নতুন রিপোর্ট করুন'
+                      : tab === 'people'
+                        ? 'আমার এলাকার মানুষ'
+                        : steps.find((s) => s.id === tab)?.label}
+                </h2>
                 <p className="mt-0.5 text-sm text-ink-soft">
                   {tab === 'home'
                     ? 'আপনার অ্যাকাউন্টের সারসংক্ষেপ — রিপোর্ট, পয়েন্ট আর বাকি কাজগুলো এক নজরে।'
-                    : tab === 'reports' || tab === 'account'
+                    : tab === 'new'
+                      ? 'এলাকার সমস্যা জানান — অ্যাডমিন যাচাই করে অনুমোদন দিলেই প্রকাশ হবে।'
+                      : tab === 'people'
+                        ? 'নিজ এলাকার কে কোথায় আছেন — যারা “দেখান” চালু রেখেছেন শুধু তাদের নাম দেখায়।'
+                        : tab === 'reports' || tab === 'account'
                       ? 'আপনার তথ্য শুধু আপনিই দেখতে পান।'
                       : 'তথ্য লিখে “সংরক্ষণ করুন” চাপলে জমা হয়।'}
                 </p>
@@ -307,8 +332,18 @@ function Dashboard() {
               {tab === 'info' && <InfoForm member={member} onSaved={setMember} />}
               {tab === 'area' && <AreaForm member={member} onSaved={setMember} />}
               {tab === 'photos' && <PhotosForm member={member} onSaved={setMember} />}
-              {tab === 'reports' && <MyReports reports={reports} />}
+              {tab === 'reports' && <MyReports reports={reports} onNew={() => go('new')} />}
               {tab === 'account' && <AccountPanel member={member} onSaved={setMember} />}
+              {tab === 'new' && (
+                <ReportForm
+                  embedded
+                  onViewReports={async () => {
+                    await loadReports();
+                    go('reports');
+                  }}
+                />
+              )}
+              {tab === 'people' && <AmarElakaPanel embedded />}
             </div>
           </div>
         </div>
@@ -376,13 +411,13 @@ function Overview({
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
-        <Link href="/report" className="flex items-center gap-3 rounded-2xl btn-gradient p-4 text-white">
+        <button type="button" onClick={() => go('new')} className="flex items-center gap-3 rounded-2xl btn-gradient p-4 text-left text-white">
           <IconMegaphone className="h-6 w-6 shrink-0" />
           <span>
             <span className="block font-bold">নতুন রিপোর্ট করুন</span>
             <span className="block text-xs text-white/80">এলাকার সমস্যা জানান — যাচাইয়ের পর প্রকাশ হবে</span>
           </span>
-        </Link>
+        </button>
         <Link href={`/m/${member.id}`} className="flex items-center gap-3 rounded-2xl border border-line p-4 transition hover:bg-overlay">
           <IconUser className="h-6 w-6 shrink-0 text-brand" />
           <span>
@@ -629,14 +664,20 @@ function PhotosForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: S
 
 /* ---------------- আমার রিপোর্ট ---------------- */
 
-function MyReports({ reports, compact = false }: { reports: Report[] | null; compact?: boolean }) {
+function MyReports({ reports, compact = false, onNew }: { reports: Report[] | null; compact?: boolean; onNew?: () => void }) {
   if (reports === null) return <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>;
   return (
     <div className="space-y-3">
       {!compact && (
-        <Link href="/report" className="flex min-h-12 items-center justify-center rounded-xl btn-gradient text-sm font-bold text-white">
-          + নতুন রিপোর্ট করুন
-        </Link>
+        onNew ? (
+          <button type="button" onClick={onNew} className="flex min-h-12 w-full items-center justify-center rounded-xl btn-gradient text-sm font-bold text-white">
+            + নতুন রিপোর্ট করুন
+          </button>
+        ) : (
+          <Link href="/report" className="flex min-h-12 items-center justify-center rounded-xl btn-gradient text-sm font-bold text-white">
+            + নতুন রিপোর্ট করুন
+          </Link>
+        )
       )}
       {reports.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-ink-soft">

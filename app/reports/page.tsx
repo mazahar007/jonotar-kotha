@@ -1,8 +1,7 @@
-import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
 import ReportsGrid from '@/components/ReportsGrid';
 import SectionHeader from '@/components/SectionHeader';
-import { IconChevronLeft, IconMegaphone } from '@/components/icons';
+import { IconMegaphone } from '@/components/icons';
 import { getCategories, getReports } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
@@ -14,13 +13,6 @@ export default async function ReportsPage() {
   return (
     <>
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
-        <Link
-          href="/"
-          className="mb-3 flex min-h-11 w-fit items-center gap-1 text-sm font-bold text-ink-soft"
-        >
-          <IconChevronLeft className="h-4 w-4" />
-          হোমে ফিরুন
-        </Link>
         <SectionHeader
           gradient
           as="h1"

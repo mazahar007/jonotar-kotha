@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { DEFAULT_SETTINGS, type EmergencyNumber } from '@/lib/settings';
 import Header from './Header';
+import BackBar from './BackBar';
 import SiteFooter from './SiteFooter';
 
 /**
@@ -30,6 +31,7 @@ export function SiteHeaderAuto() {
         <div className="absolute -right-40 top-10 h-[420px] w-[420px] rounded-full bg-brand-dark/10 blur-[120px]" />
       </div>
       <Header />
+      <BackBar />
     </>
   );
 }

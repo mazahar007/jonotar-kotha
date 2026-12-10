@@ -736,3 +736,18 @@ select.input-dark option {
     padding-bottom: 2rem;
   }
 }
+
+/* Phones: room for the fixed bottom menu (BottomNav) so nothing hides behind it. */
+@media (max-width: 1023px) {
+  body.has-bottom-nav {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Map: darken the OpenStreetMap tiles in the dark theme (markers stay bright). */
+.dark .jk-map .leaflet-tile-pane {
+  filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88) saturate(0.6);
+}
+.dark .jk-map.leaflet-container {
+  background: #0d1424;
+}

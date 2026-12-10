@@ -1,11 +1,12 @@
 'use client';
 
 import dynamic from 'next/dynamic';
-import { useState } from 'react';
+import Link from 'next/link';
+import { useMemo, useRef, useState } from 'react';
 import BottomNav from '@/components/BottomNav';
-import SectionHeader from '@/components/SectionHeader';
-import { IconFlame, IconMap, IconPin, IconShield, IconStar, IconUsers } from '@/components/icons';
-import { KIND_COLORS } from '@/components/LeafletMap';
+import SampleSectionHead from '@/components/SampleSectionHead';
+import { IconFlame, IconMegaphone, IconPin, IconShield, IconStar, IconUsers, IconX } from '@/components/icons';
+import { KIND_COLORS, type LeafletMapHandle } from '@/components/LeafletMap';
 import { bnNum } from '@/lib/time';
 import type { AreaRating, MapIncident } from '@/lib/types';
 
@@ -15,123 +16,225 @@ const LeafletMap = dynamic(() => import('@/components/LeafletMap'), {
   loading: () => <div className="flex h-full items-center justify-center text-sm text-ink-soft">ম্যাপ লোড হচ্ছে…</div>,
 });
 
-const kindStyle: Record<string, { Icon: (p: { className?: string }) => React.ReactNode; label: string }> = {
-  flood: { Icon: IconPin, label: 'বন্যা স্তর' },
-  women_safety: { Icon: IconShield, label: 'নারী নিরাপত্তা' },
-  road_broken: { Icon: IconFlame, label: 'রাস্তা ভাঙা' },
-  shelter: { Icon: IconShield, label: 'নিরাপদ আশ্রয়' },
-  volunteer: { Icon: IconUsers, label: 'স্বেচ্ছাসেবক' },
-};
+const KINDS: { key: string; label: string; Icon: (p: { className?: string }) => React.ReactNode }[] = [
+  { key: 'flood', label: 'বন্যা স্তর', Icon: IconPin },
+  { key: 'women_safety', label: 'নারী নিরাপত্তা', Icon: IconShield },
+  { key: 'road_broken', label: 'রাস্তা ভাঙা', Icon: IconFlame },
+  { key: 'shelter', label: 'নিরাপদ আশ্রয়', Icon: IconShield },
+  { key: 'volunteer', label: 'স্বেচ্ছাসেবক', Icon: IconUsers },
+];
+const kindOf = (k: string) => KINDS.find((x) => x.key === k) ?? KINDS[3];
 
 /**
- * Phase 29 — live map page in the home design: hero title, a real
- * OpenStreetMap map (LeafletMap) in a hairline card, and a side column with
- * the clickable incident list + area safety ratings.
+ * Live map page: heading, kind filter chips (with counts), a big theme-aware
+ * map with "আমার অবস্থান" / "সব দেখুন" controls and an info card for the
+ * selected point, then the clickable list and the area safety votes.
  */
-export default function MapClient({
-  incidents,
-  ratings,
-}: {
-  incidents: MapIncident[];
-  ratings: AreaRating[];
-}) {
+export default function MapClient({ incidents, ratings }: { incidents: MapIncident[]; ratings: AreaRating[] }) {
   const [voted, setVoted] = useState<number | null>(null);
   const [selected, setSelected] = useState<MapIncident | null>(null);
+  const [hidden, setHidden] = useState<string[]>([]);
+  const [locMsg, setLocMsg] = useState('');
+  const handle = useRef<LeafletMapHandle | null>(null);
+
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const m of incidents) c[m.kind] = (c[m.kind] ?? 0) + 1;
+    return c;
+  }, [incidents]);
+  const kinds = KINDS.filter((k) => counts[k.key]);
+  const visible = incidents.filter((m) => !hidden.includes(m.kind));
+
+  function toggle(k: string) {
+    setHidden((h) => (h.includes(k) ? h.filter((x) => x !== k) : [...h, k]));
+    if (selected?.kind === k) setSelected(null);
+  }
 
   async function vote(id: number) {
     setVoted(id);
     try {
-      await fetch('/api/area-ratings', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ id }),
-      });
+      await fetch('/api/area-ratings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
     } catch {
       /* offline — vote counted locally only */
     }
   }
 
+  const ctrl =
+    'flex h-11 items-center gap-1.5 rounded-xl border border-line bg-surface/95 px-3 text-xs font-bold text-ink shadow-lg backdrop-blur transition hover:border-line-strong';
+
   return (
     <>
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
-        <SectionHeader
-          as="h1"
-          icon={<IconMap className="h-6 w-6" />}
-          tileClassName="bg-sky-500/15 text-sky-300"
-          title="এলাকার লাইভ ম্যাপ"
-          subtitle="বন্যা, ভাঙা রাস্তা, নারী নিরাপত্তা ঝুঁকি আর নিরাপদ আশ্রয় — সব এক মানচিত্রে"
+        <SampleSectionHead
+          badge="লাইভ ম্যাপ"
+          color="teal"
+          title="এলাকার"
+          gradient="লাইভ ম্যাপ"
+          subtext="বন্যা, ভাঙা রাস্তা, নারী নিরাপত্তা ঝুঁকি, নিরাপদ আশ্রয় আর স্বেচ্ছাসেবক — সব এক মানচিত্রে। ধরন বেছে দেখুন, যেকোনো বিন্দুতে ট্যাপ করুন।"
+          size="page"
+          split
           action={
             <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-300 ring-1 ring-red-500/25">
               <span className="blink-dot inline-block h-2 w-2 rounded-full bg-red-500" />
-              লাইভ · {bnNum(incidents.length)}টি সক্রিয় ঘটনা
+              লাইভ · {bnNum(incidents.length)}টি স্থান
             </span>
           }
         />
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
-          <div className="relative isolate h-[380px] overflow-hidden rounded-3xl border border-line bg-surface sm:h-[480px] lg:h-[600px]">
-            <LeafletMap incidents={incidents} focus={selected} onSelect={setSelected} />
+        {/* kind filter */}
+        <div className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:flex-wrap" role="group" aria-label="ধরন অনুযায়ী দেখুন">
+          {kinds.map((k) => {
+            const on = !hidden.includes(k.key);
+            return (
+              <button
+                key={k.key}
+                type="button"
+                onClick={() => toggle(k.key)}
+                aria-pressed={on}
+                className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-xs font-bold transition ${
+                  on ? 'bg-surface text-ink ring-1 ring-inset ring-line-strong' : 'bg-transparent text-ink-soft line-through opacity-60 ring-1 ring-inset ring-line'
+                }`}
+              >
+                <span className="h-3 w-3 rounded-full ring-2 ring-white/70" style={{ background: KIND_COLORS[k.key] }} />
+                {k.label}
+                <span className="text-ink-soft">{bnNum(counts[k.key])}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px]">
+          {/* map */}
+          <div className="relative isolate h-[60vh] min-h-[380px] overflow-hidden rounded-3xl border border-line bg-surface shadow-xl lg:h-[640px]">
+            <LeafletMap
+              incidents={incidents}
+              focus={selected}
+              onSelect={setSelected}
+              hiddenKinds={hidden}
+              handleRef={handle}
+              onLocateError={(m) => {
+                setLocMsg(m);
+                setTimeout(() => setLocMsg(''), 4000);
+              }}
+            />
+            <div className="absolute left-3 top-3 z-[500] flex gap-2">
+              <button type="button" onClick={() => handle.current?.locate()} className={ctrl} aria-label="আমার অবস্থান দেখুন">
+                <IconPin className="h-4 w-4 text-brand" /> আমার অবস্থান
+              </button>
+              <button type="button" onClick={() => handle.current?.fitAll()} className={ctrl}>
+                সব দেখুন
+              </button>
+            </div>
+            {locMsg && (
+              <p className="absolute inset-x-3 top-16 z-[500] rounded-xl bg-red-600/90 px-3 py-2 text-xs font-semibold text-white">{locMsg}</p>
+            )}
+            {selected && (
+              <div className="absolute inset-x-3 bottom-3 z-[500] flex items-center gap-3 rounded-2xl border border-line bg-surface/95 p-3 shadow-2xl backdrop-blur sm:right-auto sm:max-w-sm" data-testid="map-info">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: KIND_COLORS[selected.kind] ?? '#3b82f6' }}>
+                  {(() => {
+                    const I = kindOf(selected.kind).Icon;
+                    return <I className="h-5 w-5" />;
+                  })()}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-bold text-ink">{selected.label}</p>
+                  <p className="text-xs text-ink-soft">{kindOf(selected.kind).label}</p>
+                </div>
+                <a
+                  href={`https://www.google.com/maps/dir/?api=1&destination=${selected.lat},${selected.lng}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="shrink-0 rounded-xl btn-gradient px-3 py-2 text-xs font-bold text-white"
+                >
+                  পথ দেখুন
+                </a>
+                <button type="button" onClick={() => setSelected(null)} aria-label="বন্ধ করুন" className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-overlay text-ink-soft">
+                  <IconX className="h-4 w-4" />
+                </button>
+              </div>
+            )}
           </div>
 
           <div className="min-w-0 space-y-6">
-            {/* clickable incident list (also the legend) */}
+            {/* list */}
             <section className="rounded-3xl border border-line bg-surface p-5">
-              <h2 className="text-lg font-bold text-ink">ম্যাপে যা আছে</h2>
-              <p className="text-xs text-ink-soft">যেকোনোটিতে ট্যাপ করলে ম্যাপে দেখাবে</p>
-              <div className="mt-4 space-y-2">
-                {incidents.map((m) => {
-                  const s = kindStyle[m.kind] ?? kindStyle.shelter;
+              <div className="flex items-end justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-bold text-ink">ম্যাপে যা আছে</h2>
+                  <p className="text-xs text-ink-soft">ট্যাপ করলে ম্যাপে দেখাবে</p>
+                </div>
+                <span className="text-xs text-ink-soft">{bnNum(visible.length)}টি</span>
+              </div>
+              <div className="mt-4 max-h-[420px] space-y-2 overflow-y-auto pr-1">
+                {visible.map((m) => {
+                  const k = kindOf(m.kind);
                   const active = selected?.id === m.id;
                   return (
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => setSelected(m)}
+                      onClick={() => {
+                        setSelected(m);
+                        if (window.innerWidth < 1024) window.scrollTo({ top: 0, behavior: 'smooth' });
+                      }}
                       className={`flex w-full items-center gap-3 rounded-2xl border p-3 text-left transition ${
-                        active ? 'border-line-strong bg-overlay-strong' : 'border-line bg-overlay hover:bg-overlay-strong'
+                        active ? 'border-brand/50 bg-brand/10' : 'border-line bg-overlay hover:bg-overlay-strong'
                       }`}
                     >
-                      <span
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-white"
-                        style={{ background: KIND_COLORS[m.kind] ?? '#3b82f6' }}
-                      >
-                        <s.Icon className="h-4 w-4" />
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: KIND_COLORS[m.kind] ?? '#3b82f6' }}>
+                        <k.Icon className="h-4 w-4" />
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-ink">{m.label}</span>
-                        <span className="block text-xs text-ink-soft">{s.label}</span>
+                        <span className="block text-xs text-ink-soft">{k.label}</span>
                       </span>
                     </button>
+                  );
+                })}
+                {visible.length === 0 && <p className="py-4 text-center text-sm text-ink-soft">কোনো ধরন বাছাই করা নেই।</p>}
+              </div>
+            </section>
+
+            {/* area safety votes */}
+            <section className="rounded-3xl border border-line bg-surface p-5">
+              <h2 className="text-lg font-bold text-ink">এলাকা নিরাপত্তা রেটিং</h2>
+              <p className="text-xs text-ink-soft">আপনার এলাকা নিরাপদ মনে হলে ভোট দিন</p>
+              <div className="mt-4 space-y-2">
+                {ratings.map((r) => {
+                  const score = Number(r.score);
+                  return (
+                    <div key={r.id} className="flex items-center gap-3 rounded-2xl border border-line bg-overlay p-3">
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-ink">{r.area}</p>
+                        <p className="mt-0.5 flex items-center gap-0.5 text-xs text-ink-soft">
+                          {[1, 2, 3, 4, 5].map((i) => (
+                            <IconStar key={i} className={`h-3.5 w-3.5 ${i <= Math.round(score) ? 'text-amber-400' : 'text-ink-soft/30'}`} />
+                          ))}
+                          <span className="ml-1">
+                            {bnNum(score.toFixed(1))} · {bnNum(r.votes + (voted === r.id ? 1 : 0))} ভোট
+                          </span>
+                        </p>
+                      </div>
+                      <button
+                        onClick={() => vote(r.id)}
+                        disabled={voted === r.id}
+                        className="shrink-0 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-500 disabled:opacity-60"
+                      >
+                        {voted === r.id ? 'দিয়েছেন ✓' : 'নিরাপদ'}
+                      </button>
+                    </div>
                   );
                 })}
               </div>
             </section>
 
-            {/* Area safety rating */}
-            <section className="rounded-3xl border border-line bg-surface p-5">
-              <h2 className="text-lg font-bold text-ink">এলাকা নিরাপত্তা রেটিং</h2>
-              <p className="text-xs text-ink-soft">আপনার এলাকা নিরাপদ মনে হলে ভোট দিন</p>
-              <div className="mt-4 space-y-2">
-                {ratings.map((r) => (
-                  <div key={r.id} className="flex items-center gap-3 rounded-2xl border border-line bg-overlay p-3">
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-ink">{r.area}</p>
-                      <p className="flex items-center gap-1 text-xs text-ink-soft">
-                        <IconStar className="h-3.5 w-3.5 text-amber-400" />
-                        {bnNum(Number(r.score).toFixed(1))} · {bnNum(r.votes + (voted === r.id ? 1 : 0))} ভোট
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => vote(r.id)}
-                      disabled={voted === r.id}
-                      className="btn-gradient shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:opacity-60"
-                    >
-                      {voted === r.id ? 'ভোট দিয়েছেন ✓' : 'নিরাপদ ভোট'}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </section>
+            <Link href="/report" className="flex items-center gap-3 rounded-3xl btn-gradient p-5 text-white">
+              <IconMegaphone className="h-6 w-6 shrink-0" />
+              <span>
+                <span className="block font-bold">ম্যাপে নেই এমন সমস্যা?</span>
+                <span className="block text-xs text-white/80">রিপোর্ট করুন — যাচাইয়ের পর দেখানো হবে</span>
+              </span>
+            </Link>
           </div>
         </div>
       </main>

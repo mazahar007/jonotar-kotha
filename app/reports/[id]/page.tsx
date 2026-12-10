@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import BottomNav from '@/components/BottomNav';
 import ReportCard from '@/components/ReportCard';
@@ -22,13 +21,6 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ i
   return (
     <>
       <main className="mx-auto w-full max-w-2xl space-y-6 px-4 pb-10 pt-4">
-        <Link
-          href="/"
-          className="inline-flex min-h-[44px] items-center text-sm font-bold text-brand"
-        >
-          ← সব রিপোর্টে ফিরুন
-        </Link>
-
         <SectionHeader
           gradient
           as="h1"
