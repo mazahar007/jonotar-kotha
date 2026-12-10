@@ -14,6 +14,7 @@ import {
   IconChevronRight,
   IconMegaphone,
   IconPhone,
+  IconPin,
   IconUsers,
   IconVibrate,
 } from '@/components/icons';
@@ -187,14 +188,18 @@ export default function SosPage() {
             <h1 className="mt-4 text-3xl font-bold leading-tight text-white sm:text-4xl">জরুরি সাহায্য চান</h1>
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-red-50/85">বাটন চাপলে আপনার লোকেশন সহ ৫০ জনের কাছে এলার্ট যাবে।</p>
 
+            <div className="relative mt-8 flex items-center justify-center">
+              <span aria-hidden className="absolute h-60 w-60 rounded-full border border-white/15 sm:h-72 sm:w-72" />
+              <span aria-hidden className="absolute h-52 w-52 rounded-full border border-white/25 sm:h-64 sm:w-64" />
             <button
               onClick={() => setStep('confirm')}
               aria-label="জরুরি এলার্ট পাঠান"
-              className="sos-pulse mt-8 flex h-44 w-44 items-center justify-center rounded-full bg-white text-5xl font-black tracking-wide text-red-600 shadow-2xl ring-[10px] ring-white/25 transition active:scale-95 sm:h-52 sm:w-52 sm:text-6xl"
+              className="sos-pulse relative flex h-44 w-44 items-center justify-center rounded-full bg-white text-5xl font-black tracking-wide text-red-600 shadow-2xl ring-[10px] ring-white/25 transition active:scale-95 sm:h-52 sm:w-52 sm:text-6xl"
             >
               SOS
             </button>
-            <p className="mt-5 text-xs font-medium text-red-50/80">চাপুন — এলার্ট পাঠানোর আগে আবার নিশ্চিত করতে বলা হবে</p>
+            </div>
+            <p className="mt-7 text-xs font-medium text-red-50/80">চাপুন — এলার্ট পাঠানোর আগে আবার নিশ্চিত করতে বলা হবে</p>
 
             <a
               href={`tel:${primary.tel}`}
@@ -203,6 +208,19 @@ export default function SosPage() {
               <IconPhone className="h-5 w-5" />
               {primary.number}-এ সরাসরি কল করুন
             </a>
+
+            <div className="mt-6 grid w-full max-w-sm grid-cols-3 gap-2 text-[11px] font-semibold text-white">
+              {[
+                { icon: <IconPin className="h-4 w-4" />, t: 'লোকেশন যাবে' },
+                { icon: <IconUsers className="h-4 w-4" />, t: 'স্বেচ্ছাসেবক জানবে' },
+                { icon: <IconPhone className="h-4 w-4" />, t: '৯৯৯ প্রস্তুত' },
+              ].map((x) => (
+                <span key={x.t} className="flex flex-col items-center gap-1 rounded-xl bg-black/15 px-1.5 py-2.5 ring-1 ring-white/15">
+                  {x.icon}
+                  <span className="leading-tight">{x.t}</span>
+                </span>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -220,17 +238,31 @@ export default function SosPage() {
             <p className="mt-1 text-sm text-white/60">ট্যাপ করলেই সরাসরি কল হবে</p>
           </div>
         </div>
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {sosNumbers.map((n) => (
-            <a key={n.id} href={`tel:${n.tel}`} className="group flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong active:scale-[0.98]">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-red-500/15 text-red-300">
-                <IconPhone className="h-6 w-6" />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+          {sosNumbers.map((n, i) => (
+            <a
+              key={n.id}
+              href={`tel:${n.tel}`}
+              className={`group relative flex min-w-0 flex-col gap-3 overflow-hidden rounded-2xl p-4 transition-all duration-300 hover:-translate-y-0.5 active:scale-[0.98] sm:flex-row sm:items-center sm:p-5 ${
+                i === 0
+                  ? 'col-span-2 bg-gradient-to-br from-red-600 to-rose-700 text-white shadow-lg shadow-red-900/30 sm:col-span-1 lg:col-span-1'
+                  : 'border border-line bg-surface hover:border-line-strong'
+              }`}
+            >
+              <span
+                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:h-14 sm:w-14 sm:rounded-2xl ${
+                  i === 0 ? 'bg-white/20 text-white' : 'bg-red-500/15 text-red-300'
+                }`}
+              >
+                <IconPhone className="h-5 w-5 sm:h-6 sm:w-6" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-semibold text-white/80">{n.title}</span>
-                <span className="block text-3xl font-bold tracking-wider">{n.number}</span>
+                <span className={`block truncate text-xs font-semibold sm:text-sm ${i === 0 ? 'text-red-50/90' : 'text-white/70'}`}>{n.title}</span>
+                <span className="block truncate text-2xl font-bold tracking-wider sm:text-3xl">{n.number}</span>
               </span>
-              <IconChevronRight className="h-5 w-5 text-white/40 transition-transform group-hover:translate-x-1" />
+              <span className={`absolute right-3 top-3 rounded-full px-2 py-0.5 text-[10px] font-bold sm:static sm:px-2.5 sm:text-xs ${i === 0 ? 'bg-white text-red-600' : 'bg-overlay-strong text-white/80'}`}>
+                কল
+              </span>
             </a>
           ))}
         </div>
@@ -260,9 +292,15 @@ export default function SosPage() {
         </Link>
       </section>
 
-      <p className="mt-8 rounded-2xl bg-amber-500/10 p-4 text-sm leading-relaxed text-amber-200 ring-1 ring-amber-500/20">
-        ⚠️ ভুয়া এলার্ট পাঠালে আইনগত ব্যবস্থা হতে পারে। শুধুমাত্র প্রকৃত বিপদে ব্যবহার করুন।
-      </p>
+      <div className="mt-8 flex items-start gap-3 rounded-2xl bg-amber-500/10 p-4 ring-1 ring-amber-500/20">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-300">
+          <IconAlert className="h-5 w-5" />
+        </span>
+        <p className="text-sm leading-relaxed text-amber-200">
+          <span className="block font-bold text-amber-100">শুধুমাত্র প্রকৃত বিপদে ব্যবহার করুন</span>
+          ভুয়া এলার্ট পাঠালে আইনগত ব্যবস্থা হতে পারে।
+        </p>
+      </div>
     </>
   );
 }

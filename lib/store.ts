@@ -20,7 +20,7 @@ import {
   fallbackUnions,
   fallbackUpazilas,
 } from './locations';
-import type { District, Division, Report, ReportStatus, Thana, UnionParishad, Upazila } from './types';
+import type { AreaRating, District, Division, Report, ReportStatus, Thana, UnionParishad, Upazila } from './types';
 
 /** Data-access layer: tries Supabase, falls back to hardcoded mock data. */
 
@@ -272,10 +272,23 @@ export async function createSosAlert(input: { alert_type: string; location: stri
   return data;
 }
 
-export async function voteAreaRating(id: number): Promise<void> {
+/** Add one 1–5 star rating to an area; the score is the running average. */
+export async function voteAreaRating(id: number, stars: number): Promise<AreaRating | null> {
+  const st = Math.min(5, Math.max(1, Math.round(stars)));
+  const avg = (score: number, votes: number) =>
+    Math.round(((Number(score) * votes + st) / (votes + 1)) * 10) / 10;
   const supa = getSupabase();
-  if (!supa) return;
-  const { data } = await supa.from('area_ratings').select('votes').eq('id', id).single();
-  if (!data) return;
-  await supa.from('area_ratings').update({ votes: (data.votes ?? 0) + 1 }).eq('id', id);
+  if (!supa) {
+    const r = mockAreaRatings.find((x) => x.id === id);
+    if (!r) return null;
+    r.score = avg(r.score, r.votes);
+    r.votes += 1;
+    return { ...r };
+  }
+  const { data } = await supa.from('area_ratings').select('*').eq('id', id).single();
+  if (!data) return null;
+  const votes = Number(data.votes ?? 0);
+  const next = { score: avg(Number(data.score ?? 0), votes), votes: votes + 1 };
+  const { data: upd } = await supa.from('area_ratings').update(next).eq('id', id).select().single();
+  return (upd as AreaRating) ?? { ...(data as AreaRating), ...next };
 }

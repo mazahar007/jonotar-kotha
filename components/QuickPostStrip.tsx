@@ -160,30 +160,26 @@ export default function QuickPostStrip({ onPosted }: { onPosted?: () => void }) 
 
   return (
     <div className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-[15px] font-bold text-ink">⚡ এক ট্যাপে জানান</h3>
-        <div className="flex items-center gap-2">
-          {/* Phase 17 — full submit page */}
-          <Link
-            href="/roads/submit"
-            className="flex min-h-11 items-center rounded-full bg-cream px-3.5 text-xs font-bold text-ink transition hover:bg-cream-dark"
-          >
-            ✍️ বিস্তারিত পোস্ট করুন
-          </Link>
-          <p className="flex items-center gap-1 text-xs font-semibold text-ink-soft">
-            <IconPin className="h-3.5 w-3.5 text-brand" />
-            <span>
-              📍 {targetLabel}-এ পোস্ট হবে
-            </span>
-            <button
-              type="button"
-              onClick={openPicker}
-              className="min-h-11 rounded-full px-2 font-bold text-brand underline underline-offset-2 transition active:scale-95"
-            >
-              বদলাও
-            </button>
-          </p>
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="whitespace-nowrap text-[15px] font-bold text-ink">⚡ এক ট্যাপে জানান</h3>
+        {/* Phase 17 — full submit page */}
+        <Link
+          href="/roads/submit"
+          className="flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full bg-cream px-3 text-xs font-bold text-ink transition hover:bg-cream-dark"
+        >
+          ✍️ বিস্তারিত পোস্ট
+        </Link>
+      </div>
+      <div className="mt-2 flex min-w-0 items-center gap-1.5 rounded-xl bg-overlay px-3 text-xs font-semibold text-ink-soft">
+        <IconPin className="h-3.5 w-3.5 shrink-0 text-brand" />
+        <span className="block w-0 min-w-0 flex-1 truncate whitespace-nowrap">{targetLabel}-এ পোস্ট হবে</span>
+        <button
+          type="button"
+          onClick={openPicker}
+          className="min-h-10 shrink-0 whitespace-nowrap px-1 font-bold text-brand underline underline-offset-2 transition active:scale-95"
+        >
+          বদলাও
+        </button>
       </div>
 
       <div className="mt-3 grid grid-cols-3 gap-2">

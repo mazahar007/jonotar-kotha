@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import BottomNav from '@/components/BottomNav';
 import SampleSectionHead from '@/components/SampleSectionHead';
 import { IconFlame, IconMegaphone, IconPin, IconShield, IconStar, IconUsers, IconX } from '@/components/icons';
@@ -30,8 +30,14 @@ const kindOf = (k: string) => KINDS.find((x) => x.key === k) ?? KINDS[3];
  * map with "আমার অবস্থান" / "সব দেখুন" controls and an info card for the
  * selected point, then the clickable list and the area safety votes.
  */
+const RATED_KEY = 'jk_rated_areas';
+
 export default function MapClient({ incidents, ratings }: { incidents: MapIncident[]; ratings: AreaRating[] }) {
-  const [voted, setVoted] = useState<number | null>(null);
+  // Area ratings: 1–5 stars, one per area per device (server cookie + local memory).
+  const [areaRatings, setAreaRatings] = useState(ratings);
+  const [myStars, setMyStars] = useState<Record<number, number>>({});
+  const [hover, setHover] = useState<{ id: number; s: number } | null>(null);
+  const [rateMsg, setRateMsg] = useState<{ id: number; text: string } | null>(null);
   const [selected, setSelected] = useState<MapIncident | null>(null);
   const [hidden, setHidden] = useState<string[]>([]);
   const [locMsg, setLocMsg] = useState('');
@@ -50,14 +56,41 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
     if (selected?.kind === k) setSelected(null);
   }
 
-  async function vote(id: number) {
-    setVoted(id);
+  useEffect(() => {
     try {
-      await fetch('/api/area-ratings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) });
+      setMyStars(JSON.parse(localStorage.getItem(RATED_KEY) ?? '{}'));
     } catch {
-      /* offline — vote counted locally only */
+      /* storage unavailable */
+    }
+  }, []);
+
+  async function rate(id: number, stars: number) {
+    if (myStars[id]) return;
+    const next = { ...myStars, [id]: stars };
+    setMyStars(next);
+    try {
+      localStorage.setItem(RATED_KEY, JSON.stringify(next));
+    } catch {
+      /* storage unavailable */
+    }
+    try {
+      const res = await fetch('/api/area-ratings', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ id, stars }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (res.ok && d.rating) {
+        setAreaRatings((rs) => rs.map((r) => (r.id === id ? { ...r, ...d.rating } : r)));
+        setRateMsg({ id, text: 'ধন্যবাদ! আপনার রেটিং যোগ হয়েছে' });
+      } else {
+        setRateMsg({ id, text: d.error ?? 'রেটিং দেওয়া যায়নি' });
+      }
+    } catch {
+      setRateMsg({ id, text: 'ইন্টারনেট সংযোগ নেই — পরে চেষ্টা করুন' });
     }
   }
+
 
   const ctrl =
     'flex h-11 items-center gap-1.5 rounded-xl border border-line bg-surface/95 px-3 text-xs font-bold text-ink shadow-lg backdrop-blur transition hover:border-line-strong';
@@ -195,33 +228,61 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
               </div>
             </section>
 
-            {/* area safety votes */}
-            <section className="rounded-3xl border border-line bg-surface p-5">
+            {/* area safety ratings — tap a star (1–5) */}
+            <section className="rounded-3xl border border-line bg-surface p-5" data-testid="area-ratings">
               <h2 className="text-lg font-bold text-ink">এলাকা নিরাপত্তা রেটিং</h2>
-              <p className="text-xs text-ink-soft">আপনার এলাকা নিরাপদ মনে হলে ভোট দিন</p>
+              <p className="text-xs text-ink-soft">এলাকা কতটা নিরাপদ? তারায় ট্যাপ করে ১–৫ রেটিং দিন</p>
               <div className="mt-4 space-y-2">
-                {ratings.map((r) => {
+                {areaRatings.map((r) => {
                   const score = Number(r.score);
+                  const mine = myStars[r.id];
+                  const shown = hover?.id === r.id ? hover.s : mine ?? 0;
                   return (
-                    <div key={r.id} className="flex items-center gap-3 rounded-2xl border border-line bg-overlay p-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-ink">{r.area}</p>
-                        <p className="mt-0.5 flex items-center gap-0.5 text-xs text-ink-soft">
-                          {[1, 2, 3, 4, 5].map((i) => (
-                            <IconStar key={i} className={`h-3.5 w-3.5 ${i <= Math.round(score) ? 'text-amber-400' : 'text-ink-soft/30'}`} />
-                          ))}
-                          <span className="ml-1">
-                            {bnNum(score.toFixed(1))} · {bnNum(r.votes + (voted === r.id ? 1 : 0))} ভোট
-                          </span>
-                        </p>
+                    <div key={r.id} className="rounded-2xl border border-line bg-overlay p-3">
+                      <div className="flex items-center gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-sm font-semibold text-ink">{r.area}</p>
+                          <p className="mt-0.5 flex items-center gap-0.5 text-xs text-ink-soft">
+                            {[1, 2, 3, 4, 5].map((i) => (
+                              <IconStar
+                                key={i}
+                                className={`h-3.5 w-3.5 ${i <= Math.round(score) ? 'fill-current text-amber-400' : 'text-ink-soft/30'}`}
+                              />
+                            ))}
+                            <span className="ml-1">
+                              {bnNum(score.toFixed(1))} · {bnNum(r.votes)} ভোট
+                            </span>
+                          </p>
+                        </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
+                            score >= 4 ? 'bg-emerald-500/15 text-emerald-600' : score >= 3 ? 'bg-amber-500/15 text-amber-600' : 'bg-red-500/15 text-red-600'
+                          }`}
+                        >
+                          {score >= 4 ? 'নিরাপদ' : score >= 3 ? 'মোটামুটি' : 'ঝুঁকিপূর্ণ'}
+                        </span>
                       </div>
-                      <button
-                        onClick={() => vote(r.id)}
-                        disabled={voted === r.id}
-                        className="shrink-0 rounded-xl bg-emerald-600 px-3 py-2 text-xs font-bold text-white transition hover:bg-emerald-500 disabled:opacity-60"
-                      >
-                        {voted === r.id ? 'দিয়েছেন ✓' : 'নিরাপদ'}
-                      </button>
+                      <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line pt-2.5">
+                        <span className="text-xs font-semibold text-ink-soft">
+                          {mine ? 'আপনার রেটিং' : 'আপনার রেটিং দিন'}
+                        </span>
+                        <div className="flex items-center" onMouseLeave={() => setHover(null)}>
+                          {[1, 2, 3, 4, 5].map((i) => (
+                            <button
+                              key={i}
+                              type="button"
+                              disabled={!!mine}
+                              onMouseEnter={() => !mine && setHover({ id: r.id, s: i })}
+                              onClick={() => rate(r.id, i)}
+                              aria-label={`${r.area}: ${bnNum(i)} তারা`}
+                              className="flex h-9 w-8 items-center justify-center transition active:scale-90 disabled:cursor-default"
+                            >
+                              <IconStar className={`h-6 w-6 ${i <= shown ? 'fill-current text-amber-400' : 'text-ink-soft/40'}`} />
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                      {rateMsg?.id === r.id && <p className="mt-1 text-right text-xs font-semibold text-emerald-600">{rateMsg.text}</p>}
                     </div>
                   );
                 })}
