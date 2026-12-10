@@ -1,5 +1,7 @@
 'use client';
 
+import { bnNum } from '@/lib/time';
+
 import { useEffect, useState } from 'react';
 import SectionHeader from './SectionHeader';
 import { IconCheck, IconStar } from './icons';
@@ -81,13 +83,14 @@ export default function ProfilePoints({
       />
 
       {/* Total + badge shelf */}
-      <div className="mt-4 flex items-center gap-4 rounded-2xl bg-cream p-4">
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-amber-500 text-xl font-bold text-white">
-          {points}
+      <div className="mt-4 flex items-center gap-4 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 p-4 text-white shadow-md shadow-amber-900/10">
+        <span className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30">
+          <span className="text-2xl font-bold leading-none">{bnNum(points)}</span>
+          <span className="mt-0.5 text-[10px] font-semibold">পয়েন্ট</span>
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-bold text-ink">মোট {points} পয়েন্ট</p>
-          <p className="text-xs text-ink-soft">
+          <p className="text-base font-bold">মোট {bnNum(points)} পয়েন্ট</p>
+          <p className="text-xs leading-relaxed text-white/90">
             রিপোর্ট, মন্তব্য, লাইক, ভেরিফাই, রেটিং, রোড আপডেট ও জরিপে ভোটে প্রতিটিতে +১
           </p>
         </div>
@@ -156,21 +159,20 @@ export default function ProfilePoints({
 
       {/* Leaderboard opt-in */}
       <button
+        type="button"
+        role="switch"
+        aria-checked={!!member.show_on_leaderboard}
         onClick={toggleLeaderboard}
-        className="mt-4 flex min-h-[44px] w-full items-center gap-3 rounded-2xl bg-cream p-4 text-left"
+        className="mt-4 flex min-h-[44px] w-full items-center gap-3 rounded-2xl bg-overlay p-4 text-left"
       >
-        <span
-          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md ${
-            member.show_on_leaderboard ? 'bg-emerald-500 text-white' : 'bg-surface shadow-inner'
-          }`}
-        >
-          {member.show_on_leaderboard && <IconCheck className="h-4 w-4" />}
-        </span>
-        <span className="text-sm text-ink">
-          <span className="font-semibold">শীর্ষ অবদানকারী তালিকায় আমাকে দেখান</span>
-          <span className="block text-xs text-ink-soft">
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold text-ink">শীর্ষ অবদানকারী তালিকায় আমাকে দেখান</span>
+          <span className="mt-0.5 block text-xs leading-snug text-ink-soft">
             চালু থাকলে আপনার নাম, পয়েন্ট ও ব্যাজ সবার তালিকায় দেখা যাবে
           </span>
+        </span>
+        <span className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${member.show_on_leaderboard ? 'bg-emerald-500' : 'bg-ink-soft/30'}`}>
+          <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${member.show_on_leaderboard ? 'left-7' : 'left-1'}`} />
         </span>
       </button>
     </section>
