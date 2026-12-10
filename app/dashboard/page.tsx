@@ -28,10 +28,15 @@ import { BTN_CANCEL } from '@/components/adminStyles';
 import { getStoredToken, logoutMember, updateMe, useMember, type MemberSelfPayload } from '@/lib/member';
 import { uploadImage } from '@/lib/image-client';
 import { profilePath } from '@/lib/profile-url';
+import ProfileLinkCard from '@/components/ProfileLinkCard';
+import ProfilePoints from '@/components/ProfilePoints';
+import PushSubscribeToggle from '@/components/PushSubscribeToggle';
+import TrustedContacts from '@/components/TrustedContacts';
+import { InstallAppButton } from '@/components/PwaClient';
 import { bnNum, timeAgoBn } from '@/lib/time';
-import { MODERATION_LABEL, type MemberProfile, type Report } from '@/lib/types';
+import { MODERATION_LABEL, type MemberProfile, type Report, type SurveyWithState } from '@/lib/types';
 
-type Tab = 'home' | 'info' | 'area' | 'photos' | 'reports' | 'account' | 'new' | 'people' | 'chat';
+type Tab = 'home' | 'info' | 'area' | 'photos' | 'reports' | 'account' | 'new' | 'people' | 'chat' | 'surveys' | 'settings';
 
 const inputCls =
   'w-full rounded-xl border border-line bg-overlay px-3.5 pb-2 pt-5 text-sm text-ink outline-none transition focus:border-brand focus:bg-surface';
@@ -69,7 +74,7 @@ function Dashboard() {
   const params = useSearchParams();
   const { member, setMember } = useMember();
   const initialTab = (params.get('tab') as Tab) || 'home';
-  const [tab, setTab] = useState<Tab>(['home', 'info', 'area', 'photos', 'reports', 'account', 'new', 'people', 'chat'].includes(initialTab) ? initialTab : 'home');
+  const [tab, setTab] = useState<Tab>(['home', 'info', 'area', 'photos', 'reports', 'account', 'new', 'people', 'chat', 'surveys', 'settings'].includes(initialTab) ? initialTab : 'home');
   const panelRef = useRef<HTMLDivElement | null>(null);
   // Unread admin replies (refreshed every 20 s; cleared when the chat opens).
   const [chatUnread, setChatUnread] = useState(0);
@@ -151,10 +156,10 @@ function Dashboard() {
     { label: 'নতুন রিপোর্ট করুন', icon: <IconCamera className="h-4 w-4" />, tab: 'new' },
     { label: 'আমার এলাকার মানুষ', icon: <IconPin className="h-4 w-4" />, tab: 'people' },
     { label: 'অ্যাডমিনকে বার্তা', icon: <IconSend className="h-4 w-4" />, tab: 'chat', badge: chatUnread },
-    { label: 'জরিপ', icon: <IconCheck className="h-4 w-4" />, href: '/surveys' },
+    { label: 'জরিপ', icon: <IconCheck className="h-4 w-4" />, tab: 'surveys' },
     { label: 'নোটিফিকেশন', icon: <IconBell className="h-4 w-4" />, href: '/notifications' },
     { label: 'আমার পাবলিক প্রোফাইল', icon: <IconUser className="h-4 w-4" />, href: profilePath(member) },
-    { label: 'পয়েন্ট ও সেটিংস', icon: <IconStar className="h-4 w-4" />, href: '/profile' },
+    { label: 'পয়েন্ট ও সেটিংস', icon: <IconStar className="h-4 w-4" />, tab: 'settings' },
   ];
 
   return (
@@ -338,6 +343,10 @@ function Dashboard() {
                         ? 'আমার এলাকার মানুষ'
                         : tab === 'chat'
                           ? 'অ্যাডমিনকে বার্তা'
+                          : tab === 'surveys'
+                            ? 'আমার জরিপ'
+                            : tab === 'settings'
+                              ? 'পয়েন্ট ও সেটিংস'
                           : steps.find((s) => s.id === tab)?.label}
                 </h2>
                 <p className="mt-0.5 text-sm text-ink-soft">
@@ -349,6 +358,10 @@ function Dashboard() {
                         ? 'নিজ এলাকার কে কোথায় আছেন — যারা “দেখান” চালু রেখেছেন শুধু তাদের নাম দেখায়।'
                         : tab === 'chat'
                           ? 'প্রশ্ন, সমস্যা বা অ্যাকাউন্ট নিয়ে সরাসরি অ্যাডমিনের সাথে কথা বলুন — উত্তর এখানেই আসবে।'
+                        : tab === 'surveys'
+                          ? 'যেসব জরিপে আপনি অংশ নিয়েছেন — আপনার উত্তর আর এখন পর্যন্ত ফলাফল।'
+                        : tab === 'settings'
+                          ? 'পয়েন্ট, ব্যাজ, নোটিফিকেশন, বিশ্বস্ত পরিচিতজন আর গোপনীয়তা — সব এক জায়গায়।'
                         : tab === 'reports' || tab === 'account'
                       ? 'আপনার তথ্য শুধু আপনিই দেখতে পান।'
                       : 'তথ্য লিখে “সংরক্ষণ করুন” চাপলে জমা হয়।'}
@@ -364,7 +377,7 @@ function Dashboard() {
               {tab === 'area' && <AreaForm member={member} onSaved={setMember} />}
               {tab === 'photos' && <PhotosForm member={member} onSaved={setMember} />}
               {tab === 'reports' && <MyReports reports={reports} onNew={() => go('new')} />}
-              {tab === 'account' && <AccountPanel member={member} onSaved={setMember} />}
+              {tab === 'account' && <AccountPanel member={member} onSaved={setMember} onSettings={() => go('settings')} />}
               {tab === 'new' && (
                 <ReportForm
                   embedded
@@ -375,6 +388,8 @@ function Dashboard() {
                 />
               )}
               {tab === 'people' && <AmarElakaPanel embedded />}
+              {tab === 'surveys' && <MySurveys />}
+              {tab === 'settings' && <SettingsPanel member={member} onSaved={setMember} />}
               {tab === 'chat' && (
                 <ChatWindow
                   as="member"
@@ -491,18 +506,18 @@ function MobileTabs({
               <IconShield /> যোগাযোগ ও যাচাই
             </button>
             <div className="my-2 border-t border-line" />
-            <Link href="/surveys" className={item}>
+            <button type="button" className={item} onClick={() => pick('surveys')}>
               <IconCheck /> জরিপ
-            </Link>
+            </button>
             <Link href="/notifications" className={item}>
               <IconBell /> নোটিফিকেশন
             </Link>
             <Link href={profileHref} className={item}>
               <IconUser /> আমার পাবলিক প্রোফাইল
             </Link>
-            <Link href="/profile" className={item}>
+            <button type="button" className={item} onClick={() => pick('settings')}>
               <IconStar /> পয়েন্ট ও সেটিংস
-            </Link>
+            </button>
             <div className="my-2 border-t border-line" />
             <button type="button" className={`${item} !text-red-500 [&_svg]:!text-red-500`} onClick={onLogout}>
               <IconLogout /> লগআউট
@@ -534,7 +549,7 @@ function Overview({
     { label: 'মোট রিপোর্ট', value: reports?.length ?? 0, tone: 'text-ink', tab: 'reports' as Tab },
     { label: 'অনুমোদনের অপেক্ষায়', value: count('pending'), tone: 'text-amber-300', tab: 'reports' as Tab },
     { label: 'প্রকাশিত', value: count('approved'), tone: 'text-emerald-300', tab: 'reports' as Tab },
-    { label: 'পয়েন্ট', value: member.points ?? 0, tone: 'text-violet-300', href: '/profile' },
+    { label: 'পয়েন্ট', value: member.points ?? 0, tone: 'text-violet-300', tab: 'settings' as Tab },
   ];
   const todo = steps.filter((s) => !s.done && s.id !== 'reports');
   return (
@@ -547,12 +562,8 @@ function Overview({
               <span className="mt-0.5 block text-xs text-ink-soft">{st.label}</span>
             </>
           );
-          return st.href ? (
-            <Link key={st.label} href={st.href} className="rounded-2xl border border-line bg-overlay p-4 transition hover:border-line-strong">
-              {inner}
-            </Link>
-          ) : (
-            <button key={st.label} onClick={() => go(st.tab!)} className="rounded-2xl border border-line bg-overlay p-4 text-left transition hover:border-line-strong">
+          return (
+            <button key={st.label} onClick={() => go(st.tab)} className="rounded-2xl border border-line bg-overlay p-4 text-left transition hover:border-line-strong">
               {inner}
             </button>
           );
@@ -672,6 +683,10 @@ function InfoForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: Sav
   const dirty = JSON.stringify(f) !== JSON.stringify(initial);
 
   return (
+    <>
+      <div className="mb-5">
+        <ProfileLinkCard member={member} onChange={onSaved} />
+      </div>
     <div className="space-y-3">
       <Field label="পুরো নাম">
         <input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} maxLength={80} />
@@ -720,6 +735,7 @@ function InfoForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: Sav
         }
       />
     </div>
+    </>
   );
 }
 
@@ -879,7 +895,7 @@ function MyReports({ reports, compact = false, onNew }: { reports: Report[] | nu
 
 /* ---------------- যোগাযোগ ও যাচাই ---------------- */
 
-function AccountPanel({ member, onSaved }: { member: MemberSelfPayload; onSaved: Saved }) {
+function AccountPanel({ member, onSaved, onSettings }: { member: MemberSelfPayload; onSaved: Saved; onSettings: () => void }) {
   const { msg, save } = useSaver(onSaved);
   return (
     <div className="space-y-3">
@@ -909,14 +925,14 @@ function AccountPanel({ member, onSaved }: { member: MemberSelfPayload; onSaved:
         </span>
       </button>
       {msg && <p className={`text-sm font-semibold ${msg.ok ? 'text-emerald-300' : 'text-red-300'}`}>{msg.text}</p>}
-      <Link href="/profile" className="flex items-center gap-3 rounded-2xl border border-line p-4 transition hover:bg-overlay">
+      <button type="button" onClick={onSettings} className="flex w-full items-center gap-3 rounded-2xl border border-line p-4 text-left transition hover:bg-overlay">
         <IconShield className="h-5 w-5 text-brand" />
         <span className="flex-1 text-sm">
           <span className="block font-bold text-ink">পয়েন্ট, ব্যাজ, বিশ্বস্ত যোগাযোগ ও নোটিফিকেশন</span>
           <span className="block text-xs text-ink-soft">বাকি সব সেটিংস</span>
         </span>
         <IconChevronRight className="h-4 w-4 text-ink-soft" />
-      </Link>
+      </button>
       <p className="flex items-center gap-1.5 text-xs text-ink-soft">
         <IconUser className="h-3.5 w-3.5" /> সদস্য আইডি #{bnNum(member.id)}
       </p>
@@ -932,5 +948,138 @@ export default function DashboardPage() {
       </Suspense>
       <BottomNav />
     </>
+  );
+}
+
+/* ---------------- জরিপ: only the surveys this member answered ---------------- */
+
+function MySurveys() {
+  const [list, setList] = useState<(SurveyWithState & { voted_at: string })[] | null>(null);
+  useEffect(() => {
+    const t = getStoredToken();
+    fetch('/api/members/me/surveys', { cache: 'no-store', headers: t ? { 'x-member-token': t } : undefined })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => setList(Array.isArray(d) ? d : []))
+      .catch(() => setList([]));
+  }, []);
+
+  const more = (
+    <Link
+      href="/surveys"
+      className="flex items-center gap-3 rounded-2xl btn-gradient p-4 text-white transition hover:opacity-95"
+      data-testid="more-surveys"
+    >
+      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/20">
+        <IconCheck className="h-5 w-5" />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block font-bold">আরও জরিপে অংশ নিন</span>
+        <span className="block text-xs text-white/85">আরও জরিপে অংশগ্রহণ করতে চাইলে এখানে ক্লিক করুন</span>
+      </span>
+      <IconChevronRight className="h-5 w-5 shrink-0" />
+    </Link>
+  );
+
+  if (list === null) return <p className="py-8 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>;
+  return (
+    <div className="space-y-4" data-testid="my-surveys">
+      {list.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-line p-6 text-center">
+          <p className="font-bold text-ink">এখনো কোনো জরিপে অংশ নেননি</p>
+          <p className="mt-1 text-sm text-ink-soft">যে জরিপে ভোট দেবেন, তা এখানে আপনার উত্তর সহ দেখা যাবে।</p>
+        </div>
+      ) : (
+        <>
+          <p className="text-sm font-semibold text-ink-soft">মোট {bnNum(list.length)}টি জরিপে অংশ নিয়েছেন</p>
+          <div className="space-y-3">
+            {list.map((sv) => (
+              <div key={sv.id} className="rounded-2xl border border-line bg-overlay p-4">
+                <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                  <span className="rounded-full bg-brand/15 px-2.5 py-0.5 text-brand">{sv.target_label}</span>
+                  <span className={`rounded-full px-2.5 py-0.5 ${sv.status === 'closed' ? 'bg-overlay-strong text-ink-soft' : 'bg-emerald-500/15 text-emerald-600'}`}>
+                    {sv.status === 'closed' ? 'শেষ হয়েছে' : 'চলছে'}
+                  </span>
+                  <span className="font-semibold text-ink-soft">· ভোট দিয়েছেন {timeAgoBn(sv.voted_at)}</span>
+                </div>
+                <p className="mt-2 font-bold leading-snug text-ink">{sv.question}</p>
+                <ul className="mt-3 space-y-2">
+                  {sv.options.map((op, i) => {
+                    const r = sv.results?.per_option[i];
+                    const mine = sv.my_vote === i;
+                    return (
+                      <li key={i}>
+                        <div className="flex items-center justify-between gap-2 text-sm">
+                          <span className={`min-w-0 truncate ${mine ? 'font-bold text-ink' : 'text-ink-soft'}`}>
+                            {mine && <IconCheck className="mr-1 inline h-4 w-4 text-emerald-500" />}
+                            {op}
+                            {mine && <span className="ml-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600">আপনার উত্তর</span>}
+                          </span>
+                          {r && <span className="shrink-0 text-xs font-bold text-ink-soft">{bnNum(r.pct)}%</span>}
+                        </div>
+                        {r && (
+                          <div className="mt-1 h-2 overflow-hidden rounded-full bg-overlay-strong">
+                            <div className={`h-full rounded-full ${mine ? 'btn-gradient' : 'bg-ink-soft/40'}`} style={{ width: `${r.pct}%` }} />
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+                {sv.results && <p className="mt-2.5 text-xs text-ink-soft">মোট {bnNum(sv.results.total)} জন ভোট দিয়েছেন</p>}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      {more}
+    </div>
+  );
+}
+
+/* ---------------- পয়েন্ট ও সেটিংস ---------------- */
+
+function SettingsPanel({ member, onSaved }: { member: MemberSelfPayload; onSaved: Saved }) {
+  const [err, setErr] = useState('');
+  async function toggleVisible() {
+    setErr('');
+    try {
+      onSaved(await updateMe({ is_visible: !member.is_visible }));
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'সংরক্ষণ করা যায়নি');
+    }
+  }
+  const on = !!member.is_visible;
+  return (
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-4 [&_section]:mt-0">
+      <div className="min-w-0 space-y-4">
+        <ProfilePoints member={member} onMemberChange={onSaved} />
+      </div>
+      <div className="min-w-0 space-y-4">
+        <div className="rounded-3xl border border-line bg-surface p-5">
+          <p className="font-bold text-ink">গোপনীয়তা</p>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={on}
+            onClick={toggleVisible}
+            className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-overlay p-4 text-left"
+          >
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-bold text-ink">এলাকার সদস্যদের কাছে আমাকে দেখান</span>
+              <span className="mt-0.5 block text-xs leading-snug text-ink-soft">
+                {on ? 'চালু — আপনার এলাকার মানুষ আপনার বর্তমান এলাকা দেখতে পাবেন' : 'বন্ধ — শুধু সংখ্যায় গণনা হবে, নাম দেখা যাবে না'}
+              </span>
+            </span>
+            <span className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${on ? 'bg-emerald-500' : 'bg-ink-soft/30'}`}>
+              <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? 'left-7' : 'left-1'}`} />
+            </span>
+          </button>
+          {err && <p className="mt-2 text-xs font-semibold text-red-500">{err}</p>}
+        </div>
+        <PushSubscribeToggle memberId={member.id} />
+        <TrustedContacts />
+        <InstallAppButton />
+      </div>
+    </div>
   );
 }

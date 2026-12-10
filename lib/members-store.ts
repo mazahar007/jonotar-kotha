@@ -496,6 +496,26 @@ export async function getResponseRows(surveyId: number): Promise<SurveyResponseR
   return demoDb().responses.filter((r) => r.survey_id === surveyId);
 }
 
+/** All survey answers one member has given (newest first). */
+export async function getMemberResponseRows(memberId: number): Promise<SurveyResponseRow[]> {
+  const supa = getSupabase();
+  if (supa) {
+    try {
+      const { data, error } = await supa
+        .from('survey_responses')
+        .select('*')
+        .eq('member_id', memberId)
+        .order('created_at', { ascending: false });
+      if (!error && data) return data as SurveyResponseRow[];
+    } catch {
+      /* fall through to demo */
+    }
+  }
+  return demoDb()
+    .responses.filter((r) => r.member_id === memberId)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
 export async function addResponseRow(
   survey: SurveyRow,
   member: MemberRow,

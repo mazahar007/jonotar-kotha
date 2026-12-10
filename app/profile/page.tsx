@@ -5,7 +5,6 @@ import { useEffect, useState } from 'react';
 import BottomNav from '@/components/BottomNav';
 import MemberOtpLogin from '@/components/MemberOtpLogin';
 import PhoneVerify from '@/components/PhoneVerify';
-import ProfileLinkCard from '@/components/ProfileLinkCard';
 import ProfilePoints from '@/components/ProfilePoints';
 import PushSubscribeToggle from '@/components/PushSubscribeToggle';
 import TrustedContacts from '@/components/TrustedContacts';
@@ -147,8 +146,6 @@ export default function ProfilePage() {
                   {/* Phase 13 — phone verification / add-phone for email-only accounts */}
                   <PhoneVerify member={member} onVerified={(m) => setMember(m)} />
                 </section>
-
-                <ProfileLinkCard member={member} onChange={setMember} />
 
                 {/* ---- settings ---- */}
                 <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
