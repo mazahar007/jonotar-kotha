@@ -60,18 +60,32 @@ export default function SiteFooter({ siteName, numbers }: { siteName: string; nu
               ময়মনসিংহের নাগরিক নিরাপত্তা ও সমস্যা রিপোর্টিং প্ল্যাটফর্ম। সমস্যা জানান, রোডের অবস্থা দেখুন,
               জরুরি মুহূর্তে SOS — সব এক জায়গায়।
             </p>
-            <div className="flex flex-wrap gap-2">
-              {numbers.slice(0, 3).map((n) => (
-                <a
-                  key={n.number}
-                  href={`tel:${n.number}`}
-                  title={n.name}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-overlay px-3 text-xs font-semibold text-ink-soft transition-all duration-300 hover:bg-overlay-strong hover:text-ink"
-                >
-                  <IconPhone className="h-3.5 w-3.5" />
-                  {bnNum(n.number)}
-                </a>
-              ))}
+            {/* Emergency numbers — the one thing in the footer that must stand out. */}
+            <div className="rounded-2xl border border-red-500/30 bg-red-500/10 p-3 sm:max-w-md" data-testid="footer-emergency">
+              <p className="mb-2.5 flex items-center gap-2 px-1 text-xs font-bold text-red-300">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-red-400 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-red-500" />
+                </span>
+                জরুরি নম্বর — এক ট্যাপে কল
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                {numbers.slice(0, 3).map((n) => (
+                  <a
+                    key={n.number}
+                    href={`tel:${n.number}`}
+                    title={`${n.name} — কল করুন`}
+                    aria-label={`${n.name} ${n.number} — কল করুন`}
+                    className="group flex min-h-[64px] flex-col items-center justify-center gap-0.5 rounded-xl bg-red-600 px-1.5 py-2 text-center text-white shadow-lg shadow-red-900/30 transition hover:-translate-y-0.5 hover:bg-red-500 active:scale-95"
+                  >
+                    <span className="flex items-center gap-1.5 text-lg font-extrabold leading-none">
+                      <IconPhone className="h-4 w-4" />
+                      {bnNum(n.number)}
+                    </span>
+                    <span className="line-clamp-1 text-[10px] font-semibold text-white/85">{n.name}</span>
+                  </a>
+                ))}
+              </div>
             </div>
           </div>
           <div className="mt-14 grid grid-cols-2 gap-8 sm:grid-cols-3 xl:col-span-2 xl:mt-0">
