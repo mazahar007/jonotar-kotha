@@ -51,10 +51,10 @@ export default function SiteFooter({ siteName, numbers }: { siteName: string; nu
         <div className="xl:grid xl:grid-cols-3 xl:gap-8">
           <div className="space-y-6">
             <Link href="/" className="flex items-center gap-x-2.5">
-              <span className="btn-gradient flex h-9 w-9 items-center justify-center rounded-xl">
-                <IconMegaphone className="h-[18px] w-[18px] text-white" />
+              <span className="btn-gradient flex h-11 w-11 items-center justify-center rounded-xl">
+                <IconMegaphone className="h-[22px] w-[22px] text-white" />
               </span>
-              <span className="text-xl font-bold text-ink">{siteName}</span>
+              <span className="text-2xl font-bold text-ink">{siteName}</span>
             </Link>
             <p className="max-w-xs text-sm leading-7 text-ink-soft">
               ময়মনসিংহের নাগরিক নিরাপত্তা ও সমস্যা রিপোর্টিং প্ল্যাটফর্ম। সমস্যা জানান, রোডের অবস্থা দেখুন,
@@ -86,8 +86,8 @@ export default function SiteFooter({ siteName, numbers }: { siteName: string; nu
           <div className="mt-14 grid grid-cols-2 gap-8 sm:grid-cols-3 xl:col-span-2 xl:mt-0">
             {COLUMNS.map((col) => (
               <div key={col.title}>
-                <h3 className="text-xs font-semibold tracking-wider text-ink">{col.title}</h3>
-                <ul role="list" className="mt-6 space-y-3">
+                <h3 className="text-base font-bold text-ink">{col.title}</h3>
+                <ul role="list" className="mt-4 space-y-3">
                   {col.links.map((l) => (
                     <li key={l.href}>
                       <Link href={l.href} className="text-sm text-ink-soft transition-colors hover:text-ink">
