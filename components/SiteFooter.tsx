@@ -66,20 +66,18 @@ export default function SiteFooter({ siteName, numbers }: { siteName: string; nu
                 <span className="h-1.5 w-1.5 rounded-full bg-red-500" aria-hidden />
                 জরুরি নম্বর — এক ট্যাপে কল
               </p>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {numbers.slice(0, 3).map((n) => (
                   <a
                     key={n.number}
                     href={`tel:${n.number}`}
                     title={`${n.name} — কল করুন`}
                     aria-label={`${n.name} ${n.number} — কল করুন`}
-                    className="flex min-h-[52px] flex-col items-center justify-center rounded-xl bg-red-500/10 px-1.5 py-1.5 text-center ring-1 ring-inset ring-red-500/25 transition hover:bg-red-500/20 active:scale-95"
+                    className="inline-flex h-8 items-center gap-1.5 rounded-full bg-red-500/10 px-3 text-xs ring-1 ring-inset ring-red-500/25 transition hover:bg-red-500/20"
                   >
-                    <span className="flex items-center gap-1 text-[15px] font-bold leading-none text-red-300">
-                      <IconPhone className="h-3.5 w-3.5" />
-                      {bnNum(n.number)}
-                    </span>
-                    <span className="mt-1 line-clamp-1 text-[10px] text-ink-soft">{n.name}</span>
+                    <IconPhone className="h-3 w-3 text-red-400" />
+                    <span className="font-bold text-red-400">{bnNum(n.number)}</span>
+                    <span className="text-[11px] text-ink-soft">{n.name}</span>
                   </a>
                 ))}
               </div>
