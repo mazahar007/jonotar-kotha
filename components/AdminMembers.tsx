@@ -129,57 +129,75 @@ export default function AdminMembers() {
     return [m.name, m.phone, m.email].some((v) => v && v.toLowerCase().includes(s));
   });
 
-  const btn = 'rounded-lg px-2.5 py-1.5 text-xs font-bold transition';
 
+  const pill = 'inline-flex h-8 shrink-0 items-center gap-1 whitespace-nowrap rounded-lg px-2.5 text-xs font-bold transition';
+  const item = 'block w-full rounded-lg px-2.5 py-2 text-left text-sm transition hover:bg-overlay';
+
+  /* One main action + chat + "⋯" (hold periods, ban, delete) — stays on one line. */
   const actions = (m: AdminMember) => (
-    <div className="relative flex flex-wrap items-center justify-end gap-1.5">
+    <div className="relative flex items-center justify-end gap-1.5">
       {m.access === 'pending' && (
-        <button onClick={() => act(m, 'approve')} className={`${btn} bg-emerald-600 text-white hover:bg-emerald-500`}>
+        <button onClick={() => act(m, 'approve')} className={`${pill} bg-emerald-600 text-white hover:bg-emerald-500`}>
           ✓ অনুমোদন
         </button>
       )}
-      {m.access === 'active' && (
-        <button onClick={() => setHoldFor(holdFor === m.id ? null : m.id)} className={`${btn} bg-orange-500/15 text-orange-300 ring-1 ring-inset ring-orange-500/25 hover:bg-orange-500/25`} aria-expanded={holdFor === m.id}>
-          স্থগিত ▾
-        </button>
-      )}
       {m.access === 'held' && (
-        <button onClick={() => act(m, 'unhold')} className={`${btn} bg-emerald-500/15 text-emerald-300 ring-1 ring-inset ring-emerald-500/25`}>
+        <button onClick={() => act(m, 'unhold')} className={`${pill} bg-emerald-500/15 text-emerald-300 ring-1 ring-inset ring-emerald-500/25`}>
           স্থগিত তুলুন
         </button>
       )}
-      {m.access === 'banned' ? (
-        <button onClick={() => act(m, 'unban')} className={`${btn} bg-emerald-500/15 text-emerald-300 ring-1 ring-inset ring-emerald-500/25`}>
+      {m.access === 'banned' && (
+        <button onClick={() => act(m, 'unban')} className={`${pill} bg-emerald-500/15 text-emerald-300 ring-1 ring-inset ring-emerald-500/25`}>
           ব্যান তুলুন
         </button>
-      ) : (
-        <button onClick={() => act(m, 'ban')} className={`${btn} bg-red-500/15 text-red-300 ring-1 ring-inset ring-red-500/25 hover:bg-red-500/25`}>
-          ব্যান
-        </button>
       )}
-      <button onClick={() => remove(m)} title="সদস্য মুছুন" className={`${btn} bg-red-600 text-white hover:bg-red-500`}>
-        মুছুন
-      </button>
-      <button onClick={() => setChat(m)} className={`${btn} relative bg-brand/15 text-brand ring-1 ring-inset ring-brand/25 hover:bg-brand/25`}>
+      <button onClick={() => setChat(m)} className={`${pill} relative bg-brand/15 text-brand ring-1 ring-inset ring-brand/25 hover:bg-brand/25`}>
         💬 বার্তা
         {!!unread[m.id] && <span className="absolute -right-1.5 -top-1.5 rounded-full bg-red-500 px-1.5 text-[10px] text-white">{bnNum(unread[m.id])}</span>}
       </button>
+      <button
+        onClick={() => setHoldFor(holdFor === m.id ? null : m.id)}
+        aria-expanded={holdFor === m.id}
+        aria-label="আরও কাজ"
+        title="আরও কাজ"
+        className={`${pill} w-8 justify-center bg-overlay text-ink ring-1 ring-inset ring-line hover:bg-overlay-strong`}
+      >
+        ⋯
+      </button>
       {holdFor === m.id && (
-        <div className="absolute right-0 top-full z-20 mt-1 w-40 rounded-xl border border-line bg-surface p-1.5 shadow-xl">
-          <p className="px-2 py-1 text-[11px] text-ink-soft">কতদিনের জন্য স্থগিত?</p>
-          {HOLDS.map((h) => (
-            <button key={h.days} onClick={() => act(m, 'hold', h.days)} className="block w-full rounded-lg px-2 py-1.5 text-left text-sm text-ink hover:bg-overlay">
-              {h.label}
+        <>
+          <div className="fixed inset-0 z-10" onClick={() => setHoldFor(null)} aria-hidden />
+          <div className="absolute right-0 top-full z-20 mt-1 w-48 rounded-xl border border-line bg-surface p-1.5 text-ink shadow-xl" role="menu">
+            {m.access === 'active' && (
+              <>
+                <p className="px-2.5 pb-1 pt-1 text-[11px] font-semibold text-ink-soft">স্থগিত করুন</p>
+                <div className="grid grid-cols-3 gap-1 px-1 pb-1.5">
+                  {HOLDS.map((h) => (
+                    <button key={h.days} onClick={() => act(m, 'hold', h.days)} className="rounded-lg bg-orange-500/10 py-1.5 text-xs font-bold text-orange-300 hover:bg-orange-500/20" role="menuitem">
+                      {h.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="my-1 border-t border-line" />
+              </>
+            )}
+            {m.access !== 'banned' && (
+              <button onClick={() => act(m, 'ban')} className={`${item} font-semibold text-red-300`} role="menuitem">
+                ⛔ ব্যান করুন
+              </button>
+            )}
+            <button onClick={() => { setHoldFor(null); remove(m); }} className={`${item} font-semibold text-red-300`} role="menuitem">
+              🗑 সদস্য মুছুন
             </button>
-          ))}
-        </div>
+          </div>
+        </>
       )}
     </div>
   );
 
   const status = (m: AdminMember) => (
     <div>
-      <span className={`inline-block rounded-full px-2.5 py-1 text-[11px] font-bold ${ACCESS_META[m.access].cls}`}>{ACCESS_META[m.access].label}</span>
+      <span className={`inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-bold ${ACCESS_META[m.access].cls}`}>{ACCESS_META[m.access].label}</span>
       {m.access === 'held' && m.hold_until && <p className="mt-1 text-[11px] text-ink-soft">{fmtDate(m.hold_until)} পর্যন্ত</p>}
     </div>
   );
@@ -278,14 +296,14 @@ export default function AdminMembers() {
                       {m.email && <p className="truncate">{m.email}</p>}
                     </td>
                     <td className="px-4 py-3 text-xs text-ink-soft">
-                      <p className="text-ink">{fmtDate(m.created_at)}</p>
-                      <p>{timeAgoBn(m.created_at)}</p>
+                      <p className="whitespace-nowrap text-ink">{fmtDate(m.created_at)}</p>
+                      <p className="whitespace-nowrap">{timeAgoBn(m.created_at)}</p>
                     </td>
                     <td className="px-4 py-3">
                       {m.account_status === 'verified' ? (
-                        <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300">✓ ভেরিফাইড</span>
+                        <span className="inline-block whitespace-nowrap rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300">✓ ভেরিফাইড</span>
                       ) : (
-                        <span className="rounded-full bg-overlay-strong px-2.5 py-1 text-[11px] font-bold text-ink-soft">আনভেরিফাইড</span>
+                        <span className="inline-block whitespace-nowrap rounded-full bg-overlay-strong px-2.5 py-1 text-[11px] font-bold text-ink-soft">আনভেরিফাইড</span>
                       )}
                     </td>
                     <td className="px-4 py-3">{status(m)}</td>
