@@ -178,44 +178,9 @@ function Dashboard() {
       </aside>
 
       <div className="min-w-0 flex-1">
-        {/* ===== mobile menu: big, clear tiles ===== */}
-        <nav className="mb-5 rounded-3xl border border-line bg-surface p-3 shadow-lg lg:hidden" aria-label="সদস্য মেনু" data-testid="mobile-member-menu">
-          <p className="px-1 pb-2 text-sm font-bold text-ink">সদস্য মেনু</p>
-          <div className="grid grid-cols-3 gap-2">
-            {menu.map((m) => {
-              const active = !!m.tab && tab === m.tab;
-              const cls = `relative flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl px-1.5 py-2.5 text-center text-[12px] font-semibold leading-tight transition [&_svg]:h-6 [&_svg]:w-6 ${
-                active ? 'btn-gradient text-white shadow-lg' : 'bg-overlay text-ink ring-1 ring-inset ring-line active:scale-95'
-              }`;
-              const body = (
-                <>
-                  {m.icon}
-                  <span>{m.label}</span>
-                  {!!m.badge && (
-                    <span className={`absolute right-1.5 top-1.5 rounded-full px-1.5 text-[10px] font-bold ${active ? 'bg-white/25 text-white' : 'bg-brand text-white'}`}>{bnNum(m.badge)}</span>
-                  )}
-                </>
-              );
-              return m.href ? (
-                <Link key={m.label} href={m.href} className={cls}>
-                  {body}
-                </Link>
-              ) : (
-                <button key={m.label} type="button" onClick={() => go(m.tab!)} className={cls} aria-current={active ? 'page' : undefined}>
-                  {body}
-                </button>
-              );
-            })}
-            <button type="button" onClick={logout} className="flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-2xl bg-red-500/10 px-1.5 py-2.5 text-[12px] font-semibold text-red-300 ring-1 ring-inset ring-red-500/25 [&_svg]:h-6 [&_svg]:w-6">
-              <IconLogout className="h-6 w-6" />
-              লগআউট
-            </button>
-          </div>
-        </nav>
-
         {/* ===== cover + photo + name ===== */}
         <section className="relative">
-          <div className="relative h-40 overflow-hidden rounded-3xl sm:h-56 lg:h-64">
+          <div className="relative -mx-4 -mt-4 h-44 overflow-hidden sm:mx-0 sm:mt-0 sm:h-56 sm:rounded-3xl lg:h-64">
             {member.profile?.cover_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={member.profile.cover_url} alt="কভার ছবি" className="h-full w-full object-cover" />
@@ -226,31 +191,68 @@ function Dashboard() {
             )}
             <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
             <div className="absolute bottom-3 right-3 flex flex-wrap justify-end gap-2">
-              <button onClick={() => go('photos')} className="flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-xs font-bold text-white backdrop-blur transition hover:bg-black/70">
-                <IconCamera className="h-3.5 w-3.5" /> <span className="hidden sm:inline">কভার ছবি বদলান</span><span className="sm:hidden">কভার</span>
+              <button onClick={() => go('photos')} aria-label="কভার ছবি বদলান" className="flex h-9 items-center gap-1.5 rounded-full bg-black/55 px-3 text-xs font-bold text-white backdrop-blur transition hover:bg-black/70">
+                <IconCamera className="h-4 w-4" /> <span className="hidden sm:inline">কভার ছবি বদলান</span>
               </button>
-              <ShareProfileButton path={`/m/${member.id}`} name={member.name} compact />
+              <span className="hidden sm:block">
+                <ShareProfileButton path={`/m/${member.id}`} name={member.name} compact />
+              </span>
             </div>
           </div>
-          <div className="flex flex-col gap-3 px-4 sm:flex-row sm:items-end sm:gap-5 sm:px-6">
-            <div className="relative z-10 -mt-12 w-fit rounded-full border-4 border-[color:var(--color-cream)] bg-cream sm:-mt-16">
+          <div className="flex items-end gap-3 sm:gap-5 sm:px-6">
+            <div className="relative z-10 -mt-12 w-fit shrink-0 rounded-full border-4 border-[color:var(--color-cream)] bg-cream sm:-mt-16">
               <Avatar m={member} size="h-24 w-24 text-3xl sm:h-32 sm:w-32 sm:text-4xl" />
+              <button
+                type="button"
+                onClick={() => go('photos')}
+                aria-label="প্রোফাইল ছবি বদলান"
+                className="absolute bottom-0.5 right-0.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[color:var(--color-cream)] bg-overlay-strong text-ink backdrop-blur sm:h-9 sm:w-9"
+              >
+                <IconCamera className="h-4 w-4" />
+              </button>
             </div>
             <div className="min-w-0 flex-1 pb-1">
-              <h1 className="truncate text-2xl font-bold text-ink sm:text-3xl">{member.name}</h1>
-              <p className="mt-0.5 text-sm text-ink-soft">
-                {[member.profile?.occupation, member.home_breadcrumb || null, `সদস্য ${timeAgoBn(member.created_at)} থেকে`].filter(Boolean).join(' · ')}
+              <h1 className="flex items-center gap-1.5 text-xl font-bold text-ink sm:text-3xl">
+                <span className="truncate">{member.name}</span>
+                {member.account_status === 'verified' && (
+                  <span title="ভেরিফাইড" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-white sm:h-6 sm:w-6">
+                    <IconCheck className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
+                  </span>
+                )}
+              </h1>
+              <p className="mt-0.5 truncate text-sm text-ink-soft">
+                {[member.profile?.occupation, member.home_breadcrumb || null].filter(Boolean).join(' · ') || `সদস্য ${timeAgoBn(member.created_at)} থেকে`}
               </p>
             </div>
-            <Link href={`/m/${member.id}`} className="mb-1 inline-flex shrink-0 items-center gap-1 self-start rounded-full border border-line px-3.5 py-2 text-xs font-bold text-ink-soft transition hover:bg-overlay hover:text-ink sm:self-auto">
+            <Link href={`/m/${member.id}`} className="mb-1 hidden shrink-0 items-center gap-1 rounded-full border border-line px-3.5 py-2 text-xs font-bold text-ink-soft transition hover:bg-overlay hover:text-ink lg:inline-flex">
               পাবলিক প্রোফাইল দেখুন ↗
             </Link>
           </div>
+
+          {/* stats line (Facebook-style) */}
+          <p className="mt-3 text-sm text-ink-soft sm:px-6">
+            <b className="text-ink">{bnNum(reports?.length ?? 0)}</b> রিপোর্ট · <b className="text-ink">{bnNum(member.points ?? 0)}</b> পয়েন্ট ·{' '}
+            <b className="text-ink">{bnNum(pct)}%</b> প্রোফাইল সম্পূর্ণ
+          </p>
+
+          {/* phones: primary actions + compact tabs instead of a big menu */}
+          <div className="mt-4 space-y-2 lg:hidden">
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" onClick={() => go('new')} className="flex min-h-11 items-center justify-center gap-2 rounded-xl btn-gradient text-sm font-bold text-white">
+                <IconMegaphone className="h-4 w-4" /> নতুন রিপোর্ট
+              </button>
+              <button type="button" onClick={() => go('info')} className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-overlay-strong text-sm font-bold text-ink">
+                <IconUser className="h-4 w-4" /> প্রোফাইল এডিট
+              </button>
+            </div>
+            <ShareProfileButton path={`/m/${member.id}`} name={member.name} wide />
+          </div>
+          <MobileTabs tab={tab} go={go} reportsCount={reports?.length ?? 0} memberId={member.id} onLogout={logout} />
         </section>
 
         {/* ===== progress card + form card ===== */}
-        <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
-          <div className="force-dark min-w-0 rounded-3xl bg-[#0d1424] p-4 text-white shadow-xl lg:sticky lg:top-24">
+        <div className="mt-4 grid grid-cols-1 gap-5 lg:mt-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
+          <div className="force-dark hidden min-w-0 rounded-3xl bg-[#0d1424] p-4 text-white shadow-xl lg:sticky lg:top-24 lg:block">
             <div className="flex items-center gap-4 rounded-2xl bg-white/5 p-4">
               <svg viewBox="0 0 36 36" className="h-16 w-16 shrink-0 -rotate-90" aria-hidden>
                 <circle cx="18" cy="18" r="15.5" fill="none" stroke="rgba(255,255,255,.12)" strokeWidth="3.5" />
@@ -299,7 +301,7 @@ function Dashboard() {
             )}
           </div>
 
-          <div ref={panelRef} className="min-w-0 scroll-mt-24 rounded-3xl border border-line bg-surface p-5 sm:p-7">
+          <div ref={panelRef} className="min-w-0 scroll-mt-24 rounded-3xl border border-line bg-surface p-4 sm:p-7">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-2xl font-bold text-ink">
@@ -349,6 +351,105 @@ function Dashboard() {
         </div>
       </div>
     </main>
+  );
+}
+
+/* ---------------- phones: Facebook-style tabs + "আরও" sheet ---------------- */
+
+function MobileTabs({
+  tab,
+  go,
+  reportsCount,
+  memberId,
+  onLogout,
+}: {
+  tab: Tab;
+  go: (t: Tab) => void;
+  reportsCount: number;
+  memberId: number;
+  onLogout: () => void;
+}) {
+  const [more, setMore] = useState(false);
+  const main: { t: Tab; label: string }[] = [
+    { t: 'home', label: 'সব' },
+    { t: 'reports', label: `আমার রিপোর্ট${reportsCount ? ` (${bnNum(reportsCount)})` : ''}` },
+    { t: 'people', label: 'এলাকার মানুষ' },
+  ];
+  const inMore = !main.some((m) => m.t === tab);
+  const item = 'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium text-ink transition hover:bg-overlay [&_svg]:h-5 [&_svg]:w-5 [&_svg]:text-ink-soft';
+  const pick = (t: Tab) => {
+    setMore(false);
+    go(t);
+  };
+  return (
+    <div className="mt-4 lg:hidden">
+      <div className="flex items-center gap-1.5 overflow-x-auto border-b border-line pb-3" role="tablist" aria-label="প্রোফাইল ট্যাব">
+        {main.map((m) => (
+          <button
+            key={m.t}
+            type="button"
+            role="tab"
+            aria-selected={tab === m.t}
+            onClick={() => go(m.t)}
+            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
+              tab === m.t ? 'bg-brand/15 text-brand' : 'text-ink-soft hover:bg-overlay'
+            }`}
+          >
+            {m.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={() => setMore(true)}
+          aria-haspopup="dialog"
+          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
+            inMore ? 'bg-brand/15 text-brand' : 'text-ink-soft hover:bg-overlay'
+          }`}
+        >
+          আরও <span aria-hidden>▾</span>
+        </button>
+      </div>
+
+      {more && (
+        <div className="fixed inset-0 z-[80] flex items-end bg-black/50" role="dialog" aria-modal="true" aria-label="আরও অপশন" onClick={() => setMore(false)}>
+          <div className="max-h-[80vh] w-full overflow-y-auto rounded-t-3xl border-t border-line bg-surface p-3 pb-[calc(1rem+env(safe-area-inset-bottom))]" onClick={(e) => e.stopPropagation()}>
+            <div className="mx-auto mb-2 h-1.5 w-10 rounded-full bg-overlay-strong" aria-hidden />
+            <button type="button" className={item} onClick={() => pick('new')}>
+              <IconMegaphone /> নতুন রিপোর্ট করুন
+            </button>
+            <button type="button" className={item} onClick={() => pick('info')}>
+              <IconUser /> প্রাথমিক তথ্য
+            </button>
+            <button type="button" className={item} onClick={() => pick('area')}>
+              <IconPin /> নিজ ও বর্তমান এলাকা
+            </button>
+            <button type="button" className={item} onClick={() => pick('photos')}>
+              <IconCamera /> ছবি ও কভার
+            </button>
+            <button type="button" className={item} onClick={() => pick('account')}>
+              <IconShield /> যোগাযোগ ও যাচাই
+            </button>
+            <div className="my-2 border-t border-line" />
+            <Link href="/surveys" className={item}>
+              <IconCheck /> জরিপ
+            </Link>
+            <Link href="/notifications" className={item}>
+              <IconBell /> নোটিফিকেশন
+            </Link>
+            <Link href={`/m/${memberId}`} className={item}>
+              <IconUser /> আমার পাবলিক প্রোফাইল
+            </Link>
+            <Link href="/profile" className={item}>
+              <IconStar /> পয়েন্ট ও সেটিংস
+            </Link>
+            <div className="my-2 border-t border-line" />
+            <button type="button" className={`${item} !text-red-500 [&_svg]:!text-red-500`} onClick={onLogout}>
+              <IconLogout /> লগআউট
+            </button>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -402,7 +503,7 @@ function Overview({
           <p className="text-sm font-bold text-amber-200">প্রোফাইল {bnNum(pct)}% সম্পূর্ণ — বাকি আছে:</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {todo.map((t) => (
-              <button key={t.id} onClick={() => go(t.id)} className="rounded-full bg-amber-500/20 px-3.5 py-1.5 text-xs font-bold text-amber-100 transition hover:bg-amber-500/30">
+              <button key={t.id} onClick={() => go(t.id)} className="rounded-full bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-amber-400">
                 {t.label} →
               </button>
             ))}
