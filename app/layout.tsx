@@ -7,9 +7,27 @@ import { SiteFooterAuto, SiteHeaderAuto } from '@/components/SiteChrome';
 import WelcomePopup from '@/components/WelcomePopup';
 import './globals.css';
 
+const SITE_DESC = 'নাগরিক নিরাপত্তা ও সমস্যা রিপোর্টিং অ্যাপ — রিপোর্ট করুন, SOS পাঠান, এলাকার খবর জানুন।';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://jonotarkotha.vercel.app'),
   title: 'জনতার কথা — ময়মনসিংহ',
-  description: 'নাগরিক নিরাপত্তা ও সমস্যা রিপোর্টিং অ্যাপ — ময়মনসিংহ',
+  description: SITE_DESC,
+  // Link previews (Messenger, WhatsApp, Facebook, Telegram …)
+  openGraph: {
+    type: 'website',
+    siteName: 'জনতার কথা',
+    locale: 'bn_BD',
+    title: 'জনতার কথা — ময়মনসিংহ',
+    description: SITE_DESC,
+    images: [{ url: '/og-site.jpg', width: 1200, height: 630, alt: 'জনতার কথা — ময়মনসিংহ' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'জনতার কথা — ময়মনসিংহ',
+    description: SITE_DESC,
+    images: ['/og-site.jpg'],
+  },
   manifest: '/manifest.json',
   icons: {
     icon: [
