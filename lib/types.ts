@@ -249,6 +249,10 @@ export interface Member {
   created_at: string;
   updated_at: string;
   profile: MemberProfile;
+  /** Phase 35 — custom profile link (null = use the numeric code). */
+  username: string | null;
+  /** Default profile code: a serial in registration order (100000 + id). */
+  code: string;
   /** Phase 34 — what the account may do right now. */
   access: MemberAccess;
   status: 'pending' | 'active' | 'banned';

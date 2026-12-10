@@ -1,31 +1,53 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, permanentRedirect } from 'next/navigation';
 import BottomNav from '@/components/BottomNav';
 import ShareProfileButton from '@/components/ShareProfileButton';
 import { IconChevronRight, IconMegaphone, IconPin, IconStar } from '@/components/icons';
-import { breadcrumb, getMemberRowById, locationNameMaps, rowToMember } from '@/lib/members-store';
+import { breadcrumb, getMemberRowBySlug, locationNameMaps, rowToMember } from '@/lib/members-store';
+import { profilePath } from '@/lib/profile-url';
 import { getMemberReports, isPublished } from '@/lib/store';
 import { bnNum, timeAgoBn } from '@/lib/time';
 
 export const dynamic = 'force-dynamic';
 
-async function load(idRaw: string) {
-  const id = Number(idRaw);
-  if (!Number.isInteger(id) || id <= 0) return null;
-  const row = await getMemberRowById(id);
-  if (!row) return null;
-  return rowToMember(row);
+/** /m/<username> or /m/<code>; old /m/<id> links are redirected. */
+async function load(slug: string) {
+  const found = await getMemberRowBySlug(slug);
+  if (!found) return null;
+  // A banned account has no public profile.
+  if (found.row.status === 'banned') return null;
+  return { m: rowToMember(found.row), legacy: found.legacy };
 }
 
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL || 'https://jonotarkotha.vercel.app').replace(/\/$/, '');
+
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
-  const m = await load((await params).id);
-  if (!m) return { title: 'সদস্য পাওয়া যায়নি' };
-  const desc = m.profile.bio || `${m.name} — জনতার কথা-র সদস্য`;
+  const r = await load((await params).id);
+  if (!r) return { title: 'সদস্য পাওয়া যায়নি' };
+  const { m } = r;
+  const path = profilePath(m);
+  const shortUrl = `${SITE.replace(/^https?:\/\//, '')}${path}`;
+  const about = [m.profile.occupation, m.account_status === 'verified' ? '✓ ভেরিফাইড সদস্য' : 'জনতার কথা-র সদস্য', `${bnNum(m.points)} পয়েন্ট`]
+    .filter(Boolean)
+    .join(' · ');
+  // The link itself goes into the text: Messenger/WhatsApp show only the domain.
+  const desc = `${shortUrl} — ${m.profile.bio ? m.profile.bio.slice(0, 100) : about}`;
+  const avatar = m.profile.avatar_url?.startsWith('https://') ? m.profile.avatar_url : null;
+  const title = `${m.name} · জনতার কথা`;
   return {
-    title: `${m.name} · জনতার কথা`,
-    description: desc.slice(0, 160),
-    openGraph: { title: m.name, description: desc.slice(0, 160), images: m.profile.avatar_url?.startsWith('https://') ? [m.profile.avatar_url] : undefined },
+    title,
+    description: desc,
+    alternates: { canonical: path },
+    openGraph: {
+      type: 'profile',
+      siteName: 'জনতার কথা',
+      title,
+      description: desc,
+      url: path,
+      images: avatar ? [{ url: avatar, width: 600, height: 600, alt: m.name }] : [{ url: '/og-site.jpg', width: 1200, height: 630 }],
+    },
+    twitter: { card: avatar ? 'summary' : 'summary_large_image', title, description: desc, images: [avatar ?? '/og-site.jpg'] },
   };
 }
 
@@ -36,8 +58,12 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
  * Phone and email are never shown here.
  */
 export default async function MemberProfilePage({ params }: { params: Promise<{ id: string }> }) {
-  const m = await load((await params).id);
-  if (!m) notFound();
+  const { id: slug } = await params;
+  const r = await load(slug);
+  if (!r) notFound();
+  const { m } = r;
+  // Old /m/<id> links → the member's real link (username or code).
+  if (r.legacy || decodeURIComponent(slug).toLowerCase() !== decodeURIComponent(slug)) permanentRedirect(profilePath(m));
 
   const [maps, all] = await Promise.all([locationNameMaps(), getMemberReports(m.id)]);
   // Anonymous reports must never be tied to a name in public.
@@ -78,7 +104,7 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
               </p>
             </div>
             <div className="pb-1">
-              <ShareProfileButton path={`/m/${m.id}`} name={m.name} />
+              <ShareProfileButton path={profilePath(m)} name={m.name} />
             </div>
           </div>
         </section>

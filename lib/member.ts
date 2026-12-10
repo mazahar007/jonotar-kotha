@@ -104,6 +104,8 @@ export async function updateMe(patch: {
   current?: LocationIds;
   home?: LocationIds;
   profile?: Partial<import('./types').MemberProfile>;
+  /** Phase 35 — custom profile link; '' clears it (back to the code). */
+  username?: string;
 }): Promise<MemberSelfPayload> {
   const res = await call('/api/members/me', { method: 'PATCH', body: JSON.stringify(patch) });
   const data = await res.json().catch(() => ({}));

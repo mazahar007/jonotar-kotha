@@ -15,10 +15,10 @@ import { demoDb, type MemberRow } from './members-fallback';
  *     এমনিতেই প্রতি সদস্যে একবার, তবু লেজার-চেক ডাবল-সুরক্ষা দেয়।
  *  3. নিষ্ক্রিয়তা (inactivity): যেকোনো লগ-ইন করা কাজের সময়
  *     last_active_at থেকে ৪৮ঘণ্টা বা তার বেশি পার হলে প্রতি ৪৮ঘণ্টায়
- *     ৫ পয়েন্ট কাটা যায় (মোট পয়েন্ট শূন্যের নিচে নামে না);
+ *     ৩ পয়েন্ট কাটা যায় (মোট পয়েন্ট শূন্যের নিচে নামে না);
  *     প্রতিটি লগ-ইন করা কাজে last_active_at আপডেট হয়।
  *     → এই নিয়ম touchActivity() ইমপ্লিমেন্ট করে; award() প্রতিবার প্রথমে
- *     একে ডাকে। "নিষ্ক্রিয়তা" reason-সহ লেজারে −৫ রো বসে।
+ *     একে ডাকে। "নিষ্ক্রিয়তা" reason-সহ লেজারে −৩ × (৪৮ঘণ্টার সংখ্যা) রো বসে।
  *  4. ব্যাজ: প্রতি ১০০ পয়েন্ট পার হলেই স্বয়ংক্রিয়ভাবে ব্যাজ মেলে, ১০০০
  *     পর্যন্ত (BADGE_TIERS — এডিটেবল কনস্ট্যান্ট)। UI টোস্ট দেখায়:
  *     "🏆 নতুন ব্যাজ!"।
@@ -99,6 +99,8 @@ interface MemberPoints {
   points: number;
   badges: string[];
   last_active_at: string | null;
+  inactivity_charged_at: string | null;
+  created_at: string | null;
 }
 
 /* ---------- member read/write (supa → demo) ---------- */
@@ -109,7 +111,8 @@ async function readMember(id: number): Promise<MemberPoints | null> {
     try {
       const { data, error } = await supa
         .from('members')
-        .select('id,name,points,badges,last_active_at')
+        // select('*') so a missing newer column (schema-v24 not run yet) never breaks the read
+        .select('*')
         .eq('id', id)
         .single();
       if (!error && data) {
@@ -119,6 +122,8 @@ async function readMember(id: number): Promise<MemberPoints | null> {
           points: data.points ?? 0,
           badges: Array.isArray(data.badges) ? data.badges : [],
           last_active_at: data.last_active_at ?? null,
+          inactivity_charged_at: data.inactivity_charged_at ?? null,
+          created_at: data.created_at ?? null,
         };
       }
     } catch {
@@ -133,15 +138,27 @@ async function readMember(id: number): Promise<MemberPoints | null> {
     points: m.points ?? 0,
     badges: m.badges ?? [],
     last_active_at: m.last_active_at ?? null,
+    inactivity_charged_at: m.inactivity_charged_at ?? null,
+    created_at: m.created_at ?? null,
   };
 }
 
-async function persistMember(id: number, patch: { points?: number; badges?: string[]; last_active_at?: string }): Promise<void> {
+async function persistMember(
+  id: number,
+  patch: { points?: number; badges?: string[]; last_active_at?: string; inactivity_charged_at?: string }
+): Promise<void> {
   const supa = getSupabase();
   if (supa) {
     try {
       const { error } = await supa.from('members').update(patch).eq('id', id);
       if (!error) return;
+      // schema-v24 not run yet: save everything except the new column.
+      if ((error.code === '42703' || error.code === 'PGRST204') && 'inactivity_charged_at' in patch) {
+        const rest = { ...patch };
+        delete rest.inactivity_charged_at;
+        const { error: e2 } = await supa.from('members').update(rest).eq('id', id);
+        if (!e2) return;
+      }
     } catch {
       /* fall through to demo */
     }
@@ -195,7 +212,7 @@ function ensureDemoSeed(): void {
   ledger.push({
     id: seq++,
     member_id: 1,
-    delta: -5,
+    delta: -3,
     reason: INACTIVITY_REASON,
     ref_type: 'inactivity',
     ref_id: 'seed-inactivity',
@@ -280,41 +297,97 @@ export async function getLedger(memberId: number, filter?: 'earn' | 'spend'): Pr
 /* ---------- inactivity penalty ---------- */
 
 const INACTIVITY_WINDOW_MS = 48 * 3600 * 1000; // ৪৮ ঘণ্টা
-const INACTIVITY_DEDUCT_PER_WINDOW = 5; // প্রতি ৪৮ঘণ্টায় ৫ পয়েন্ট
+const INACTIVITY_DEDUCT_PER_WINDOW = 3; // প্রতি ৪৮ ঘণ্টায় ৩ পয়েন্ট
+/** Opening the site again within this time does not rewrite last_active_at. */
+const ACTIVE_WRITE_THROTTLE_MS = 5 * 60 * 1000;
 
 /**
- * নিষ্ক্রিয়তা নিয়ম: যেকোনো লগ-ইন করা কাজের সময় last_active_at থেকে
- * ৪৮ঘণ্টা+ পার হলে ৫ × floor(ঘণ্টা/৪৮) পয়েন্ট কাটা (শূন্যের নিচে নয়)।
- * প্রতিটি লগ-ইন করা কাজে last_active_at আপডেট হয়।
+ * Inactivity is counted from the later of: last activity, or the point up to
+ * which inactivity was already charged (so a sweep and a later visit never
+ * charge the same 48 hours twice). Members who never acted count from sign-up.
+ */
+function inactivityBase(row: MemberPoints): number {
+  const t = (iso: string | null) => (iso ? new Date(iso).getTime() : 0);
+  return Math.max(t(row.last_active_at) || t(row.created_at), t(row.inactivity_charged_at));
+}
+
+/** Charge every full 48 h of inactivity: 3 points each (never below zero). */
+async function chargeInactivity(row: MemberPoints, now: number): Promise<{ deducted: number; points: number; chargedTo: string | null }> {
+  const base = inactivityBase(row);
+  if (!base) return { deducted: 0, points: row.points, chargedTo: null };
+  const windows = Math.floor((now - base) / INACTIVITY_WINDOW_MS);
+  if (windows < 1) return { deducted: 0, points: row.points, chargedTo: null };
+  const chargedTo = new Date(base + windows * INACTIVITY_WINDOW_MS).toISOString();
+  const deducted = Math.min(INACTIVITY_DEDUCT_PER_WINDOW * windows, row.points);
+  if (deducted > 0) {
+    await insertLedger({
+      member_id: row.id,
+      delta: -deducted,
+      reason: INACTIVITY_REASON,
+      ref_type: 'inactivity',
+      ref_id: chargedTo,
+    });
+  }
+  return { deducted, points: row.points - deducted, chargedTo };
+}
+
+/**
+ * নিষ্ক্রিয়তা নিয়ম: একটানা ৪৮ ঘণ্টা সক্রিয় না থাকলে প্রতি ৪৮ ঘণ্টায় ৩ পয়েন্ট
+ * কাটা (শূন্যের নিচে নয়)। লগ-ইন অবস্থায় সাইট খোলা বা যেকোনো কাজ = সক্রিয়;
+ * তখন last_active_at আপডেট হয়।
  */
 export async function touchActivity(memberId: number): Promise<{ deducted: number; points: number }> {
   try {
     const row = await readMember(memberId);
     if (!row) return { deducted: 0, points: 0 };
-    const nowIso = new Date().toISOString();
-    let deducted = 0;
-    if (row.last_active_at) {
-      const idleMs = Date.now() - new Date(row.last_active_at).getTime();
-      if (idleMs >= INACTIVITY_WINDOW_MS) {
-        const windows = Math.floor(idleMs / INACTIVITY_WINDOW_MS);
-        deducted = Math.min(INACTIVITY_DEDUCT_PER_WINDOW * windows, row.points);
-        if (deducted > 0) {
-          await insertLedger({
-            member_id: memberId,
-            delta: -deducted,
-            reason: INACTIVITY_REASON,
-            ref_type: 'inactivity',
-            ref_id: nowIso.slice(0, 10),
-          });
-        }
-      }
+    const now = Date.now();
+    const c = await chargeInactivity(row, now);
+    const lastSeen = row.last_active_at ? new Date(row.last_active_at).getTime() : 0;
+    if (c.deducted > 0 || c.chargedTo || now - lastSeen > ACTIVE_WRITE_THROTTLE_MS) {
+      await persistMember(memberId, {
+        points: c.points,
+        last_active_at: new Date(now).toISOString(),
+        ...(c.chargedTo ? { inactivity_charged_at: c.chargedTo } : {}),
+      });
     }
-    const points = Math.max(0, row.points - deducted);
-    await persistMember(memberId, { points, last_active_at: nowIso });
-    return { deducted, points };
+    return { deducted: c.deducted, points: c.points };
   } catch {
     return { deducted: 0, points: 0 };
   }
+}
+
+/**
+ * Daily sweep (Vercel cron): charge members who have NOT come back, so the
+ * leaderboard and public profiles stay honest. Does not mark them active.
+ */
+export async function sweepInactivity(): Promise<{ checked: number; charged: number }> {
+  const now = Date.now();
+  let ids: number[] = [];
+  const supa = getSupabase();
+  if (supa) {
+    try {
+      const cutoff = new Date(now - INACTIVITY_WINDOW_MS).toISOString();
+      // selecting the v24 column doubles as a check that schema-v24 has run —
+      // without it the sweep could not remember what it already charged.
+      const { data, error } = await supa.from('members').select('id,inactivity_charged_at').gt('points', 0).or(`last_active_at.lt.${cutoff},last_active_at.is.null`).limit(5000);
+      if (error) return { checked: 0, charged: 0 };
+      if (data) ids = data.map((r: { id: number }) => r.id);
+    } catch {
+      return { checked: 0, charged: 0 };
+    }
+  }
+  if (!supa) ids = demoDb().members.filter((m) => (m.points ?? 0) > 0).map((m) => m.id);
+  let charged = 0;
+  for (const id of ids) {
+    const row = await readMember(id);
+    if (!row) continue;
+    const c = await chargeInactivity(row, now);
+    if (c.chargedTo) {
+      await persistMember(id, { points: c.points, inactivity_charged_at: c.chargedTo });
+      if (c.deducted > 0) charged++;
+    }
+  }
+  return { checked: ids.length, charged };
 }
 
 /* ---------- badges ---------- */

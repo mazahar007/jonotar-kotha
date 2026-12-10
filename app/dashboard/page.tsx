@@ -27,6 +27,7 @@ import {
 import { BTN_CANCEL } from '@/components/adminStyles';
 import { getStoredToken, logoutMember, updateMe, useMember, type MemberSelfPayload } from '@/lib/member';
 import { uploadImage } from '@/lib/image-client';
+import { profilePath } from '@/lib/profile-url';
 import { bnNum, timeAgoBn } from '@/lib/time';
 import { MODERATION_LABEL, type MemberProfile, type Report } from '@/lib/types';
 
@@ -152,7 +153,7 @@ function Dashboard() {
     { label: 'অ্যাডমিনকে বার্তা', icon: <IconSend className="h-4 w-4" />, tab: 'chat', badge: chatUnread },
     { label: 'জরিপ', icon: <IconCheck className="h-4 w-4" />, href: '/surveys' },
     { label: 'নোটিফিকেশন', icon: <IconBell className="h-4 w-4" />, href: '/notifications' },
-    { label: 'আমার পাবলিক প্রোফাইল', icon: <IconUser className="h-4 w-4" />, href: `/m/${member.id}` },
+    { label: 'আমার পাবলিক প্রোফাইল', icon: <IconUser className="h-4 w-4" />, href: profilePath(member) },
     { label: 'পয়েন্ট ও সেটিংস', icon: <IconStar className="h-4 w-4" />, href: '/profile' },
   ];
 
@@ -217,7 +218,7 @@ function Dashboard() {
                 <IconCamera className="h-4 w-4" /> <span className="hidden sm:inline">কভার ছবি বদলান</span>
               </button>
               <span className="hidden sm:block">
-                <ShareProfileButton path={`/m/${member.id}`} name={member.name} compact />
+                <ShareProfileButton path={profilePath(member)} name={member.name} compact />
               </span>
             </div>
           </div>
@@ -246,7 +247,7 @@ function Dashboard() {
                 {[member.profile?.occupation, member.home_breadcrumb || null].filter(Boolean).join(' · ') || `সদস্য ${timeAgoBn(member.created_at)} থেকে`}
               </p>
             </div>
-            <Link href={`/m/${member.id}`} className="mb-1 hidden shrink-0 items-center gap-1 rounded-full border border-line px-3.5 py-2 text-xs font-bold text-ink-soft transition hover:bg-overlay hover:text-ink lg:inline-flex">
+            <Link href={profilePath(member)} className="mb-1 hidden shrink-0 items-center gap-1 rounded-full border border-line px-3.5 py-2 text-xs font-bold text-ink-soft transition hover:bg-overlay hover:text-ink lg:inline-flex">
               পাবলিক প্রোফাইল দেখুন ↗
             </Link>
           </div>
@@ -267,9 +268,9 @@ function Dashboard() {
                 <IconUser className="h-4 w-4" /> প্রোফাইল এডিট
               </button>
             </div>
-            <ShareProfileButton path={`/m/${member.id}`} name={member.name} wide />
+            <ShareProfileButton path={profilePath(member)} name={member.name} wide />
           </div>
-          <MobileTabs tab={tab} go={go} reportsCount={reports?.length ?? 0} memberId={member.id} onLogout={logout} />
+          <MobileTabs tab={tab} go={go} reportsCount={reports?.length ?? 0} profileHref={profilePath(member)} onLogout={logout} />
         </section>
 
         {member.access && member.access !== 'active' && <AccessNotice member={member} onChat={() => go('chat')} />}
@@ -419,13 +420,13 @@ function MobileTabs({
   tab,
   go,
   reportsCount,
-  memberId,
+  profileHref,
   onLogout,
 }: {
   tab: Tab;
   go: (t: Tab) => void;
   reportsCount: number;
-  memberId: number;
+  profileHref: string;
   onLogout: () => void;
 }) {
   const [more, setMore] = useState(false);
@@ -496,7 +497,7 @@ function MobileTabs({
             <Link href="/notifications" className={item}>
               <IconBell /> নোটিফিকেশন
             </Link>
-            <Link href={`/m/${memberId}`} className={item}>
+            <Link href={profileHref} className={item}>
               <IconUser /> আমার পাবলিক প্রোফাইল
             </Link>
             <Link href="/profile" className={item}>
@@ -579,7 +580,7 @@ function Overview({
             <span className="block text-xs text-white/80">এলাকার সমস্যা জানান — যাচাইয়ের পর প্রকাশ হবে</span>
           </span>
         </button>
-        <Link href={`/m/${member.id}`} className="flex items-center gap-3 rounded-2xl border border-line p-4 transition hover:bg-overlay">
+        <Link href={profilePath(member)} className="flex items-center gap-3 rounded-2xl border border-line p-4 transition hover:bg-overlay">
           <IconUser className="h-6 w-6 shrink-0 text-brand" />
           <span>
             <span className="block font-bold text-ink">আমার পাবলিক প্রোফাইল</span>
@@ -774,7 +775,8 @@ function PhotosForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: S
     setUploading(kind);
     setMsg(null);
     try {
-      const url = await uploadImage(file, kind === 'avatar' ? 480 : 1600);
+      // Profile photos are cropped to a square (1:1) whatever size is picked.
+      const url = kind === 'avatar' ? await uploadImage(file, 600, { square: true }) : await uploadImage(file, 1600);
       setF((x) => ({ ...x, [kind === 'avatar' ? 'avatar_url' : 'cover_url']: url }));
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : 'ছবিটি নেওয়া যায়নি' });
@@ -797,7 +799,7 @@ function PhotosForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: S
         )}
         <div className="min-w-0 flex-1">
           <p className="font-bold text-ink">{kind === 'avatar' ? 'প্রোফাইল ছবি' : 'কভার ছবি'}</p>
-          <p className="text-xs text-ink-soft">{kind === 'avatar' ? 'মুখ স্পষ্ট দেখা যায় এমন ছবি দিন।' : 'চওড়া (আড়াআড়ি) ছবি সবচেয়ে ভালো দেখায়।'}</p>
+          <p className="text-xs text-ink-soft">{kind === 'avatar' ? 'যেকোনো সাইজের ছবি দিন — নিজে থেকেই বর্গাকার (১:১) হয়ে যাবে।' : 'চওড়া (আড়াআড়ি) ছবি সবচেয়ে ভালো দেখায়।'}</p>
           <div className="mt-2 flex flex-wrap gap-2">
             <label className="cursor-pointer rounded-full border border-brand/40 px-3.5 py-1.5 text-xs font-bold text-brand transition hover:bg-brand/10">
               {uploading === kind ? 'আপলোড হচ্ছে…' : url ? 'ছবি বদলান' : 'ছবি বেছে নিন'}

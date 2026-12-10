@@ -1,12 +1,17 @@
 import { NextRequest } from 'next/server';
 import { err, ok } from '@/lib/api';
 import { getSessionMemberAnyStatus, memberSelfPayload } from '@/lib/member-session';
-import { ProfileColumnsMissing, rowToMember, updateMemberRow } from '@/lib/members-store';
+import { ProfileColumnsMissing, rowToMember, setMemberUsername, updateMemberRow } from '@/lib/members-store';
+import { normalizeUsername, usernameError } from '@/lib/profile-url';
+import { touchActivity } from '@/lib/points';
 import type { LocationIds, MemberProfile } from '@/lib/types';
 
 export async function GET() {
   const member = await getSessionMemberAnyStatus();
   if (!member) return err('লগইন করা নেই', 401);
+  // Opening the site while logged in counts as being active (inactivity rule).
+  const t = await touchActivity(member.id);
+  if (t.deducted > 0) member.points = t.points;
   return ok(await memberSelfPayload(member));
 }
 
@@ -14,6 +19,24 @@ export async function PATCH(req: NextRequest) {
   const member = await getSessionMemberAnyStatus();
   if (!member) return err('লগইন করা নেই', 401);
   const body = await req.json().catch(() => ({}));
+
+  // Phase 35 — custom profile link (/m/<username>); '' or null clears it.
+  if ('username' in body) {
+    const u = typeof body.username === 'string' ? normalizeUsername(body.username) : '';
+    if (u) {
+      const e = usernameError(u);
+      if (e) return err(e, 400);
+    }
+    const r = await setMemberUsername(member.id, u || null);
+    if (!r.ok) {
+      if (r.reason === 'taken') return err('এই লিংকটি অন্য কেউ নিয়ে নিয়েছেন — অন্য নাম দিন', 409);
+      if (r.reason === 'missing_column')
+        return err('ডাটাবেসে লিংকের ঘর নেই — অ্যাডমিনকে Supabase-এ schema-v24-profile-link.sql চালাতে বলুন', 503);
+      return err('সদস্য পাওয়া যায়নি', 404);
+    }
+    member.username = r.row.username ?? null;
+  }
+
   const patch: {
     name?: string;
     is_visible?: boolean;

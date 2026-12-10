@@ -24,6 +24,9 @@ export interface MemberRow {
   badges: string[];
   // Phase 15: activity timestamp for the inactivity penalty + leaderboard opt-in.
   last_active_at?: string | null;
+  // Phase 35: custom profile link + inactivity bookkeeping (schema-v24).
+  username?: string | null;
+  inactivity_charged_at?: string | null;
   show_on_leaderboard?: boolean;
   home_division_id: number | null;
   home_district_id: number | null;

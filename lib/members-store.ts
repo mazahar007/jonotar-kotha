@@ -1,3 +1,4 @@
+import { CODE_BASE, memberCode } from './profile-url';
 import { getSupabase } from './supabase';
 import { getDistricts, getDivisions, getThanas, getUnions, getUpazilas } from './store';
 import { demoDb, type MemberRow, type SurveyResponseRow, type SurveyRow } from './members-fallback';
@@ -45,6 +46,8 @@ export function rowToMember(r: MemberRow): Member {
     hold_until: r.hold_until ?? null,
     status_note: r.status_note ?? '',
     id: r.id,
+    username: r.username ?? null,
+    code: memberCode(r.id),
     name: r.name,
     phone: r.phone ?? null,
     email: r.email ?? null,
@@ -144,6 +147,72 @@ export async function getMemberRowById(id: number): Promise<MemberRow | null> {
   }
   const all = await getAllMemberRows();
   return all.find((m) => m.id === id) ?? null;
+}
+
+/**
+ * /m/<slug>: a username (starts with a letter) or a code (100000 + id).
+ * Small legacy numbers (/m/1) are old id links — `legacy` tells the page to
+ * redirect them to the canonical link.
+ */
+export async function getMemberRowBySlug(slug: string): Promise<{ row: MemberRow; legacy: boolean } | null> {
+  const s = decodeURIComponent(slug).trim().toLowerCase();
+  if (/^\d+$/.test(s)) {
+    const n = Number(s);
+    const legacy = n < CODE_BASE;
+    const id = legacy ? n : n - CODE_BASE;
+    if (!Number.isSafeInteger(id) || id <= 0) return null;
+    const row = await getMemberRowById(id);
+    return row ? { row, legacy } : null;
+  }
+  if (!/^[a-z][a-z0-9._-]{1,29}$/.test(s)) return null;
+  const supa = getSupabase();
+  if (supa) {
+    try {
+      const { data, error } = await supa.from('members').select('*').ilike('username', s).maybeSingle();
+      if (!error) return data ? { row: data as MemberRow, legacy: false } : null;
+    } catch {
+      /* fall through */
+    }
+  }
+  const all = await getAllMemberRows();
+  const row = all.find((m) => (m.username ?? '').toLowerCase() === s);
+  return row ? { row, legacy: false } : null;
+}
+
+/** Set (or clear with null) a member's custom profile link. */
+export async function setMemberUsername(
+  id: number,
+  username: string | null
+): Promise<{ ok: true; row: MemberRow } | { ok: false; reason: 'taken' | 'missing_column' | 'not_found' }> {
+  const supa = getSupabase();
+  if (supa) {
+    try {
+      if (username) {
+        const { data: other, error: e1 } = await supa.from('members').select('id').ilike('username', username).maybeSingle();
+        if (e1 && (e1.code === '42703' || e1.code === 'PGRST204')) return { ok: false, reason: 'missing_column' };
+        if (other && other.id !== id) return { ok: false, reason: 'taken' };
+      }
+      const { data, error } = await supa
+        .from('members')
+        .update({ username, updated_at: new Date().toISOString() })
+        .eq('id', id)
+        .select()
+        .single();
+      if (!error && data) return { ok: true, row: data as MemberRow };
+      if (error?.code === '23505') return { ok: false, reason: 'taken' };
+      if (error && (error.code === '42703' || error.code === 'PGRST204')) return { ok: false, reason: 'missing_column' };
+    } catch {
+      /* fall through to demo */
+    }
+  }
+  const db = demoDb();
+  if (username && db.members.some((m) => m.id !== id && (m.username ?? '').toLowerCase() === username)) {
+    return { ok: false, reason: 'taken' };
+  }
+  const m = db.members.find((x) => x.id === id);
+  if (!m) return { ok: false, reason: 'not_found' };
+  m.username = username;
+  return { ok: true, row: m };
 }
 
 export async function getMemberRowByPhone(phone: string): Promise<MemberRow | null> {

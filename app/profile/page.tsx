@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import BottomNav from '@/components/BottomNav';
 import MemberOtpLogin from '@/components/MemberOtpLogin';
 import PhoneVerify from '@/components/PhoneVerify';
+import ProfileLinkCard from '@/components/ProfileLinkCard';
 import ProfilePoints from '@/components/ProfilePoints';
 import PushSubscribeToggle from '@/components/PushSubscribeToggle';
 import TrustedContacts from '@/components/TrustedContacts';
@@ -75,7 +76,7 @@ export default function ProfilePage() {
                   </span>
                   <Link
                     href="/dashboard"
-                    className="mb-1 flex min-h-10 items-center gap-1 rounded-full bg-overlay px-4 text-xs font-bold text-ink ring-1 ring-line transition hover:bg-overlay-strong"
+                    className="mb-1 flex min-h-10 items-center gap-1 rounded-full bg-overlay px-4 text-xs font-bold text-ink border border-line transition hover:bg-overlay-strong"
                   >
                     ড্যাশবোর্ড <IconChevronRight className="h-4 w-4" />
                   </Link>
@@ -134,7 +135,7 @@ export default function ProfilePage() {
                         </button>
                         <button
                           onClick={() => setEditingArea(false)}
-                          className="min-h-12 rounded-2xl bg-surface px-5 text-sm font-bold text-ink ring-1 ring-line"
+                          className="min-h-12 rounded-2xl bg-surface px-5 text-sm font-bold text-ink border border-line"
                         >
                           বাতিল
                         </button>
@@ -146,6 +147,8 @@ export default function ProfilePage() {
                   {/* Phase 13 — phone verification / add-phone for email-only accounts */}
                   <PhoneVerify member={member} onVerified={(m) => setMember(m)} />
                 </section>
+
+                <ProfileLinkCard member={member} onChange={setMember} />
 
                 {/* ---- settings ---- */}
                 <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
@@ -257,7 +260,7 @@ function SectionTitle({ icon, tone, title }: { icon: React.ReactNode; tone: stri
 function AreaRow({ label, value, icon }: { label: string; value?: string | null; icon: React.ReactNode }) {
   return (
     <div className="flex items-start gap-3 rounded-2xl bg-overlay p-3.5">
-      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface text-brand ring-1 ring-line">
+      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-surface text-brand border border-line">
         {icon}
       </span>
       <span className="min-w-0">

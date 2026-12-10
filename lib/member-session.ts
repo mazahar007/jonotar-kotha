@@ -56,6 +56,8 @@ export async function memberSelfPayload(m: Member) {
     current: m.current,
     is_visible: m.is_visible,
     created_at: m.created_at,
+    username: m.username,
+    code: m.code,
     profile: m.profile,
     avatar_url: m.profile.avatar_url,
     /** active | pending | held | banned */
