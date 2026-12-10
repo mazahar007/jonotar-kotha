@@ -785,3 +785,25 @@ select.input-dark option {
 :root:not(.dark) .home-band .bg-surface {
   background-color: #ffffff;
 }
+
+/* Site footer — a deeper tone than the page, with a soft brand glow and a
+   gradient hairline on top, so it reads as its own band in both themes. */
+.site-footer {
+  background:
+    radial-gradient(60% 120% at 15% 0%, rgba(59, 130, 246, 0.1), transparent 60%),
+    radial-gradient(50% 120% at 90% 0%, rgba(139, 92, 246, 0.1), transparent 60%),
+    linear-gradient(180deg, #e9eef8 0%, #dfe6f2 100%);
+}
+.site-footer::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.55), rgba(139, 92, 246, 0.55), transparent);
+}
+.dark .site-footer {
+  background:
+    radial-gradient(60% 120% at 15% 0%, rgba(59, 130, 246, 0.14), transparent 60%),
+    radial-gradient(50% 120% at 90% 0%, rgba(139, 92, 246, 0.14), transparent 60%),
+    linear-gradient(180deg, #0b1122 0%, #070b17 100%);
+}

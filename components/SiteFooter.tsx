@@ -43,7 +43,7 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
 export default function SiteFooter({ siteName, numbers }: { siteName: string; numbers: EmergencyNumber[] }) {
   const year = bnNum(new Date().getFullYear());
   return (
-    <footer className="section-fullbleed relative border-t border-line" aria-labelledby="footer-heading">
+    <footer className="site-footer section-fullbleed relative overflow-hidden" aria-labelledby="footer-heading">
       <h2 id="footer-heading" className="sr-only">
         ফুটার
       </h2>
