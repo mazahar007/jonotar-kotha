@@ -30,8 +30,20 @@ function ids(r: MemberRow, p: 'home' | 'current'): LocationIds {
   };
 }
 
+/** What a member account may do right now (pending / held / banned block member features). */
+export function accessOf(r: Pick<MemberRow, 'status' | 'hold_until'>): import('./types').MemberAccess {
+  if (r.status === 'banned') return 'banned';
+  if (r.status === 'pending') return 'pending';
+  if (r.hold_until && new Date(r.hold_until).getTime() > Date.now()) return 'held';
+  return 'active';
+}
+
 export function rowToMember(r: MemberRow): Member {
   return {
+    access: accessOf(r),
+    status: r.status ?? 'active',
+    hold_until: r.hold_until ?? null,
+    status_note: r.status_note ?? '',
     id: r.id,
     name: r.name,
     phone: r.phone ?? null,
@@ -121,6 +133,15 @@ export async function getAllMemberRows(): Promise<MemberRow[]> {
 }
 
 export async function getMemberRowById(id: number): Promise<MemberRow | null> {
+  const supa = getSupabase();
+  if (supa) {
+    try {
+      const { data, error } = await supa.from('members').select('*').eq('id', id).maybeSingle();
+      if (!error) return (data as MemberRow) ?? null;
+    } catch {
+      /* fall through */
+    }
+  }
   const all = await getAllMemberRows();
   return all.find((m) => m.id === id) ?? null;
 }
@@ -177,7 +198,10 @@ export async function createAuthMemberRow(input: {
   email: string | null;
 }): Promise<MemberRow> {
   const now = new Date().toISOString();
+  const { getMemberApprovalRequired } = await import('./settings');
+  const status: 'pending' | 'active' = (await getMemberApprovalRequired()) ? 'pending' : 'active';
   const row = {
+    status,
     name: input.name,
     phone: input.phone,
     email: input.email,
@@ -207,6 +231,13 @@ export async function createAuthMemberRow(input: {
     try {
       const { data, error } = await supa.from('members').insert(row).select().single();
       if (!error && data) return data as MemberRow;
+      // schema-v23 not run yet → no status column: register without it.
+      if (error && (error.code === 'PGRST204' || error.code === '42703')) {
+        const { status: _s, ...noStatus } = row;
+        void _s;
+        const retry = await supa.from('members').insert(noStatus).select().single();
+        if (!retry.error && retry.data) return retry.data as MemberRow;
+      }
       /* fall through to demo (e.g. schema-v13 columns not run yet) */
     } catch {
       /* fall through */
@@ -608,4 +639,32 @@ export async function surveyWithState(
 
 export function normalizePhone(raw: unknown): string {
   return String(raw ?? '').replace(/[\s-]/g, '');
+}
+
+
+/* ---------- Phase 34 — admin: approve / hold / ban ---------- */
+
+export type MemberAction = 'approve' | 'hold' | 'unhold' | 'ban' | 'unban';
+
+/** Apply an admin action. `days` is used by 'hold'. Throws on missing schema. */
+export async function setMemberStatus(id: number, action: MemberAction, days = 1, note = ''): Promise<MemberRow | null> {
+  const now = new Date().toISOString();
+  const patch: Record<string, unknown> = { updated_at: now };
+  if (action === 'approve') Object.assign(patch, { status: 'active', approved_at: now, hold_until: null });
+  if (action === 'hold') Object.assign(patch, { hold_until: new Date(Date.now() + Math.max(1, days) * 86_400_000).toISOString() });
+  if (action === 'unhold') Object.assign(patch, { hold_until: null });
+  if (action === 'ban') Object.assign(patch, { status: 'banned' });
+  if (action === 'unban') Object.assign(patch, { status: 'active', hold_until: null });
+  patch.status_note = note.slice(0, 300);
+  const supa = getSupabase();
+  if (supa) {
+    const { data, error } = await supa.from('members').update(patch).eq('id', id).select().single();
+    if (error && (error.code === 'PGRST204' || error.code === '42703')) throw new ProfileColumnsMissing(error.message);
+    if (!error && data) return data as MemberRow;
+    if (error) return null;
+  }
+  const m = demoDb().members.find((x) => x.id === id);
+  if (!m) return null;
+  Object.assign(m, patch);
+  return m;
 }

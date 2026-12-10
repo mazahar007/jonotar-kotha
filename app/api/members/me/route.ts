@@ -1,17 +1,17 @@
 import { NextRequest } from 'next/server';
 import { err, ok } from '@/lib/api';
-import { getSessionMember, memberSelfPayload } from '@/lib/member-session';
+import { getSessionMemberAnyStatus, memberSelfPayload } from '@/lib/member-session';
 import { ProfileColumnsMissing, rowToMember, updateMemberRow } from '@/lib/members-store';
 import type { LocationIds, MemberProfile } from '@/lib/types';
 
 export async function GET() {
-  const member = await getSessionMember();
+  const member = await getSessionMemberAnyStatus();
   if (!member) return err('লগইন করা নেই', 401);
   return ok(await memberSelfPayload(member));
 }
 
 export async function PATCH(req: NextRequest) {
-  const member = await getSessionMember();
+  const member = await getSessionMemberAnyStatus();
   if (!member) return err('লগইন করা নেই', 401);
   const body = await req.json().catch(() => ({}));
   const patch: {

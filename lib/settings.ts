@@ -232,3 +232,15 @@ export async function updateWelcome(patch: Record<string, unknown>): Promise<Wel
   if (rows.length > 0) await writeRows(rows);
   return getWelcome();
 }
+
+/* ---------------- Phase 34 — new members need admin approval ---------------- */
+
+export async function getMemberApprovalRequired(): Promise<boolean> {
+  const raw = await loadRaw();
+  return raw.member_approval_required === undefined ? true : raw.member_approval_required === '1';
+}
+
+export async function setMemberApprovalRequired(on: boolean): Promise<boolean> {
+  await writeRows([{ key: 'member_approval_required', value: on ? '1' : '0' }]);
+  return on;
+}

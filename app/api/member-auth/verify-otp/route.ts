@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { err, ok } from '@/lib/api';
 import { verifyOtp, normalizeDestination, type OtpPurpose } from '@/lib/otp';
 import { createMemberToken, MEMBER_COOKIE } from '@/lib/member-auth';
-import { getSessionMemberRow } from '@/lib/member-session';
+import { getSessionMemberRowAnyStatus } from '@/lib/member-session';
 import { memberSelfPayload } from '@/lib/member-session';
 import { getMemberRowByEmail, getMemberRowByPhone, markChannelVerified, rowToMember } from '@/lib/members-store';
 
@@ -48,7 +48,7 @@ export async function POST(req: NextRequest) {
   const channel = destination.includes('@') ? 'email' : 'sms';
 
   if (purpose === 'verify_phone') {
-    const sessionRow = await getSessionMemberRow();
+    const sessionRow = await getSessionMemberRowAnyStatus();
     if (!sessionRow) return err('লগইন করা নেই', 401);
     if (channel !== 'sms') return err('ফোন নম্বর দিন');
     const updated = await markChannelVerified(sessionRow.id, 'sms', destination);

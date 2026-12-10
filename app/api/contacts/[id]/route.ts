@@ -1,5 +1,5 @@
 import { err, ok } from '@/lib/api';
-import { getSessionMemberRow } from '@/lib/member-session';
+import { getSessionMemberRowAnyStatus } from '@/lib/member-session';
 import { deleteContact } from '@/lib/trusted-contacts';
 
 /**
@@ -11,7 +11,7 @@ export async function DELETE(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
-  const member = await getSessionMemberRow();
+  const member = await getSessionMemberRowAnyStatus();
   if (!member) return err('লগইন করা নেই', 401);
   const { id } = await params;
   const cid = Number(id);

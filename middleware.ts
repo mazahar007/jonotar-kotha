@@ -91,6 +91,8 @@ export async function middleware(req: NextRequest) {
         pathname === '/api/members/register' ||
         pathname === '/api/members/login' ||
         pathname === '/api/members/logout' ||
+        // Phase 34 — member ↔ admin chat (handler checks the member session)
+        pathname === '/api/members/me/messages' ||
         isMemberAuth ||
         isVote);
     // Phase 11 — DELETE on contacts is also a member-session write.

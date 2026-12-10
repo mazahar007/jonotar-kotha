@@ -18,11 +18,12 @@ import AdminWelcome from '@/components/AdminWelcome';
 import AdminUsers from '@/components/AdminUsers';
 import AdminServices from '@/components/AdminServices';
 import AdminReportMedia from '@/components/AdminReportMedia';
+import AdminInbox from '@/components/AdminInbox';
 import AdminSurveys from '@/components/AdminSurveys';
 import { ConfirmProvider, useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from '@/components/adminStyles';
 
-type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'guides' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'admins' | 'services' | 'settings';
+type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'guides' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'admins' | 'services' | 'messages' | 'settings';
 
 const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'dashboard', label: 'ড্যাশবোর্ড', endpoint: '' },
@@ -37,6 +38,7 @@ const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'locations', label: 'লোকেশন', endpoint: '' },
   { id: 'surveys', label: 'জরিপ', endpoint: '' },
   { id: 'members', label: 'সদস্য', endpoint: '' },
+  { id: 'messages', label: 'বার্তা', endpoint: '' },
   { id: 'roads', label: 'রোড', endpoint: '' },
   { id: 'comments', label: 'মন্তব্য', endpoint: '' },
   { id: 'push', label: 'নোটিফিকেশন', endpoint: '' },
@@ -109,6 +111,7 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
   welcome: [],
   admins: [],
   services: [],
+  messages: [],
   dashboard: [],
   // Managed by a dedicated UI (AdminSettings), not the generic form.
   settings: [],
@@ -116,7 +119,7 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
 
 /** Sidebar groups (mzsalumni admin style): collapsible sections of tabs. */
 const NAV_GROUPS: { title: string; tabs: Tab[] }[] = [
-  { title: 'অনুমোদন', tabs: ['reports', 'social', 'comments', 'members', 'sos'] },
+  { title: 'অনুমোদন', tabs: ['reports', 'social', 'comments', 'members', 'messages', 'sos'] },
   { title: 'প্রকাশ করুন', tabs: ['broadcasts', 'push', 'surveys', 'roads', 'welcome'] },
   { title: 'তথ্য ব্যবস্থাপনা', tabs: ['services', 'categories', 'volunteers', 'donors', 'evidence', 'guides', 'shelters'] },
   { title: 'এলাকা ও সেটিংস', tabs: ['locations', 'admins', 'settings'] },
@@ -387,6 +390,8 @@ function AdminPageInner() {
           <AdminSocial />
         ) : tab === 'welcome' ? (
           <AdminWelcome />
+        ) : tab === 'messages' ? (
+          <AdminInbox />
         ) : tab === 'services' ? (
           <AdminServices />
         ) : tab === 'admins' ? (

@@ -7,6 +7,7 @@ import BottomNav from '@/components/BottomNav';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
 import PhoneVerify from '@/components/PhoneVerify';
 import ShareProfileButton from '@/components/ShareProfileButton';
+import ChatWindow from '@/components/ChatWindow';
 import ReportForm from '@/components/ReportForm';
 import AmarElakaPanel from '@/components/AmarElakaPanel';
 import {
@@ -18,17 +19,18 @@ import {
   IconLogout,
   IconMegaphone,
   IconPin,
+  IconSend,
   IconShield,
   IconStar,
   IconUser,
 } from '@/components/icons';
 import { BTN_CANCEL } from '@/components/adminStyles';
-import { logoutMember, updateMe, useMember, type MemberSelfPayload } from '@/lib/member';
+import { getStoredToken, logoutMember, updateMe, useMember, type MemberSelfPayload } from '@/lib/member';
 import { uploadImage } from '@/lib/image-client';
 import { bnNum, timeAgoBn } from '@/lib/time';
 import { MODERATION_LABEL, type MemberProfile, type Report } from '@/lib/types';
 
-type Tab = 'home' | 'info' | 'area' | 'photos' | 'reports' | 'account' | 'new' | 'people';
+type Tab = 'home' | 'info' | 'area' | 'photos' | 'reports' | 'account' | 'new' | 'people' | 'chat';
 
 const inputCls =
   'w-full rounded-xl border border-line bg-overlay px-3.5 pb-2 pt-5 text-sm text-ink outline-none transition focus:border-brand focus:bg-surface';
@@ -66,13 +68,32 @@ function Dashboard() {
   const params = useSearchParams();
   const { member, setMember } = useMember();
   const initialTab = (params.get('tab') as Tab) || 'home';
-  const [tab, setTab] = useState<Tab>(['home', 'info', 'area', 'photos', 'reports', 'account', 'new', 'people'].includes(initialTab) ? initialTab : 'home');
+  const [tab, setTab] = useState<Tab>(['home', 'info', 'area', 'photos', 'reports', 'account', 'new', 'people', 'chat'].includes(initialTab) ? initialTab : 'home');
   const panelRef = useRef<HTMLDivElement | null>(null);
+  // Unread admin replies (refreshed every 20 s; cleared when the chat opens).
+  const [chatUnread, setChatUnread] = useState(0);
   const [reports, setReports] = useState<Report[] | null>(null);
 
   useEffect(() => {
     if (member === null) router.replace('/signin?returnTo=/dashboard');
   }, [member, router]);
+
+  useEffect(() => {
+    if (!member) return;
+    if (tab === 'chat') {
+      setChatUnread(0);
+      return;
+    }
+    const check = () =>
+      fetch('/api/members/me/messages?count=1', { cache: 'no-store', headers: (() => { const t = getStoredToken(); return t ? { 'x-member-token': t } : undefined; })() })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => d && setChatUnread(Number(d.unread) || 0))
+        .catch(() => {});
+    check();
+    const id = window.setInterval(check, 20000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [member?.id, tab]);
 
   const loadReports = useCallback(() => {
     return fetch('/api/members/me/reports', { cache: 'no-store' })
@@ -128,6 +149,7 @@ function Dashboard() {
     { label: 'আমার রিপোর্ট', icon: <IconMegaphone className="h-4 w-4" />, tab: 'reports', badge: reports?.length },
     { label: 'নতুন রিপোর্ট করুন', icon: <IconCamera className="h-4 w-4" />, tab: 'new' },
     { label: 'আমার এলাকার মানুষ', icon: <IconPin className="h-4 w-4" />, tab: 'people' },
+    { label: 'অ্যাডমিনকে বার্তা', icon: <IconSend className="h-4 w-4" />, tab: 'chat', badge: chatUnread },
     { label: 'জরিপ', icon: <IconCheck className="h-4 w-4" />, href: '/surveys' },
     { label: 'নোটিফিকেশন', icon: <IconBell className="h-4 w-4" />, href: '/notifications' },
     { label: 'আমার পাবলিক প্রোফাইল', icon: <IconUser className="h-4 w-4" />, href: `/m/${member.id}` },
@@ -250,6 +272,8 @@ function Dashboard() {
           <MobileTabs tab={tab} go={go} reportsCount={reports?.length ?? 0} memberId={member.id} onLogout={logout} />
         </section>
 
+        {member.access && member.access !== 'active' && <AccessNotice member={member} onChat={() => go('chat')} />}
+
         {/* ===== progress card + form card ===== */}
         <div className="mt-4 grid grid-cols-1 gap-5 lg:mt-6 lg:grid-cols-[17rem_minmax(0,1fr)] lg:items-start">
           <div className="force-dark hidden min-w-0 rounded-3xl bg-[#0d1424] p-4 text-white shadow-xl lg:sticky lg:top-24 lg:block">
@@ -311,7 +335,9 @@ function Dashboard() {
                       ? 'নতুন রিপোর্ট করুন'
                       : tab === 'people'
                         ? 'আমার এলাকার মানুষ'
-                        : steps.find((s) => s.id === tab)?.label}
+                        : tab === 'chat'
+                          ? 'অ্যাডমিনকে বার্তা'
+                          : steps.find((s) => s.id === tab)?.label}
                 </h2>
                 <p className="mt-0.5 text-sm text-ink-soft">
                   {tab === 'home'
@@ -320,6 +346,8 @@ function Dashboard() {
                       ? 'এলাকার সমস্যা জানান — অ্যাডমিন যাচাই করে অনুমোদন দিলেই প্রকাশ হবে।'
                       : tab === 'people'
                         ? 'নিজ এলাকার কে কোথায় আছেন — যারা “দেখান” চালু রেখেছেন শুধু তাদের নাম দেখায়।'
+                        : tab === 'chat'
+                          ? 'প্রশ্ন, সমস্যা বা অ্যাকাউন্ট নিয়ে সরাসরি অ্যাডমিনের সাথে কথা বলুন — উত্তর এখানেই আসবে।'
                         : tab === 'reports' || tab === 'account'
                       ? 'আপনার তথ্য শুধু আপনিই দেখতে পান।'
                       : 'তথ্য লিখে “সংরক্ষণ করুন” চাপলে জমা হয়।'}
@@ -346,11 +374,42 @@ function Dashboard() {
                 />
               )}
               {tab === 'people' && <AmarElakaPanel embedded />}
+              {tab === 'chat' && (
+                <ChatWindow
+                  as="member"
+                  disabledReason={member.access === 'banned' ? 'আপনার অ্যাকাউন্ট ব্যান করা — বার্তা পাঠানো যাবে না।' : undefined}
+                />
+              )}
             </div>
           </div>
         </div>
       </div>
     </main>
+  );
+}
+
+/* ---------------- account pending / held / banned ---------------- */
+
+function AccessNotice({ member, onChat }: { member: MemberSelfPayload; onChat: () => void }) {
+  const until = member.hold_until ? new Date(member.hold_until).toLocaleString('bn-BD', { day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }) : '';
+  const v =
+    member.access === 'pending'
+      ? { tone: 'border-amber-500/40 bg-amber-500/10', title: '⏳ আপনার অ্যাকাউন্ট অনুমোদনের অপেক্ষায়', text: 'অ্যাডমিন অনুমোদন দিলেই ভোট, পোস্ট, লাইক সহ সদস্যের সব কাজ করতে পারবেন। প্রোফাইল এখনই সাজিয়ে রাখতে পারেন।' }
+      : member.access === 'held'
+        ? { tone: 'border-orange-500/40 bg-orange-500/10', title: '⏸ আপনার অ্যাকাউন্ট সাময়িকভাবে স্থগিত', text: `${until} পর্যন্ত সদস্যের কাজগুলো বন্ধ থাকবে।${member.status_note ? ` কারণ: ${member.status_note}` : ''}` }
+        : { tone: 'border-red-500/40 bg-red-500/10', title: '⛔ আপনার অ্যাকাউন্ট ব্যান করা হয়েছে', text: member.status_note ? `কারণ: ${member.status_note}` : 'সদস্যের কোনো কাজ করা যাবে না।' };
+  return (
+    <div className={`mt-4 flex flex-wrap items-center gap-3 rounded-2xl border p-4 ${v.tone}`} data-testid="access-notice">
+      <div className="min-w-0 flex-1">
+        <p className="font-bold text-ink">{v.title}</p>
+        <p className="mt-0.5 text-sm text-ink-soft">{v.text}</p>
+      </div>
+      {member.access !== 'banned' && (
+        <button type="button" onClick={onChat} className="min-h-11 shrink-0 rounded-xl btn-gradient px-4 text-sm font-bold text-white">
+          অ্যাডমিনকে বার্তা দিন
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -374,6 +433,7 @@ function MobileTabs({
     { t: 'home', label: 'সব' },
     { t: 'reports', label: `আমার রিপোর্ট${reportsCount ? ` (${bnNum(reportsCount)})` : ''}` },
     { t: 'people', label: 'এলাকার মানুষ' },
+    { t: 'chat', label: 'বার্তা' },
   ];
   const inMore = !main.some((m) => m.t === tab);
   const item = 'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium text-ink transition hover:bg-overlay [&_svg]:h-5 [&_svg]:w-5 [&_svg]:text-ink-soft';

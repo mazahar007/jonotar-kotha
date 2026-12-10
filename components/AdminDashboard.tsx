@@ -50,6 +50,8 @@ export default function AdminDashboard({ onGo }: { onGo: Go }) {
     { key: 'social', label: 'অপেক্ষমাণ সোশ্যাল পোস্ট', tab: 'social', value: null, tone: 'text-sky-400' },
     { key: 'sos', label: 'SOS অ্যালার্ট', tab: 'sos', value: null, tone: 'text-red-400' },
     { key: 'comments', label: 'রিপোর্টের মন্তব্য', tab: 'comments', value: null, tone: 'text-violet-400' },
+    { key: 'pendingMembers', label: 'অনুমোদনের অপেক্ষায় সদস্য', tab: 'members', value: null, tone: 'text-amber-400' },
+    { key: 'unreadMsgs', label: 'না-পড়া বার্তা', tab: 'messages', value: null, tone: 'text-brand' },
   ]);
   const [status, setStatus] = useState<Card[]>([
     { key: 'members', label: 'নিবন্ধিত সদস্য', tab: 'members', value: null, tone: 'text-emerald-400' },
@@ -62,7 +64,7 @@ export default function AdminDashboard({ onGo }: { onGo: Go }) {
     let alive = true;
     (async () => {
       const now = Date.now();
-      const [reports, social, sos, comments, members, broadcasts, surveys, live] = await Promise.all([
+      const [reports, social, sos, comments, members, broadcasts, surveys, live, pendingMembers, unreadMsgs] = await Promise.all([
         count('/api/reports', (d) => (Array.isArray(d) ? d.filter((r: { moderation?: string }) => r.moderation === 'pending').length : 0)),
         count('/api/social-posts?status=pending&limit=100', len),
         count('/api/sos-alerts', len),
@@ -73,9 +75,11 @@ export default function AdminDashboard({ onGo }: { onGo: Go }) {
         ),
         count('/api/surveys', (d) => (Array.isArray(d) ? d.filter((s: { status?: string }) => s.status === 'active').length : 0)),
         count('/api/admin/live-shares', len),
+        count('/api/members', (d) => (Array.isArray(d) ? d.filter((m: { access?: string }) => m.access === 'pending').length : 0)),
+        count('/api/admin/messages', (d) => (Array.isArray(d) ? d.reduce((n: number, t: { unread?: number }) => n + (t.unread ?? 0), 0) : 0)),
       ]);
       if (!alive) return;
-      const v: Record<string, number | null> = { reports, social, sos, comments, members, broadcasts, surveys, live };
+      const v: Record<string, number | null> = { reports, social, sos, comments, members, broadcasts, surveys, live, pendingMembers, unreadMsgs };
       setPending((cs) => cs.map((c) => ({ ...c, value: v[c.key] })));
       setStatus((cs) => cs.map((c) => ({ ...c, value: v[c.key] })));
     })();

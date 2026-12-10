@@ -46,6 +46,11 @@ export interface MemberRow {
   blood_group?: string | null;
   gender?: string | null;
   birth_date?: string | null;
+  // Phase 34 — account state (schema-v23)
+  status?: 'pending' | 'active' | 'banned' | null;
+  hold_until?: string | null;
+  status_note?: string | null;
+  approved_at?: string | null;
 }
 
 export interface SurveyRow {

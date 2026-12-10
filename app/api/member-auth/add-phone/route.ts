@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { err, ok } from '@/lib/api';
 import { issueOtp, normalizeDestination, validPhone } from '@/lib/otp';
 import { sendSms } from '@/lib/notify';
-import { getSessionMemberRow } from '@/lib/member-session';
+import { getSessionMemberRowAnyStatus } from '@/lib/member-session';
 import { getMemberRowByPhone } from '@/lib/members-store';
 
 /**
@@ -12,7 +12,7 @@ import { getMemberRowByPhone } from '@/lib/members-store';
  * with purpose='verify_phone' (session required there too).
  */
 export async function POST(req: NextRequest) {
-  const sessionRow = await getSessionMemberRow();
+  const sessionRow = await getSessionMemberRowAnyStatus();
   if (!sessionRow) return err('লগইন করা নেই', 401);
 
   const body = await req.json().catch(() => ({}));

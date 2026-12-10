@@ -249,7 +249,15 @@ export interface Member {
   created_at: string;
   updated_at: string;
   profile: MemberProfile;
+  /** Phase 34 — what the account may do right now. */
+  access: MemberAccess;
+  status: 'pending' | 'active' | 'banned';
+  hold_until: string | null;
+  status_note: string;
 }
+
+/** active = normal; pending = waiting for admin approval; held = suspended until hold_until; banned. */
+export type MemberAccess = 'active' | 'pending' | 'held' | 'banned';
 
 /** Phase 33 — extra profile fields shown on the member dashboard. */
 export interface MemberProfile {
