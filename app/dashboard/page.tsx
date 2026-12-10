@@ -552,7 +552,7 @@ function SaveBar({ dirty, busy, onSave, onCancel, msg }: { dirty: boolean; busy:
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-amber-200">নতুন পরিবর্তন জমা দেওয়া হয়নি</p>
-            <p className="text-xs text-amber-200/70">সংরক্ষণ না করলে পরিবর্তন হারিয়ে যাবে।</p>
+            <p className="mt-0.5 text-xs text-ink-soft">সংরক্ষণ না করলে পরিবর্তন হারিয়ে যাবে।</p>
           </div>
         </div>
       )}
