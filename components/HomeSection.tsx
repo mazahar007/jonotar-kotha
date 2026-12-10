@@ -8,11 +8,13 @@ import type { ReactNode } from 'react';
  * section rhythm left big empty gaps around short sections).
  */
 const ORB_POS = {
-  'top-left': '-top-24 -left-24',
-  'top-right': '-top-24 -right-24',
-  'bottom-left': '-bottom-24 -left-24',
-  'bottom-right': '-bottom-24 -right-24',
-  'mid-left': 'top-1/2 -left-40 -translate-y-1/2',
+  // Kept inside the section's top/bottom edges: a glow cut off by the
+  // section edge drew a hard horizontal seam between sections.
+  'top-left': 'top-16 -left-48',
+  'top-right': 'top-16 -right-48',
+  'bottom-left': 'bottom-16 -left-48',
+  'bottom-right': 'bottom-16 -right-48',
+  'mid-left': 'top-1/2 -left-48 -translate-y-1/2',
 } as const;
 
 const ORB_TONE = {
