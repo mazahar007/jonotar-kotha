@@ -751,3 +751,22 @@ select.input-dark option {
 .dark .jk-map.leaflet-container {
   background: #0d1424;
 }
+
+/* Home: alternating tinted bands so one section is easy to tell from the
+   next (user: one background colour everywhere was confusing). The band is
+   darker than the page in dark mode and a soft slate in light mode, so the
+   cards inside stand out. */
+.home-band {
+  background: linear-gradient(180deg, #e9eef6 0%, #eef2f8 100%);
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+.dark .home-band {
+  background: linear-gradient(180deg, #0b1120 0%, #0d1424 100%);
+  border-top-color: rgba(255, 255, 255, 0.05);
+  border-bottom-color: rgba(255, 255, 255, 0.05);
+}
+/* Cards on a light band read better solid white. */
+:root:not(.dark) .home-band .bg-surface {
+  background-color: #ffffff;
+}

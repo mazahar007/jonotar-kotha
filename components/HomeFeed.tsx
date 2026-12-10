@@ -42,7 +42,7 @@ export default function HomeFeed({
       </section>
 
       {/* সেবা ডিরেক্টরি — district-wise hospital / police / fire / ambulance numbers. */}
-      <HomeSection orb="top-left" tone="teal">
+      <HomeSection orb="top-left" tone="teal" band>
         <HomeServicesSection />
       </HomeSection>
 
@@ -50,7 +50,7 @@ export default function HomeFeed({
         <RoadsExplorer variant="home" />
       </HomeSection>
 
-      <HomeSection orb="top-right" tone="violet">
+      <HomeSection orb="top-right" tone="violet" band>
         {/* Phase 28 — lg: 2×2 grid so the leaderboard box matches the stats
             box (same top + bottom): row 1 = heading | tabs, row 2 = stats |
             leaderboard. Phones stack in DOM order. */}

@@ -32,8 +32,11 @@ export default function HomeSection({
   orb = 'top-right',
   tone = 'violet',
   className = SCREEN_CLS,
+  band = false,
 }: {
   children: ReactNode;
+  /** Tinted background band so neighbouring sections are easy to tell apart. */
+  band?: boolean;
   id?: string;
   /** null = no orb. */
   orb?: keyof typeof ORB_POS | null;
@@ -41,7 +44,7 @@ export default function HomeSection({
   className?: string;
 }) {
   return (
-    <section id={id} className={`section-fullbleed relative overflow-hidden ${className}`}>
+    <section id={id} className={`section-fullbleed relative overflow-hidden ${band ? 'home-band' : ''} ${className}`}>
       {orb && (
         <div
           aria-hidden
