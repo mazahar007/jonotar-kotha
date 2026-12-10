@@ -24,7 +24,39 @@ import type { District, Division, Report, ReportStatus, Thana, UnionParishad, Up
 
 /** Data-access layer: tries Supabase, falls back to hardcoded mock data. */
 
+/* Location tables (divisions … unions — 4,500+ rows) hardly ever change, but
+   loading them on every request made pages slow. Keep them in memory for a few
+   minutes per server instance; admin edits clear it (invalidateLocationCache). */
+const LOCATION_TABLES = new Set(['divisions', 'districts', 'upazilas', 'thanas', 'unions']);
+const LOCATION_TTL_MS = 5 * 60_000;
+const locationCache = new Map<string, { at: number; rows: unknown[] }>();
+const locationInflight = new Map<string, Promise<unknown[]>>();
+
+export function invalidateLocationCache() {
+  locationCache.clear();
+  locationInflight.clear();
+}
+
 async function fetchTable<T>(table: string, fallback: T[], orderBy?: { col: string; asc?: boolean }): Promise<T[]> {
+  if (LOCATION_TABLES.has(table) && getSupabase()) {
+    const hit = locationCache.get(table);
+    if (hit && Date.now() - hit.at < LOCATION_TTL_MS) return hit.rows as T[];
+    // One shared load when many requests ask at once.
+    let p = locationInflight.get(table) as Promise<T[]> | undefined;
+    if (!p) {
+      p = fetchTableUncached<T>(table, fallback, orderBy).then((rows) => {
+        if (rows !== fallback) locationCache.set(table, { at: Date.now(), rows });
+        locationInflight.delete(table);
+        return rows;
+      });
+      locationInflight.set(table, p as Promise<unknown[]>);
+    }
+    return p;
+  }
+  return fetchTableUncached(table, fallback, orderBy);
+}
+
+async function fetchTableUncached<T>(table: string, fallback: T[], orderBy?: { col: string; asc?: boolean }): Promise<T[]> {
   const supa = getSupabase();
   if (!supa) return fallback;
   try {
@@ -109,13 +141,28 @@ export async function getUnions(upazilaId?: number): Promise<UnionParishad[]> {
 }
 
 /** Resolve union/upazila/district names for reports that carry hierarchy IDs. */
+/** id → name for just the given ids (cached tables when warm, else one small query). */
+async function namesFor(table: string, ids: number[], all: () => Promise<{ id: number; name_bn: string }[]>): Promise<Map<number, string>> {
+  if (ids.length === 0) return new Map();
+  const supa = getSupabase();
+  const hit = locationCache.get(table);
+  if (!supa || (hit && Date.now() - hit.at < LOCATION_TTL_MS)) {
+    return new Map((await all()).map((x) => [x.id, x.name_bn]));
+  }
+  const { data, error } = await supa.from(table).select('id,name_bn').in('id', ids);
+  if (error || !data) return new Map((await all()).map((x) => [x.id, x.name_bn]));
+  return new Map((data as { id: number; name_bn: string }[]).map((x) => [x.id, x.name_bn]));
+}
+
 async function attachLocationNames(reports: Report[]): Promise<Report[]> {
   const needs = reports.some((r) => r.union_id || r.upazila_id || r.district_id);
   if (!needs) return reports;
-  const [unions, upazilas, districts] = await Promise.all([getUnions(), getUpazilas(), getDistricts()]);
-  const unionName = new Map(unions.map((u) => [u.id, u.name_bn]));
-  const upazilaName = new Map(upazilas.map((u) => [u.id, u.name_bn]));
-  const districtName = new Map(districts.map((d) => [d.id, d.name_bn]));
+  const uniq = (k: 'union_id' | 'upazila_id' | 'district_id') => [...new Set(reports.map((r) => r[k]).filter((x): x is number => !!x))];
+  const [unionName, upazilaName, districtName] = await Promise.all([
+    namesFor('unions', uniq('union_id'), () => getUnions()),
+    namesFor('upazilas', uniq('upazila_id'), () => getUpazilas()),
+    namesFor('districts', uniq('district_id'), () => getDistricts()),
+  ]);
   return reports.map((r) => ({
     ...r,
     union_name: r.union_id ? unionName.get(r.union_id) ?? null : null,

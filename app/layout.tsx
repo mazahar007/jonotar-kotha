@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import NavProgress from '@/components/NavProgress';
 import type { Metadata, Viewport } from 'next';
 import BadgeToast from '@/components/BadgeToast';
 import { SwRegister } from '@/components/PwaClient';
@@ -51,6 +53,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
       </head>
       <body>
+        {/* Top loading bar on page changes (useSearchParams needs Suspense). */}
+        <Suspense fallback={null}>
+          <NavProgress />
+        </Suspense>
         <SwRegister />
         <WelcomePopup />
         <BadgeToast />
