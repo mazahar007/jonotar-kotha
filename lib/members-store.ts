@@ -326,7 +326,8 @@ export async function createAuthMemberRow(input: {
 export async function markChannelVerified(
   id: number,
   channel: 'sms' | 'email',
-  phone?: string | null
+  /** The verified address: saved as the phone (sms) or the email (email). */
+  destination?: string | null
 ): Promise<MemberRow | null> {
   const row = await getMemberRowById(id);
   if (!row) return null;
@@ -339,7 +340,10 @@ export async function markChannelVerified(
     account_status: phoneVerified ? 'verified' : 'unverified',
     updated_at: new Date().toISOString(),
   };
-  if (phone) dbPatch.phone = phone;
+  if (destination) {
+    if (channel === 'sms') dbPatch.phone = destination;
+    else dbPatch.email = destination.toLowerCase();
+  }
 
   const supa = getSupabase();
   if (supa) {

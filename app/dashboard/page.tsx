@@ -5,7 +5,6 @@ import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'rea
 import { useRouter, useSearchParams } from 'next/navigation';
 import BottomNav from '@/components/BottomNav';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
-import PhoneVerify from '@/components/PhoneVerify';
 import ShareProfileButton from '@/components/ShareProfileButton';
 import ChatWindow from '@/components/ChatWindow';
 import ReportForm from '@/components/ReportForm';
@@ -29,6 +28,7 @@ import { getStoredToken, logoutMember, updateMe, useMember, type MemberSelfPaylo
 import { uploadImage } from '@/lib/image-client';
 import { profilePath } from '@/lib/profile-url';
 import ProfileLinkCard from '@/components/ProfileLinkCard';
+import ContactEditor from '@/components/ContactEditor';
 import ProfilePoints from '@/components/ProfilePoints';
 import PushSubscribeToggle from '@/components/PushSubscribeToggle';
 import TrustedContacts from '@/components/TrustedContacts';
@@ -907,19 +907,13 @@ function AccountPanel({ member, onSaved, onSettings }: { member: MemberSelfPaylo
   const { msg, save } = useSaver(onSaved);
   return (
     <div className="space-y-3">
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl bg-overlay p-4">
-          <p className="text-[11px] font-semibold text-ink-soft">মোবাইল</p>
-          <p className="mt-0.5 font-bold text-ink">{member.phone || '—'}</p>
-          <p className="mt-1 text-xs">{member.phone_verified ? <span className="text-emerald-300">✓ যাচাই হয়েছে</span> : <span className="text-amber-300">যাচাই বাকি</span>}</p>
-        </div>
-        <div className="rounded-2xl bg-overlay p-4">
-          <p className="text-[11px] font-semibold text-ink-soft">ইমেইল</p>
-          <p className="mt-0.5 truncate font-bold text-ink">{member.email || '—'}</p>
-          <p className="mt-1 text-xs text-ink-soft">কখনো অন্য কাউকে দেখানো হয় না</p>
-        </div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2">
+        <ContactEditor kind="phone" member={member} onSaved={onSaved} />
+        <ContactEditor kind="email" member={member} onSaved={onSaved} />
       </div>
-      <PhoneVerify member={member} onVerified={(m) => onSaved(m)} />
+      <p className="text-xs text-ink-soft">
+        🔒 মোবাইল নম্বর ও ইমেইল কখনো অন্য কাউকে দেখানো হয় না। মোবাইল নম্বর যাচাই হলে অ্যাকাউন্ট “ভেরিফাইড” হয়।
+      </p>
       <button
         onClick={() => save({ is_visible: !member.is_visible })}
         className="flex w-full items-center gap-3 rounded-2xl border border-line p-4 text-left"

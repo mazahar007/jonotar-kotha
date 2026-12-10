@@ -165,6 +165,11 @@ export async function addPhoneWithOtp(phone: string): Promise<OtpSendResponse> {
   return postOtp('/api/member-auth/add-phone', { phone });
 }
 
+/** Add / change the account email: a code is emailed, then verified like a phone. */
+export async function addEmailWithOtp(email: string): Promise<OtpSendResponse> {
+  return postOtp('/api/member-auth/add-email', { email });
+}
+
 /** Step 2: verify the 6-digit code. Stores the session on success. */
 export async function verifyOtpCode(input: {
   destination: string;

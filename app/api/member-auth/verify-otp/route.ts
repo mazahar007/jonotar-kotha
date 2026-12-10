@@ -50,8 +50,16 @@ export async function POST(req: NextRequest) {
   if (purpose === 'verify_phone') {
     const sessionRow = await getSessionMemberRowAnyStatus();
     if (!sessionRow) return err('লগইন করা নেই', 401);
-    if (channel !== 'sms') return err('ফোন নম্বর দিন');
-    const updated = await markChannelVerified(sessionRow.id, 'sms', destination);
+    // 'verify_phone' = "verify a contact on my account": a phone (add/change
+    // number) or an email (add/change email) — the OTP proves ownership.
+    if (channel === 'email') {
+      const other = await getMemberRowByEmail(destination);
+      if (other && other.id !== sessionRow.id) return err('এই ইমেইল অন্য একটি অ্যাকাউন্টে ব্যবহার করা হয়েছে', 409);
+    } else {
+      const other = await getMemberRowByPhone(destination);
+      if (other && other.id !== sessionRow.id) return err('এই নম্বর অন্য একটি অ্যাকাউন্টে ব্যবহার করা হয়েছে', 409);
+    }
+    const updated = await markChannelVerified(sessionRow.id, channel, destination);
     if (!updated) return err('সদস্য পাওয়া যায়নি', 404);
     return ok({ member: await memberSelfPayload(rowToMember(updated)) });
   }
