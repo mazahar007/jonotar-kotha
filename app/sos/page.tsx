@@ -183,33 +183,34 @@ export default function SosPage() {
         <section className="relative overflow-hidden rounded-3xl lg:sticky lg:top-6">
           <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-red-600 via-red-500 to-red-700" />
           <div aria-hidden className="noise absolute inset-0" />
-          <div className="relative flex flex-col items-center px-6 py-10 text-center sm:py-12">
+          <div className="relative flex flex-col items-center px-6 py-9 text-center sm:py-10 lg:py-8">
             <span className="inline-flex items-center rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold text-white ring-1 ring-white/25">বিপদে পড়েছেন?</span>
-            <h1 className="mt-4 text-3xl font-bold leading-tight text-white sm:text-4xl">জরুরি সাহায্য চান</h1>
+            <h1 className="mt-3 text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-3xl">জরুরি সাহায্য চান</h1>
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-red-50/85">বাটন চাপলে আপনার লোকেশন সহ ৫০ জনের কাছে এলার্ট যাবে।</p>
 
-            <div className="relative mt-8 flex items-center justify-center">
-              <span aria-hidden className="absolute h-60 w-60 rounded-full border border-white/15 sm:h-72 sm:w-72" />
-              <span aria-hidden className="absolute h-52 w-52 rounded-full border border-white/25 sm:h-64 sm:w-64" />
+            {/* the rings live inside a box of their own size, so they never run over the text */}
+            <div className="relative mt-5 flex h-60 w-60 items-center justify-center sm:h-64 sm:w-64 lg:h-52 lg:w-52">
+              <span aria-hidden className="absolute inset-0 rounded-full border border-white/15" />
+              <span aria-hidden className="absolute inset-4 rounded-full border border-white/25" />
             <button
               onClick={() => setStep('confirm')}
               aria-label="জরুরি এলার্ট পাঠান"
-              className="sos-pulse relative flex h-44 w-44 items-center justify-center rounded-full bg-white text-5xl font-black tracking-wide text-red-600 shadow-2xl ring-[10px] ring-white/25 transition active:scale-95 sm:h-52 sm:w-52 sm:text-6xl"
+              className="sos-pulse relative flex h-44 w-44 items-center justify-center rounded-full bg-white text-5xl font-black tracking-wide text-red-600 shadow-2xl ring-[10px] ring-white/25 transition active:scale-95 sm:h-48 sm:w-48 sm:text-6xl lg:h-36 lg:w-36 lg:text-5xl"
             >
               SOS
             </button>
             </div>
-            <p className="mt-7 text-xs font-medium text-red-50/80">চাপুন — এলার্ট পাঠানোর আগে আবার নিশ্চিত করতে বলা হবে</p>
+            <p className="mt-4 text-xs font-medium text-red-50/80">চাপুন — এলার্ট পাঠানোর আগে আবার নিশ্চিত করতে বলা হবে</p>
 
             <a
               href={`tel:${primary.tel}`}
-              className="mt-7 inline-flex min-h-14 w-full max-w-xs items-center justify-center gap-2.5 rounded-2xl bg-white/15 px-6 text-base font-bold text-white ring-1 ring-white/30 transition hover:bg-white/25"
+              className="mt-5 inline-flex min-h-14 w-full max-w-xs items-center justify-center gap-2.5 rounded-2xl bg-white/15 px-6 text-base font-bold text-white ring-1 ring-white/30 transition hover:bg-white/25 lg:min-h-12 lg:text-[15px]"
             >
               <IconPhone className="h-5 w-5" />
               {primary.number}-এ সরাসরি কল করুন
             </a>
 
-            <div className="mt-6 grid w-full max-w-sm grid-cols-3 gap-2 text-[11px] font-semibold text-white">
+            <div className="mt-4 grid w-full max-w-sm grid-cols-3 gap-2 text-[11px] font-semibold text-white">
               {[
                 { icon: <IconPin className="h-4 w-4" />, t: 'লোকেশন যাবে' },
                 { icon: <IconUsers className="h-4 w-4" />, t: 'স্বেচ্ছাসেবক জানবে' },
