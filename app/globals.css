@@ -585,6 +585,12 @@ select.input-dark option {
 :root:not(.dark) .text-emerald-400 {
   color: #059669;
 }
+:root:not(.dark) .text-orange-300 {
+  color: #c2410c;
+}
+:root:not(.dark) .text-orange-400 {
+  color: #c2410c;
+}
 :root:not(.dark) .text-amber-200 {
   color: #92400e;
 }

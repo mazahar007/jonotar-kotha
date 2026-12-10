@@ -4,6 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { IconEye, IconLock, IconShield, IconUser } from './icons';
+import ForceLightTheme from './ForceLightTheme';
 
 const fieldCls =
   'w-full rounded-2xl border border-line bg-overlay py-3.5 pl-11 pr-4 text-[15px] text-ink outline-none transition placeholder:text-ink-soft/60 focus:border-brand focus:bg-surface';
@@ -44,6 +45,7 @@ export default function AdminLoginForm({ siteName, demoHint }: { siteName: strin
 
   return (
     <main className="noise relative flex min-h-dvh items-center justify-center overflow-hidden bg-cream px-4 py-10">
+      <ForceLightTheme />
       <div aria-hidden className="pointer-events-none absolute -left-32 -top-32 h-96 w-96 rounded-full bg-brand/25 blur-3xl" />
       <div aria-hidden className="pointer-events-none absolute -bottom-40 -right-24 h-[28rem] w-[28rem] rounded-full bg-violet-500/20 blur-3xl" />
 

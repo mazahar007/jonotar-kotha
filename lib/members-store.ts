@@ -668,3 +668,25 @@ export async function setMemberStatus(id: number, action: MemberAction, days = 1
   Object.assign(m, patch);
   return m;
 }
+
+/**
+ * Admin: delete a member for good. Their chat, votes, likes, contacts and
+ * points go with them (database cascades); reports they sent stay on the
+ * site as unattributed reports.
+ */
+export async function deleteMemberRow(id: number): Promise<boolean> {
+  const supa = getSupabase();
+  if (supa) {
+    await supa.from('reports').update({ member_id: null }).eq('member_id', id).then(
+      () => undefined,
+      () => undefined,
+    );
+    const { error } = await supa.from('members').delete().eq('id', id);
+    return !error;
+  }
+  const db = demoDb();
+  const i = db.members.findIndex((m) => m.id === id);
+  if (i < 0) return false;
+  db.members.splice(i, 1);
+  return true;
+}

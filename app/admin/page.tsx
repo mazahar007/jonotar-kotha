@@ -19,6 +19,7 @@ import AdminUsers from '@/components/AdminUsers';
 import AdminServices from '@/components/AdminServices';
 import AdminReportMedia from '@/components/AdminReportMedia';
 import AdminInbox from '@/components/AdminInbox';
+import ForceLightTheme from '@/components/ForceLightTheme';
 import AdminSurveys from '@/components/AdminSurveys';
 import { ConfirmProvider, useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from '@/components/adminStyles';
@@ -606,6 +607,7 @@ function AdminPageInner() {
 export default function AdminPage() {
   return (
     <ConfirmProvider>
+      <ForceLightTheme />
       <AdminPageInner />
     </ConfirmProvider>
   );

@@ -152,6 +152,17 @@ export function HomeSurveySection() {
             isMember={!!member}
             onVoted={(updated) => setSurvey(updated)}
           />
+          {/* Guests already get this link inside the card; members only see results. */}
+          {member && (
+          <div className="text-center">
+            <Link
+              href="/surveys"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-5 text-sm font-semibold text-ink transition hover:border-line-strong hover:bg-overlay"
+            >
+              সব জরিপ দেখুন <IconChevronRight className="h-4 w-4" />
+            </Link>
+          </div>
+          )}
         </section>
       )}
 

@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { err, ok, requireAdmin } from '@/lib/api';
-import { ProfileColumnsMissing, setMemberStatus, type MemberAction } from '@/lib/members-store';
+import { deleteMemberRow, ProfileColumnsMissing, setMemberStatus, type MemberAction } from '@/lib/members-store';
 
 const ACTIONS: MemberAction[] = ['approve', 'hold', 'unhold', 'ban', 'unban'];
 const HOLD_DAYS = [1, 2, 3, 7, 30];
@@ -22,4 +22,12 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     }
     return err('পরিবর্তন করা যায়নি', 500);
   }
+}
+
+/** Admin: delete a member permanently. */
+export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  if (!(await requireAdmin())) return err('অনুমতি নেই', 401);
+  const id = Number((await params).id);
+  if (!id) return err('ভুল আইডি');
+  return (await deleteMemberRow(id)) ? ok({ ok: true }) : err('মোছা যায়নি', 500);
 }

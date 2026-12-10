@@ -93,6 +93,16 @@ export default function AdminMembers() {
     load();
   }
 
+  async function remove(m: AdminMember) {
+    if (!(await ask({ message: `"${m.name}" স্থায়ীভাবে মুছে যাবে — তার বার্তা, ভোট ও লাইকও মুছবে। রিপোর্টগুলো সাইটে থেকে যাবে। আর ফেরানো যাবে না।` }))) return;
+    setMsg('');
+    const res = await fetch(`/api/admin/members/${m.id}`, { method: 'DELETE' });
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) setMsg(d.error || 'মোছা যায়নি');
+    if (chat?.id === m.id) setChat(null);
+    load();
+  }
+
   async function toggleApproval() {
     const next = !approval;
     const res = await fetch('/api/admin/members-settings', {
@@ -147,6 +157,9 @@ export default function AdminMembers() {
           ব্যান
         </button>
       )}
+      <button onClick={() => remove(m)} title="সদস্য মুছুন" className={`${btn} bg-red-600 text-white hover:bg-red-500`}>
+        মুছুন
+      </button>
       <button onClick={() => setChat(m)} className={`${btn} relative bg-brand/15 text-brand ring-1 ring-inset ring-brand/25 hover:bg-brand/25`}>
         💬 বার্তা
         {!!unread[m.id] && <span className="absolute -right-1.5 -top-1.5 rounded-full bg-red-500 px-1.5 text-[10px] text-white">{bnNum(unread[m.id])}</span>}

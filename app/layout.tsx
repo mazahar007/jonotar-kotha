@@ -38,7 +38,7 @@ export const viewport: Viewport = {
  * no flash of the wrong theme. suppressHydrationWarning on <html> because
  * the class is applied before React hydrates.
  */
-const THEME_BOOTSTRAP = `(function(){try{var t=localStorage.getItem('jk-theme');if(t==='light'){document.documentElement.classList.remove('dark')}else{document.documentElement.classList.add('dark')}}catch(e){document.documentElement.classList.add('dark')}})();`;
+const THEME_BOOTSTRAP = `(function(){try{var p=location.pathname;if(p==='/login'||p==='/admin'||p.indexOf('/admin/')===0){document.documentElement.classList.remove('dark');return}var t=localStorage.getItem('jk-theme');if(t==='light'){document.documentElement.classList.remove('dark')}else{document.documentElement.classList.add('dark')}}catch(e){document.documentElement.classList.add('dark')}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
