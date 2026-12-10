@@ -7,6 +7,8 @@ import type { AmarElakaData, SurveyWithState } from '@/lib/types';
 import SurveyCard from './SurveyCard';
 import SampleSectionHead from './SampleSectionHead';
 import { IconChevronRight, IconUsers } from './icons';
+import HomeSection from './HomeSection';
+import { bnNum } from '@/lib/time';
 
 /**
  * Phase 3 home sections: "আমার এলাকার মানুষ" summary card (registered members
@@ -42,49 +44,72 @@ export default function HomeMemberSections() {
   const { member } = useMember();
   const [elaka, setElaka] = useState<AmarElakaData | null>(null);
 
+  const memberId = member?.id;
   useEffect(() => {
+    if (!memberId) {
+      setElaka(null);
+      return;
+    }
+    let alive = true;
     (async () => {
       try {
         const token = getStoredToken();
-        if (!token) return;
-        const headers: Record<string, string> = { 'x-member-token': token };
+        const headers: Record<string, string> = token ? { 'x-member-token': token } : {};
         const r2 = await fetch('/api/members/amar-elaka', { headers, cache: 'no-store' });
-        if (r2.ok) setElaka(await r2.json());
+        if (alive && r2.ok) setElaka(await r2.json());
       } catch {
         /* sections are optional — never break the feed */
       }
     })();
-  }, [member]);
+    return () => {
+      alive = false;
+    };
+  }, [memberId]);
 
+  if (!member || !elaka) return null;
   return (
-    <>
-      {member && elaka && (
-        <section className="space-y-3">
-          <SampleSectionHead
-            badge="সদস্য"
-            color="teal"
-            title="আমার এলাকার"
-            gradient="মানুষ"
-            subtext="নিজ এলাকার কে কোথায় আছেন"
-          />
-          <Link
-            href="/amar-elaka"
-            className="flex items-center gap-3 rounded-2xl bg-surface border border-line p-4 shadow-[0_2px_12px_rgba(0,0,0,0.05)]"
-          >
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300">
-              <IconUsers className="h-6 w-6" />
-            </span>
-            <span className="flex-1">
-              <span className="block font-bold text-ink">আমার এলাকার মানুষ</span>
-              <span className="block text-xs text-ink-soft">
-                {elaka.area_label} — মোট {elaka.total} জন সদস্য, {elaka.away} জন অন্য এলাকায় আছেন
-              </span>
-            </span>
-            <IconChevronRight className="h-5 w-5 text-ink-soft" />
+    <HomeSection orb="bottom-left" tone="teal">
+      <section className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-16" data-testid="home-amar-elaka">
+        <SampleSectionHead
+          badge="সদস্য"
+          color="teal"
+          title="আমার এলাকার"
+          gradient="মানুষ"
+          subtext={`${elaka.area_label || 'আপনার এলাকা'} — নিজ এলাকার কে এলাকায় আছেন, কে বাইরে। শুধু যারা “দেখান” চালু রেখেছেন তাদের নাম দেখায়।`}
+          size="page"
+          stacked
+        />
+        <div className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
+          <div className="grid grid-cols-3 gap-3">
+            {[
+              { n: elaka.total, label: 'মোট সদস্য', tone: 'text-ink' },
+              { n: elaka.at_home, label: 'নিজ এলাকায়', tone: 'text-emerald-300' },
+              { n: elaka.away, label: 'অন্য এলাকায়', tone: 'text-brand' },
+            ].map((x) => (
+              <div key={x.label} className="rounded-2xl bg-overlay p-4 text-center">
+                <p className={`text-2xl font-bold ${x.tone}`}>{bnNum(x.n)}</p>
+                <p className="mt-1 text-xs text-ink-soft">{x.label}</p>
+              </div>
+            ))}
+          </div>
+          {elaka.near_me.length > 0 && (
+            <div className="mt-5">
+              <p className="mb-2 text-xs font-semibold text-ink-soft">আপনার আশেপাশে আছেন</p>
+              <div className="flex -space-x-2">
+                {elaka.near_me.slice(0, 6).map((p) => (
+                  <span key={p.id} title={p.name} className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[color:var(--color-surface)] bg-emerald-500/20 text-sm font-bold text-emerald-300">
+                    {p.name.charAt(0)}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+          <Link href="/dashboard?tab=people" className="mt-5 flex min-h-12 items-center justify-center gap-2 rounded-xl btn-gradient text-sm font-bold text-white">
+            <IconUsers className="h-5 w-5" /> সবাইকে দেখুন <IconChevronRight className="h-4 w-4" />
           </Link>
-        </section>
-      )}
-    </>
+        </div>
+      </section>
+    </HomeSection>
   );
 }
 

@@ -41,7 +41,7 @@ export default async function HomePage() {
       {/* From here down every section is one screen on desktop (Phase 23,
           HomeSection SCREEN_CLS): জরিপ → রিপোর্ট → সেফটি → রোড →
           কমিউনিটি → জরুরি ব্যানার + ফুটার. */}
-      <HomeSection orb="top-left" tone="brand" band>
+      <HomeSection orb="top-left" tone="brand" band fadeTop>
         <HomeSurveySection />
       </HomeSection>
       <HomeSection orb="mid-left" tone="violet">

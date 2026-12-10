@@ -35,10 +35,13 @@ export default function HomeSection({
   tone = 'violet',
   className = SCREEN_CLS,
   band = false,
+  fadeTop = false,
 }: {
   children: ReactNode;
   /** Tinted background band so neighbouring sections are easy to tell apart. */
   band?: boolean;
+  /** Band fades in from the section above (used right after the hero). */
+  fadeTop?: boolean;
   id?: string;
   /** null = no orb. */
   orb?: keyof typeof ORB_POS | null;
@@ -46,7 +49,7 @@ export default function HomeSection({
   className?: string;
 }) {
   return (
-    <section id={id} className={`section-fullbleed relative overflow-hidden ${band ? 'home-band' : ''} ${className}`}>
+    <section id={id} className={`section-fullbleed relative overflow-hidden ${band ? 'home-band' : ''} ${band && fadeTop ? 'home-band-fade-top' : ''} ${className}`}>
       {orb && (
         <div
           aria-hidden

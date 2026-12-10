@@ -757,12 +757,23 @@ select.input-dark option {
    darker than the page in dark mode and a soft slate in light mode, so the
    cards inside stand out. */
 .home-band {
-  /* Fades in and out of the page colour so neighbouring sections blend
-     (no hard edge) while the middle stays a distinct tint. */
-  background: linear-gradient(180deg, var(--bg) 0%, #edf1f7 14%, #edf1f7 86%, var(--bg) 100%);
+  background: linear-gradient(180deg, #e9eef6 0%, #eef2f8 100%);
+  border-top: 1px solid rgba(15, 23, 42, 0.06);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
 }
 .dark .home-band {
-  background: linear-gradient(180deg, var(--bg) 0%, #0e1628 14%, #0e1628 86%, var(--bg) 100%);
+  background: linear-gradient(180deg, #0b1120 0%, #0d1424 100%);
+  border-top-color: rgba(255, 255, 255, 0.05);
+  border-bottom-color: rgba(255, 255, 255, 0.05);
+}
+/* Only between section 1 (hero) and section 2 (জরিপ): fade the band in from
+   the hero's colour so there is no hard edge there. */
+.home-band.home-band-fade-top {
+  border-top: 0;
+  background: linear-gradient(180deg, var(--bg) 0%, #e9eef6 22%, #eef2f8 100%);
+}
+.dark .home-band.home-band-fade-top {
+  background: linear-gradient(180deg, var(--bg) 0%, #0b1120 22%, #0d1424 100%);
 }
 /* Cards on a light band read better solid white. */
 :root:not(.dark) .home-band .bg-surface {

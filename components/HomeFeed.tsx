@@ -70,12 +70,11 @@ export default function HomeFeed({
             <HomeStatsStrip reports={reports} volunteers={volunteers} grid />
           </div>
           <CommunityBoards volunteers={volunteers} />
-          {/* Phase 3 — amar-elaka card (members only; renders nothing otherwise) */}
-          <div className="empty:hidden lg:col-span-2">
-            <HomeMemberSections />
-          </div>
         </div>
       </HomeSection>
+
+      {/* আমার এলাকার মানুষ — its own section (members only; nothing otherwise). */}
+      <HomeMemberSections />
 
       <SiteFooter siteName={siteName} numbers={emergencyNumbers} />
     </>
