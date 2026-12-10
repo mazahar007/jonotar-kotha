@@ -177,7 +177,7 @@ export default function SosPage() {
   /* ============ MAIN ============ */
   return frame(
     <>
-      <div className="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-8">
+      <div className="mt-8 grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-8">
         {/* ---- the big SOS card ---- */}
         <section className="relative overflow-hidden rounded-3xl lg:sticky lg:top-6">
           <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-red-600 via-red-500 to-red-700" />

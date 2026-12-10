@@ -371,7 +371,7 @@ export default function LiveSharePanel() {
   }
 
   return (
-    <section className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
+    <section className="min-w-0 rounded-3xl border border-line bg-surface p-5 sm:p-6">
       <SectionHeader
         icon={<IconNav className="h-6 w-6" />}
         tileClassName="bg-red-500 text-white"
@@ -495,8 +495,11 @@ export default function LiveSharePanel() {
             বাকি প্রায় {bnNum(minutesLeft)} মিনিট
           </p>
 
-          <div className="flex items-center gap-2 rounded-xl bg-black/30 px-3 py-2.5">
-            <span className="min-w-0 flex-1 truncate text-sm text-white/85">{shareUrl}</span>
+          {/* The link never widens the page: it is cut with … (copy gets the full link). */}
+          <div className="flex min-w-0 items-center gap-2 rounded-xl bg-black/30 px-3 py-2.5">
+            <span className="block w-0 min-w-0 flex-1 truncate text-sm text-white/85" dir="ltr" title={shareUrl}>
+              {shareUrl.replace(/^https?:\/\//, '')}
+            </span>
             <button
               onClick={copyLink}
               className="shrink-0 rounded-lg bg-white/15 px-3 py-2 text-xs font-bold"
@@ -505,26 +508,26 @@ export default function LiveSharePanel() {
             </button>
           </div>
 
-          <div className="flex gap-2">
+          <div className="grid auto-cols-fr grid-flow-col gap-2">
             {typeof navigator !== 'undefined' && 'share' in navigator && (
               <button
                 onClick={() => navigator.share({ title: 'জনতার কথা — লাইভ লোকেশন', text: shareText }).catch(() => {})}
-                className="flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-white/15 py-2.5 text-sm font-bold"
+                className="flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-xl bg-white/15 px-2 py-2.5 text-sm font-bold"
               >
-                <IconSend className="h-4 w-4" /> শেয়ার
+                <IconSend className="h-4 w-4 shrink-0" /> শেয়ার
               </button>
             )}
             <a
               href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
               target="_blank"
               rel="noreferrer"
-              className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-emerald-500 py-2.5 text-sm font-bold"
+              className="flex min-h-11 min-w-0 items-center justify-center rounded-xl bg-emerald-500 px-2 py-2.5 text-sm font-bold"
             >
               WhatsApp
             </a>
             <a
               href={`sms:?&body=${encodeURIComponent(shareText)}`}
-              className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-white/15 py-2.5 text-sm font-bold"
+              className="flex min-h-11 min-w-0 items-center justify-center rounded-xl bg-white/15 px-2 py-2.5 text-sm font-bold"
             >
               SMS
             </a>

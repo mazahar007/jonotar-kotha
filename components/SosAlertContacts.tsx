@@ -88,7 +88,7 @@ export default function SosAlertContacts({ shareUrl }: { shareUrl: string }) {
               target="_blank"
               rel="noreferrer"
               aria-label={`${c.name}-কে WhatsApp-এ জানান`}
-              className="flex min-h-11 items-center gap-1.5 rounded-xl bg-emerald-500 px-3.5 py-2.5 text-sm font-bold text-white"
+              className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-500 px-3 py-2.5 text-sm font-bold text-white"
             >
               <IconSend className="h-4 w-4" /> WhatsApp
             </a>
