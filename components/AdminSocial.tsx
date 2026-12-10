@@ -1,8 +1,29 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { categoryOf, type SocialPost } from '@/lib/social';
-import { timeAgoBn } from '@/lib/time';
+import { bnNum, timeAgoBn } from '@/lib/time';
+
+const PER_PAGE = 15;
+
+/** Local calendar day key (YYYY-MM-DD) of a timestamp. */
+function dayKey(iso: string): string {
+  const d = new Date(iso);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** The last 7 days, today first. */
+function lastSevenDays(): { key: string; label: string }[] {
+  const out = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = dayKey(d.toISOString());
+    const label = i === 0 ? 'আজ' : i === 1 ? 'গতকাল' : d.toLocaleDateString('bn-BD', { day: 'numeric', month: 'short' });
+    out.push({ key, label });
+  }
+  return out;
+}
 import SocialSubmitForm from './SocialSubmitForm';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
@@ -16,10 +37,12 @@ export default function AdminSocial() {
   const [view, setView] = useState<'pending' | 'published'>('pending');
   const [rows, setRows] = useState<SocialPost[] | null>(null);
   const [showForm, setShowForm] = useState(false);
+  const [day, setDay] = useState<string>('all');
+  const [page, setPage] = useState(1);
 
   const load = useCallback(async () => {
     setRows(null);
-    const url = view === 'pending' ? '/api/social-posts?status=pending&limit=100' : '/api/social-posts?hours=168&limit=100';
+    const url = view === 'pending' ? '/api/social-posts?status=pending&limit=2000' : '/api/social-posts?hours=168&limit=2000';
     const res = await fetch(url, { cache: 'no-store' });
     const d = await res.json().catch(() => []);
     setRows(Array.isArray(d) ? d : []);
@@ -28,6 +51,29 @@ export default function AdminSocial() {
   useEffect(() => {
     load();
   }, [load]);
+
+  // New tab or day → back to page 1.
+  useEffect(() => setPage(1), [view, day]);
+
+  const days = useMemo(() => lastSevenDays(), []);
+  const counts = useMemo(() => {
+    const c: Record<string, number> = {};
+    for (const p of rows ?? []) {
+      const k = dayKey(p.posted_at);
+      c[k] = (c[k] ?? 0) + 1;
+    }
+    return c;
+  }, [rows]);
+  const filtered = useMemo(
+    () =>
+      (rows ?? [])
+        .filter((p) => day === 'all' || dayKey(p.posted_at) === day)
+        .sort((a, b) => b.posted_at.localeCompare(a.posted_at)),
+    [rows, day]
+  );
+  const pages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  const cur = Math.min(page, pages);
+  const pageRows = filtered.slice((cur - 1) * PER_PAGE, cur * PER_PAGE);
 
   async function patch(id: number, body: Record<string, unknown>) {
     await fetch(`/api/social-posts/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -59,6 +105,25 @@ export default function AdminSocial() {
         </button>
       </div>
 
+      {/* date-wise: the last 7 days */}
+      <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1" data-testid="social-days">
+        {[{ key: 'all', label: 'সব (৭ দিন)' }, ...days].map((d) => {
+          const n = d.key === 'all' ? rows?.length ?? 0 : counts[d.key] ?? 0;
+          return (
+            <button
+              key={d.key}
+              onClick={() => setDay(d.key)}
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs font-bold transition ${
+                day === d.key ? 'border-brand bg-brand text-white' : 'border-line bg-surface text-ink-soft hover:text-ink'
+              }`}
+            >
+              {d.label}
+              <span className={`rounded-full px-1.5 text-[10px] ${day === d.key ? 'bg-white/25' : 'bg-overlay'}`}>{bnNum(n)}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {showForm && (
         <div className="rounded-2xl border border-line bg-surface p-4">
           <SocialSubmitForm admin onDone={() => load()} onCancel={() => setShowForm(false)} />
@@ -67,13 +132,16 @@ export default function AdminSocial() {
 
       {rows === null ? (
         <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>
-      ) : rows.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <p className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-ink-soft">
-          {view === 'pending' ? 'অপেক্ষমাণ কোনো পোস্ট নেই।' : 'কোনো পোস্ট নেই।'}
+          {day !== 'all' ? 'এই দিনে কোনো পোস্ট নেই।' : view === 'pending' ? 'অপেক্ষমাণ কোনো পোস্ট নেই।' : 'কোনো পোস্ট নেই।'}
         </p>
       ) : (
         <div className="space-y-3">
-          {rows.map((p) => (
+          <p className="text-xs font-semibold text-ink-soft">
+            মোট {bnNum(filtered.length)}টি পোস্ট · দেখানো হচ্ছে {bnNum((cur - 1) * PER_PAGE + 1)}–{bnNum(Math.min(cur * PER_PAGE, filtered.length))}
+          </p>
+          {pageRows.map((p) => (
             <div key={p.id} className="flex gap-3 rounded-2xl border border-line bg-surface p-3">
               {p.screenshot_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -113,6 +181,30 @@ export default function AdminSocial() {
               </div>
             </div>
           ))}
+          {pages > 1 && (
+            <nav className="flex flex-wrap items-center justify-center gap-1.5 pt-2" aria-label="পেজ" data-testid="social-pager">
+              <button disabled={cur === 1} onClick={() => setPage(cur - 1)} className={`${btn} border border-line bg-surface text-ink disabled:opacity-40`}>
+                ‹ আগের
+              </button>
+              {Array.from({ length: pages }, (_, k) => k + 1)
+                .filter((n) => n === 1 || n === pages || Math.abs(n - cur) <= 1)
+                .map((n, idx, arr) => (
+                  <span key={n} className="flex items-center gap-1.5">
+                    {idx > 0 && n - arr[idx - 1] > 1 && <span className="text-xs text-ink-soft">…</span>}
+                    <button
+                      onClick={() => setPage(n)}
+                      aria-current={n === cur ? 'page' : undefined}
+                      className={`${btn} min-w-8 ${n === cur ? 'bg-brand text-white' : 'border border-line bg-surface text-ink'}`}
+                    >
+                      {bnNum(n)}
+                    </button>
+                  </span>
+                ))}
+              <button disabled={cur === pages} onClick={() => setPage(cur + 1)} className={`${btn} border border-line bg-surface text-ink disabled:opacity-40`}>
+                পরের ›
+              </button>
+            </nav>
+          )}
         </div>
       )}
     </div>

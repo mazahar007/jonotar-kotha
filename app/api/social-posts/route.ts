@@ -23,13 +23,15 @@ export async function GET(req: NextRequest) {
   const wantsHidden = status === 'pending' || status === 'all';
   if (wantsHidden && !(await requireAdmin())) return err('অনুমতি নেই', 401);
   const hours = num(q.get('hours'));
+  // Admins page through a whole week (paginated in the panel); the public feed stays capped.
+  const maxLimit = (await requireAdmin()) ? 2000 : 100;
   const posts = await listSocialPosts({
     hours: hours && hours > 0 ? Math.min(hours, 24 * 30) : undefined,
     category: (q.get('category') || null) as SocialCategory | null,
     division_id: num(q.get('division_id')),
     district_id: num(q.get('district_id')),
     status: wantsHidden ? (status as 'pending' | 'all') : 'published',
-    limit: Math.min(num(q.get('limit')) ?? 60, 100),
+    limit: Math.min(num(q.get('limit')) ?? 60, maxLimit),
   });
   return ok(posts, 200);
 }
