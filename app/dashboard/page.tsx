@@ -218,13 +218,11 @@ function Dashboard() {
               </div>
             )}
             <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
-            <div className="absolute bottom-3 right-3 flex flex-wrap justify-end gap-2">
+            {/* phones/tablets: camera on the cover; on desktop the actions sit in one row beside the name */}
+            <div className="absolute bottom-3 right-3 lg:hidden">
               <button onClick={() => go('photos')} aria-label="কভার ছবি বদলান" className="flex h-9 items-center gap-1.5 rounded-full bg-black/55 px-3 text-xs font-bold text-white backdrop-blur transition hover:bg-black/70">
                 <IconCamera className="h-4 w-4" /> <span className="hidden sm:inline">কভার ছবি বদলান</span>
               </button>
-              <span className="hidden sm:block">
-                <ShareProfileButton path={profilePath(member)} name={member.name} compact />
-              </span>
             </div>
           </div>
           <div className="flex items-end gap-3 sm:gap-5 sm:px-6">
@@ -252,9 +250,19 @@ function Dashboard() {
                 {[member.profile?.occupation, member.home_breadcrumb || null].filter(Boolean).join(' · ') || `সদস্য ${timeAgoBn(member.created_at)} থেকে`}
               </p>
             </div>
-            <Link href={profilePath(member)} className="mb-1 hidden shrink-0 items-center gap-1 rounded-full border border-line px-3.5 py-2 text-xs font-bold text-ink-soft transition hover:bg-overlay hover:text-ink lg:inline-flex">
-              পাবলিক প্রোফাইল দেখুন ↗
-            </Link>
+            <div className="mb-1 hidden shrink-0 items-center gap-2 lg:flex" data-testid="profile-actions">
+              <button
+                type="button"
+                onClick={() => go('photos')}
+                className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-line px-3.5 text-xs font-bold text-ink-soft transition hover:bg-overlay hover:text-ink"
+              >
+                <IconCamera className="h-4 w-4" /> কভার ছবি বদলান
+              </button>
+              <ShareProfileButton path={profilePath(member)} name={member.name} outline />
+              <Link href={profilePath(member)} className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-full border border-line px-3.5 text-xs font-bold text-ink-soft transition hover:bg-overlay hover:text-ink">
+                পাবলিক প্রোফাইল দেখুন ↗
+              </Link>
+            </div>
           </div>
 
           {/* stats line (Facebook-style) */}

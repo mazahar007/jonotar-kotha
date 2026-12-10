@@ -3,7 +3,7 @@
 import { useState } from 'react';
 
 /** Share a member's public profile link (phone share sheet, else copy). */
-export default function ShareProfileButton({ path, name, compact = false, wide = false }: { path: string; name: string; compact?: boolean; wide?: boolean }) {
+export default function ShareProfileButton({ path, name, compact = false, wide = false, outline = false }: { path: string; name: string; compact?: boolean; wide?: boolean; outline?: boolean }) {
   const [copied, setCopied] = useState(false);
 
   async function share() {
@@ -31,7 +31,9 @@ export default function ShareProfileButton({ path, name, compact = false, wide =
       type="button"
       onClick={share}
       className={`inline-flex items-center gap-1.5 rounded-full font-bold transition ${
-        wide
+        outline
+          ? 'min-h-9 whitespace-nowrap border border-line px-3.5 text-xs text-ink-soft hover:bg-overlay hover:text-ink'
+          : wide
           ? 'min-h-11 w-full justify-center rounded-xl bg-overlay-strong text-sm text-ink'
           : compact
             ? 'bg-black/55 px-3 py-1.5 text-xs text-white backdrop-blur hover:bg-black/70'
