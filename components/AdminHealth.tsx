@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
+import Pager, { paginate } from './Pager';
 import {
   COMMON_TESTS,
   FACILITY_KINDS,
@@ -404,6 +405,9 @@ export default function AdminHealth() {
         )
       ) : (
         <AdminList
+          // 20 per page across all divisions, 15 once a বিভাগ or জেলা is picked
+          per={areaActive ? 15 : 20}
+          resetKey={`${view}|${q}|${fDiv}|${fDist}`}
           rows={
             (view === 'facility'
               ? data.facilities.filter((f) => inArea(f) && match(f.name, f.address, f.departments))
@@ -501,6 +505,8 @@ function Empty({ text }: { text: string }) {
 
 function AdminList({
   rows,
+  per,
+  resetKey,
   title,
   sub,
   onVerify,
@@ -509,6 +515,8 @@ function AdminList({
   busy,
 }: {
   rows: Row[];
+  per: number;
+  resetKey: string;
   title: (r: Row) => string;
   sub: (r: Row) => string;
   onVerify: (r: Row) => void;
@@ -516,10 +524,16 @@ function AdminList({
   onDelete: (r: Row) => void;
   busy: boolean;
 }) {
+  const [page, setPage] = useState(1);
+  useEffect(() => setPage(1), [resetKey, per]);
   if (rows.length === 0) return <Empty text="এখনো কিছু যোগ হয়নি — “+ নতুন যোগ করুন” চাপুন।" />;
+  const pg = paginate(rows, page, per);
   return (
-    <div className="space-y-2">
-      {rows.map((r) => {
+    <div className="space-y-2" data-testid="admin-health-list">
+      <p className="text-xs font-semibold text-ink-soft">
+        মোট {bnNum(rows.length)}টি · দেখানো হচ্ছে {bnNum(pg.from)}–{bnNum(pg.to)} · প্রতি পেজে {bnNum(per)}টি
+      </p>
+      {pg.rows.map((r) => {
         const at = r.verified_at as string | null;
         const stale = !at || Date.now() - new Date(at).getTime() > STALE;
         return (
@@ -549,6 +563,7 @@ function AdminList({
           </div>
         );
       })}
+      <Pager page={pg.page} pages={pg.pages} onPage={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }); }} testId="admin-health-pager" />
     </div>
   );
 }

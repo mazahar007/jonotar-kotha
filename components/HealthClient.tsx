@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Pager, { paginate } from '@/components/Pager';
 import { useRouter, useSearchParams } from 'next/navigation';
 import BottomNav from '@/components/BottomNav';
 import SectionHeader from '@/components/SectionHeader';
@@ -48,6 +49,16 @@ export default function HealthClient() {
   const [testName, setTestName] = useState('');
   const [nightOnly, setNightOnly] = useState(false);
   const [report, setReport] = useState<{ type: HealthTarget; id: number; label: string } | null>(null);
+  // 15 per page; any change of tab, area or search starts again at page 1.
+  const [page, setPage] = useState(1);
+  const listTop = useRef<HTMLDivElement | null>(null);
+  function turnPage(p: number) {
+    setPage(p);
+    requestAnimationFrame(() => {
+      const el = listTop.current;
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 110, behavior: 'smooth' });
+    });
+  }
 
   useEffect(() => {
     fetch('/api/health-services', { cache: 'no-store' })
@@ -153,6 +164,7 @@ export default function HealthClient() {
   };
 
   const onReport = (type: HealthTarget, id: number, label: string) => setReport({ type, id, label });
+  useEffect(() => setPage(1), [tab, q, division, district, specialty, testName, nightOnly]);
 
   return (
     <>
@@ -265,7 +277,7 @@ export default function HealthClient() {
           </div>
         )}
 
-        <div className="mt-5" data-testid={`health-tab-${tab}`}>
+        <div ref={listTop} className="mt-5" data-testid={`health-tab-${tab}`}>
           {data === null ? (
             <div className="grid gap-3 md:grid-cols-2">
               {[0, 1, 2, 3].map((i) => (
@@ -275,21 +287,30 @@ export default function HealthClient() {
           ) : data.needs_sql || counts[tab] === 0 ? (
             <Empty soon={!!data.needs_sql} />
           ) : tab === 'hospitals' ? (
-            <List items={hospitals} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
+            <List items={hospitals} page={page} onPage={turnPage} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
           ) : tab === 'pharmacy' ? (
-            <List items={pharmacies} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
+            <List items={pharmacies} page={page} onPage={turnPage} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
           ) : tab === 'ambulance' ? (
-            <List items={ambulances} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
+            <List items={ambulances} page={page} onPage={turnPage} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
           ) : tab === 'doctors' ? (
-            <List items={doctors} render={(d) => <DoctorCard key={d.id} d={d} onReport={onReport} />} />
+            <List items={doctors} page={page} onPage={turnPage} render={(d) => <DoctorCard key={d.id} d={d} onReport={onReport} />} />
           ) : testGroups.length === 0 ? (
             <NoMatch />
           ) : (
-            <div className="grid gap-4 lg:grid-cols-2">
-              {testGroups.map((g) => (
-                <TestGroup key={g.name} name={g.name} rows={g.rows} onReport={onReport} />
-              ))}
-            </div>
+            (() => {
+              const pg = paginate(testGroups, page, PER_PAGE);
+              return (
+                <>
+                  <Shown from={pg.from} to={pg.to} total={testGroups.length} />
+                  <div className="grid gap-4 lg:grid-cols-2">
+                    {pg.rows.map((g) => (
+                      <TestGroup key={g.name} name={g.name} rows={g.rows} onReport={onReport} />
+                    ))}
+                  </div>
+                  <Pager page={pg.page} pages={pg.pages} onPage={turnPage} testId="health-pager" />
+                </>
+              );
+            })()
           )}
         </div>
 
@@ -324,9 +345,27 @@ function Chips({ value, onChange, options, labelOf }: { value: string; onChange:
   );
 }
 
-function List<T>({ items, render }: { items: T[]; render: (x: T) => React.ReactNode }) {
+const PER_PAGE = 15;
+
+function Shown({ from, to, total }: { from: number; to: number; total: number }) {
+  if (total <= PER_PAGE) return null;
+  return (
+    <p className="mb-3 text-xs font-semibold text-ink-soft">
+      মোট {bnNum(total)}টি · দেখানো হচ্ছে {bnNum(from)}–{bnNum(to)}
+    </p>
+  );
+}
+
+function List<T>({ items, render, page, onPage }: { items: T[]; render: (x: T) => React.ReactNode; page: number; onPage: (p: number) => void }) {
   if (items.length === 0) return <NoMatch />;
-  return <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">{items.map(render)}</div>;
+  const pg = paginate(items, page, PER_PAGE);
+  return (
+    <>
+      <Shown from={pg.from} to={pg.to} total={items.length} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">{pg.rows.map(render)}</div>
+      <Pager page={pg.page} pages={pg.pages} onPage={onPage} testId="health-pager" />
+    </>
+  );
 }
 
 function Empty({ soon }: { soon: boolean }) {
