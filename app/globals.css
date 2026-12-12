@@ -807,3 +807,16 @@ select.input-dark option {
     radial-gradient(50% 120% at 90% 0%, rgba(139, 92, 246, 0.14), transparent 60%),
     linear-gradient(180deg, #0b1122 0%, #070b17 100%);
 }
+
+/* Admin on phones: a long name, slug or link inside any grid must never
+   widen the page (grid items would otherwise grow to their text width and
+   push cards and buttons off-screen). */
+.admin-content .grid > * {
+  min-width: 0;
+}
+.admin-content .flex > .flex-1 {
+  min-width: 0;
+}
+.admin-content {
+  overflow-wrap: anywhere;
+}
