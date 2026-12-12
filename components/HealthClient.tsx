@@ -41,7 +41,9 @@ export default function HealthClient() {
   const [tab, setTab] = useState<Tab>(TABS.some((t) => t.id === initial) ? initial : 'hospitals');
   const [data, setData] = useState<HealthData | null>(null);
   const [q, setQ] = useState('');
-  const [district, setDistrict] = useState('all');
+  // বিভাগ → জেলা filter ('all' or the id). Remembered on this phone.
+  const [division, setDivision] = useState<'all' | number>('all');
+  const [district, setDistrict] = useState<'all' | number>('all');
   const [specialty, setSpecialty] = useState('all');
   const [testName, setTestName] = useState('');
   const [nightOnly, setNightOnly] = useState(false);
@@ -63,16 +65,57 @@ export default function HealthClient() {
   }
 
   const query = q.trim().toLowerCase();
-  const districts = useMemo(() => {
-    const s = new Set<string>();
-    for (const f of data?.facilities ?? []) if (f.district_name) s.add(f.district_name);
-    return [...s].sort();
+  // Options come only from places that actually have entries.
+  const places = useMemo(() => {
+    const divs = new Map<number, string>();
+    const dists = new Map<number, { name: string; division_id: number }>();
+    const add = (did: number | null | undefined, dname: string | null | undefined, vid: number | null | undefined, vname: string | null | undefined) => {
+      if (vid && vname) divs.set(vid, vname);
+      if (did && dname && vid) dists.set(did, { name: dname, division_id: vid });
+    };
+    for (const f of data?.facilities ?? []) add(f.district_id, f.district_name, f.division_id, f.division_name);
+    for (const d of data?.doctors ?? []) add(d.effective_district_id, d.district_name, d.division_id, d.division_name);
+    return {
+      divisions: [...divs.entries()].sort((a, b) => a[1].localeCompare(b[1], 'bn')),
+      districts: [...dists.entries()].map(([id, v]) => ({ id, ...v })).sort((a, b) => a.name.localeCompare(b.name, 'bn')),
+    };
   }, [data]);
-  const inDistrict = (name?: string | null) => district === 'all' || !name || name === district;
+  const districtOptions = places.districts.filter((d) => division === 'all' || d.division_id === division);
+  const areaActive = division !== 'all' || district !== 'all';
+  const inArea = (divisionId?: number | null, districtId?: number | null) =>
+    (division === 'all' || divisionId === division) && (district === 'all' || districtId === district);
+
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('jk_health_area') || 'null');
+      if (saved) {
+        if (typeof saved.division === 'number') setDivision(saved.division);
+        if (typeof saved.district === 'number') setDistrict(saved.district);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+  function pickArea(v: 'all' | number, d: 'all' | number) {
+    setDivision(v);
+    setDistrict(d);
+    try {
+      localStorage.setItem('jk_health_area', JSON.stringify({ division: v, district: d }));
+    } catch {
+      /* ignore */
+    }
+  }
+  // A remembered area that has no entries any more would hide everything: drop it.
+  useEffect(() => {
+    if (!data || data.needs_sql) return;
+    if (division !== 'all' && !places.divisions.some(([id]) => id === division)) pickArea('all', 'all');
+    else if (district !== 'all' && !places.districts.some((d) => d.id === district)) pickArea(division, 'all');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, places]);
 
   const facilities = (kinds: string[]) =>
     (data?.facilities ?? []).filter(
-      (f) => kinds.includes(f.kind) && inDistrict(f.district_name) && has([f.name, f.address, f.departments, f.notes], query)
+      (f) => kinds.includes(f.kind) && inArea(f.division_id, f.district_id) && has([f.name, f.address, f.departments, f.notes], query)
     );
   const hospitals = facilities(['hospital', 'clinic', 'diagnostic']);
   const pharmacies = facilities(['pharmacy']).filter((f) => !nightOnly || f.open_night || f.is_24h);
@@ -81,7 +124,7 @@ export default function HealthClient() {
   const doctors = (data?.doctors ?? []).filter(
     (d) =>
       (specialty === 'all' || d.specialty === specialty) &&
-      inDistrict(d.district_name) &&
+      inArea(d.division_id, d.effective_district_id) &&
       has([d.name, d.specialty, d.degrees, d.facility_name, d.chamber], query)
   );
   const testNames = useMemo(() => {
@@ -92,12 +135,14 @@ export default function HealthClient() {
     const tq = (testName || query).toLowerCase();
     const m = new Map<string, HealthTest[]>();
     for (const t of data?.tests ?? []) {
+      if (!inArea(t.division_id, t.district_id)) continue;
       if (tq && !t.test_name.toLowerCase().includes(tq) && !(t.facility_name ?? '').toLowerCase().includes(tq)) continue;
       m.set(t.test_name, [...(m.get(t.test_name) ?? []), t]);
     }
     const low = (t: HealthTest) => t.price_min ?? t.price_max ?? Infinity;
     return [...m.entries()].map(([name, rows]) => ({ name, rows: rows.sort((a, b) => low(a) - low(b)) }));
-  }, [data, testName, query]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, testName, query, division, district]);
 
   const counts: Record<Tab, number> = {
     hospitals: (data?.facilities ?? []).filter((f) => ['hospital', 'clinic', 'diagnostic'].includes(f.kind)).length,
@@ -158,22 +203,47 @@ export default function HealthClient() {
             className="min-h-12 min-w-0 flex-1 rounded-2xl border border-line bg-surface px-4 text-[15px] text-ink outline-none focus:border-brand"
             aria-label="খুঁজুন"
           />
-          {districts.length > 1 && (
+        </div>
+
+        {/* বিভাগ → জেলা */}
+        {places.divisions.length > 0 && (
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:items-center" data-testid="health-area">
             <select
-              value={district}
-              onChange={(e) => setDistrict(e.target.value)}
-              className="min-h-12 rounded-2xl border border-line bg-surface px-4 text-sm text-ink outline-none focus:border-brand"
-              aria-label="জেলা"
+              value={division}
+              onChange={(e) => pickArea(e.target.value === 'all' ? 'all' : Number(e.target.value), 'all')}
+              className="min-h-12 min-w-0 rounded-2xl border border-line bg-surface px-4 text-sm text-ink outline-none focus:border-brand sm:w-52"
+              aria-label="বিভাগ"
             >
-              <option value="all">সব জেলা</option>
-              {districts.map((d) => (
-                <option key={d} value={d}>
-                  {d}
+              <option value="all">সব বিভাগ</option>
+              {places.divisions.map(([id, name]) => (
+                <option key={id} value={id}>
+                  {name}
                 </option>
               ))}
             </select>
-          )}
-        </div>
+            <select
+              value={district}
+              onChange={(e) => pickArea(division, e.target.value === 'all' ? 'all' : Number(e.target.value))}
+              className="min-h-12 min-w-0 rounded-2xl border border-line bg-surface px-4 text-sm text-ink outline-none focus:border-brand sm:w-52"
+              aria-label="জেলা"
+            >
+              <option value="all">সব জেলা</option>
+              {districtOptions.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name}
+                </option>
+              ))}
+            </select>
+            {areaActive && (
+              <button
+                onClick={() => pickArea('all', 'all')}
+                className="col-span-2 min-h-10 rounded-xl px-3 text-sm font-bold text-brand underline underline-offset-2 sm:col-span-1"
+              >
+                ✕ এলাকার ফিল্টার মুছুন
+              </button>
+            )}
+          </div>
+        )}
 
         {tab === 'doctors' && specialties.length > 0 && (
           <Chips value={specialty} onChange={setSpecialty} options={['all', ...specialties]} labelOf={(s) => (s === 'all' ? 'সব বিশেষজ্ঞ' : s)} />
@@ -288,8 +358,8 @@ function Badge({ tone, children }: { tone: string; children: React.ReactNode }) 
   return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}>{children}</span>;
 }
 
-function CallButton({ phone, label = 'কল করুন' }: { phone: string; label?: string }) {
-  const first = phone.split(/[,/]/)[0].replace(/[^0-9+]/g, '');
+function CallButton({ phone, label = 'কল করুন' }: { phone?: string | null; label?: string }) {
+  const first = (phone || '').split(/[,/]/)[0].replace(/[^0-9+]/g, '');
   if (!first) return null;
   return (
     <a href={`tel:${first}`} className="btn-gradient inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white">

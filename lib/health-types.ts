@@ -27,6 +27,8 @@ export interface HealthFacility {
   sort_order: number;
   created_at: string;
   district_name?: string | null;
+  division_id?: number | null;
+  division_name?: string | null;
   is_demo?: boolean;
 }
 
@@ -47,6 +49,10 @@ export interface HealthDoctor {
   created_at: string;
   facility_name?: string | null;
   district_name?: string | null;
+  /** The doctor's own district, else the chamber hospital's. */
+  effective_district_id?: number | null;
+  division_id?: number | null;
+  division_name?: string | null;
   is_demo?: boolean;
 }
 
@@ -61,6 +67,8 @@ export interface HealthTest {
   facility_name?: string | null;
   facility_phone?: string | null;
   facility_address?: string | null;
+  district_id?: number | null;
+  division_id?: number | null;
   is_demo?: boolean;
 }
 

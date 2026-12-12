@@ -1,5 +1,5 @@
 import { getSupabase } from './supabase';
-import { getDistricts } from './store';
+import { getDistricts, getDivisions } from './store';
 import {
   FACILITY_KINDS,
   type FacilityKind,
@@ -73,30 +73,42 @@ function demo() {
 
 /* ---------- read ---------- */
 
-async function districtNames(): Promise<Map<number, string>> {
-  const ds = await getDistricts().catch(() => []);
-  return new Map(ds.map((d) => [d.id, d.name_bn]));
+interface Geo {
+  district: Map<number, { name: string; division_id: number }>;
+  division: Map<number, string>;
+}
+async function districtNames(): Promise<Geo> {
+  const [ds, dv] = await Promise.all([getDistricts().catch(() => []), getDivisions().catch(() => [])]);
+  return {
+    district: new Map(ds.map((d) => [d.id, { name: d.name_bn, division_id: d.division_id }])),
+    division: new Map(dv.map((d) => [d.id, d.name_bn])),
+  };
 }
 
-function decorate(f: HealthFacility[], d: HealthDoctor[], t: HealthTest[], names: Map<number, string>): HealthData {
+function decorate(f: HealthFacility[], d: HealthDoctor[], t: HealthTest[], geo: Geo): HealthData {
   const byId = new Map(f.map((x) => [x.id, x]));
+  const where = (districtId: number | null | undefined) => {
+    const di = districtId ? geo.district.get(districtId) : undefined;
+    return {
+      district_name: di?.name ?? null,
+      division_id: di?.division_id ?? null,
+      division_name: di ? (geo.division.get(di.division_id) ?? null) : null,
+    };
+  };
   return {
     facilities: f
-      .map((x) => ({ ...x, district_name: x.district_id ? (names.get(x.district_id) ?? null) : null }))
+      .map((x) => ({ ...x, ...where(x.district_id) }))
       .sort((a, b) => a.sort_order - b.sort_order || Number(b.is_24h) - Number(a.is_24h) || a.id - b.id),
     doctors: d.map((x) => {
       const fac = x.facility_id ? byId.get(x.facility_id) : undefined;
-      return {
-        ...x,
-        facility_name: fac?.name ?? null,
-        district_name: x.district_id ? (names.get(x.district_id) ?? null) : fac?.district_id ? (names.get(fac.district_id) ?? null) : null,
-      };
+      const did = x.district_id ?? fac?.district_id ?? null;
+      return { ...x, facility_name: fac?.name ?? null, effective_district_id: did, ...where(did) };
     }),
     tests: t
       .filter((x) => byId.has(x.facility_id))
       .map((x) => {
         const fac = byId.get(x.facility_id)!;
-        return { ...x, facility_name: fac.name, facility_phone: fac.phone, facility_address: fac.address };
+        return { ...x, facility_name: fac.name, facility_phone: fac.phone, facility_address: fac.address, district_id: fac.district_id, division_id: where(fac.district_id).division_id };
       }),
   };
 }
@@ -205,7 +217,13 @@ export async function saveHealthRow(entity: HealthEntity, id: number | null, bod
     const list = demoList(entity) as Record<string, unknown>[];
     if (id == null) {
       const db = demo();
-      const created = { ...row, id: ++db.seq, created_at: new Date().toISOString() };
+      // same defaults the database columns have
+      const defaults: Record<HealthEntity, Record<string, unknown>> = {
+        facility: { address: '', phone: '', departments: '', notes: '', is_24h: false, open_night: false, govt: false, sort_order: 100, district_id: null },
+        doctor: { specialty: '', degrees: '', chamber: '', days: '', time_text: '', serial_phone: '', facility_id: null, district_id: null, fee_min: null, fee_max: null },
+        test: { price_min: null, price_max: null },
+      };
+      const created = { ...defaults[entity], ...row, id: ++db.seq, created_at: new Date().toISOString() };
       list.push(created);
       return created;
     }
