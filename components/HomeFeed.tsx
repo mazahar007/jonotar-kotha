@@ -6,6 +6,7 @@ import CommunityBoards from './CommunityBoards';
 import EmergencyBanner from './EmergencyBanner';
 import HomeMemberSections from './HomeMemberSections';
 import HomeServicesSection from './HomeServicesSection';
+import HomeSocialSection from './HomeSocialSection';
 import HomeSection from './HomeSection';
 import HomeStatsStrip from './HomeStatsStrip';
 import RoadsExplorer from './RoadsExplorer';
@@ -31,7 +32,7 @@ export default function HomeFeed({
 }) {
   return (
     <>
-      <HomeSection orb="mid-left" tone="brand">
+      <HomeSection orb="mid-left" tone="brand" band>
         <SafetyScoreSection />
       </HomeSection>
 
@@ -42,12 +43,17 @@ export default function HomeFeed({
       </section>
 
       {/* সেবা ডিরেক্টরি — district-wise hospital / police / fire / ambulance numbers. */}
-      <HomeSection orb="top-left" tone="teal" band>
+      <HomeSection orb="top-left" tone="teal">
         <HomeServicesSection />
       </HomeSection>
 
-      <HomeSection orb="bottom-right" tone="violet">
+      <HomeSection orb="bottom-right" tone="violet" band>
         <RoadsExplorer variant="home" />
+      </HomeSection>
+
+      {/* সোশ্যাল মিডিয়া থেকে — right below "এই মুহূর্তে রাস্তায়" (user request). */}
+      <HomeSection orb="top-right" tone="teal">
+        <HomeSocialSection />
       </HomeSection>
 
       <HomeSection orb="top-right" tone="violet" band>
