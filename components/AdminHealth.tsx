@@ -54,7 +54,11 @@ export default function AdminHealth() {
   const ask = useConfirm();
   const [view, setView] = useState<View>('facility');
   const [data, setData] = useState<AdminData | null>(null);
-  const [districts, setDistricts] = useState<{ id: number; name_bn: string }[]>([]);
+  const [districts, setDistricts] = useState<{ id: number; name_bn: string; division_id: number }[]>([]);
+  const [divisions, setDivisions] = useState<{ id: number; name_bn: string }[]>([]);
+  // বিভাগ → জেলা filter for the lists ('all' or an id)
+  const [fDiv, setFDiv] = useState<'all' | number>('all');
+  const [fDist, setFDist] = useState<'all' | number>('all');
   const [editing, setEditing] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -69,6 +73,10 @@ export default function AdminHealth() {
     fetch('/api/locations/districts')
       .then((r) => (r.ok ? r.json() : []))
       .then((d) => Array.isArray(d) && setDistricts(d))
+      .catch(() => {});
+    fetch('/api/locations/divisions')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => Array.isArray(d) && setDivisions(d))
       .catch(() => {});
   }, [load]);
 
@@ -110,6 +118,22 @@ export default function AdminHealth() {
 
   const query = q.trim().toLowerCase();
   const match = (...xs: (string | null | undefined)[]) => !query || xs.some((x) => (x ?? '').toLowerCase().includes(query));
+
+  // What the current list is made of → options (with counts) and the filter.
+  const geoOf = (view0: View) => {
+    if (!data) return [] as { division_id?: number | null; district_id?: number | null }[];
+    if (view0 === 'facility') return data.facilities;
+    if (view0 === 'doctor') return data.doctors.map((d) => ({ division_id: d.division_id, district_id: d.effective_district_id }));
+    return data.tests;
+  };
+  const inArea = (r: { division_id?: number | null; district_id?: number | null }) =>
+    (fDiv === 'all' || r.division_id === fDiv) && (fDist === 'all' || r.district_id === fDist);
+  const geoRows = geoOf(view);
+  const divCount = (id: number) => geoRows.filter((r) => r.division_id === id).length;
+  const distCount = (id: number) => geoRows.filter((r) => r.district_id === id).length;
+  const noArea = geoRows.filter((r) => !r.district_id).length;
+  const areaActive = fDiv !== 'all' || fDist !== 'all';
+  const shownDistricts = districts.filter((d) => (fDiv === 'all' || d.division_id === fDiv) && (distCount(d.id) > 0 || fDist === d.id));
 
   const tabs: { id: View; label: string; n: number }[] = [
     { id: 'facility', label: '🏥 প্রতিষ্ঠান', n: data?.facilities.length ?? 0 },
@@ -188,7 +212,7 @@ export default function AdminHealth() {
                 <Field label="ফোন (একাধিক হলে কমা দিন)">
                   <input className={inputCls} value={val('phone')} onChange={(e) => set('phone', e.target.value)} inputMode="tel" maxLength={60} />
                 </Field>
-                <DistrictSelect districts={districts} value={val('district_id')} onChange={(v) => set('district_id', v)} />
+                <DistrictSelect districts={districts} divisions={divisions} value={val('district_id')} onChange={(v) => set('district_id', v)} />
                 <Field label="ঠিকানা" wide>
                   <input className={inputCls} value={val('address')} onChange={(e) => set('address', e.target.value)} maxLength={250} />
                 </Field>
@@ -251,7 +275,7 @@ export default function AdminHealth() {
                 <Field label="সিরিয়ালের নম্বর">
                   <input className={inputCls} value={val('serial_phone')} onChange={(e) => set('serial_phone', e.target.value)} inputMode="tel" maxLength={60} />
                 </Field>
-                <DistrictSelect districts={districts} value={val('district_id')} onChange={(v) => set('district_id', v)} />
+                <DistrictSelect districts={districts} divisions={divisions} value={val('district_id')} onChange={(v) => set('district_id', v)} />
               </>
             )}
             {view === 'test' && (
@@ -298,7 +322,49 @@ export default function AdminHealth() {
       )}
 
       {view !== 'feedback' && !editing && (
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="খুঁজুন…" className={inputCls} aria-label="খুঁজুন" />
+        <div className="space-y-2">
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="খুঁজুন…" className={inputCls} aria-label="খুঁজুন" />
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center" data-testid="admin-health-area">
+            <select
+              className={`${inputCls} sm:w-56`}
+              aria-label="বিভাগ"
+              value={fDiv}
+              onChange={(e) => {
+                setFDiv(e.target.value === 'all' ? 'all' : Number(e.target.value));
+                setFDist('all');
+              }}
+            >
+              <option value="all">সব বিভাগ ({bnNum(geoRows.length)})</option>
+              {divisions
+                .filter((d) => divCount(d.id) > 0 || fDiv === d.id)
+                .map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name_bn} ({bnNum(divCount(d.id))})
+                  </option>
+                ))}
+            </select>
+            <select className={`${inputCls} sm:w-56`} aria-label="জেলা" value={fDist} onChange={(e) => setFDist(e.target.value === 'all' ? 'all' : Number(e.target.value))}>
+              <option value="all">সব জেলা</option>
+              {shownDistricts.map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name_bn} ({bnNum(distCount(d.id))})
+                </option>
+              ))}
+            </select>
+            {areaActive && (
+              <button
+                onClick={() => {
+                  setFDiv('all');
+                  setFDist('all');
+                }}
+                className="col-span-2 min-h-10 rounded-xl px-3 text-sm font-bold text-brand underline underline-offset-2 sm:col-span-1"
+              >
+                ✕ ফিল্টার মুছুন
+              </button>
+            )}
+            {noArea > 0 && !areaActive && <span className="col-span-2 text-xs text-amber-300 sm:col-span-1">⚠️ {bnNum(noArea)}টির জেলা দেওয়া নেই</span>}
+          </div>
+        </div>
       )}
 
       {/* ---------- lists ---------- */}
@@ -340,10 +406,10 @@ export default function AdminHealth() {
         <AdminList
           rows={
             (view === 'facility'
-              ? data.facilities.filter((f) => match(f.name, f.address, f.departments))
+              ? data.facilities.filter((f) => inArea(f) && match(f.name, f.address, f.departments))
               : view === 'doctor'
-                ? data.doctors.filter((d) => match(d.name, d.specialty, d.facility_name))
-                : data.tests.filter((t) => match(t.test_name, t.facility_name))) as unknown as Row[]
+                ? data.doctors.filter((d) => inArea({ division_id: d.division_id, district_id: d.effective_district_id }) && match(d.name, d.specialty, d.facility_name))
+                : data.tests.filter((t) => inArea(t) && match(t.test_name, t.facility_name))) as unknown as Row[]
           }
           title={(r) =>
             view === 'facility'
@@ -398,15 +464,31 @@ function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; labe
   );
 }
 
-function DistrictSelect({ districts, value, onChange }: { districts: { id: number; name_bn: string }[]; value: string | number; onChange: (v: string) => void }) {
+function DistrictSelect({
+  districts,
+  divisions,
+  value,
+  onChange,
+}: {
+  districts: { id: number; name_bn: string; division_id: number }[];
+  divisions: { id: number; name_bn: string }[];
+  value: string | number;
+  onChange: (v: string) => void;
+}) {
   return (
-    <Field label="জেলা">
+    <Field label="বিভাগ → জেলা">
       <select className={inputCls} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}>
-        <option value="">— জেলা —</option>
-        {districts.map((d) => (
-          <option key={d.id} value={d.id}>
-            {d.name_bn}
-          </option>
+        <option value="">— জেলা বেছে নিন —</option>
+        {divisions.map((dv) => (
+          <optgroup key={dv.id} label={dv.name_bn}>
+            {districts
+              .filter((d) => d.division_id === dv.id)
+              .map((d) => (
+                <option key={d.id} value={d.id}>
+                  {d.name_bn}
+                </option>
+              ))}
+          </optgroup>
         ))}
       </select>
     </Field>
