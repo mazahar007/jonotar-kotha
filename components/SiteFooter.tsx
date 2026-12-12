@@ -12,6 +12,7 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
       { label: 'রোড ও মোড়ের অবস্থা', href: '/roads' },
       { label: 'রক্তদাতা খুঁজুন', href: '/blood' },
       { label: 'স্বাস্থ্য সেবা', href: '/health' },
+      { label: 'আজকের বাজারদর', href: '/bazar' },
       { label: 'সোশ্যাল মিডিয়া লাইভ', href: '/social' },
     ],
   },

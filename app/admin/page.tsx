@@ -18,6 +18,7 @@ import AdminWelcome from '@/components/AdminWelcome';
 import AdminUsers from '@/components/AdminUsers';
 import AdminServices from '@/components/AdminServices';
 import AdminHealth from '@/components/AdminHealth';
+import AdminBazar from '@/components/AdminBazar';
 import AdminReportMedia from '@/components/AdminReportMedia';
 import AdminInbox from '@/components/AdminInbox';
 import ForceLightTheme from '@/components/ForceLightTheme';
@@ -25,7 +26,7 @@ import AdminSurveys from '@/components/AdminSurveys';
 import { ConfirmProvider, useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from '@/components/adminStyles';
 
-type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'guides' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'admins' | 'services' | 'health' | 'messages' | 'settings';
+type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'guides' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'admins' | 'services' | 'health' | 'bazar' | 'messages' | 'settings';
 
 const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'dashboard', label: 'ড্যাশবোর্ড', endpoint: '' },
@@ -50,6 +51,7 @@ const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'admins', label: 'অ্যাডমিন ইউজার', endpoint: '' },
   { id: 'services', label: 'সেবা ডিরেক্টরি', endpoint: '' },
   { id: 'health', label: 'স্বাস্থ্য সেবা', endpoint: '' },
+  { id: 'bazar', label: 'বাজারদর', endpoint: '' },
   { id: 'settings', label: 'সেটিংস', endpoint: '' },
 ];
 
@@ -115,6 +117,7 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
   admins: [],
   services: [],
   health: [],
+  bazar: [],
   messages: [],
   dashboard: [],
   // Managed by a dedicated UI (AdminSettings), not the generic form.
@@ -125,7 +128,7 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
 const NAV_GROUPS: { title: string; tabs: Tab[] }[] = [
   { title: 'অনুমোদন', tabs: ['reports', 'social', 'comments', 'members', 'messages', 'sos'] },
   { title: 'প্রকাশ করুন', tabs: ['broadcasts', 'push', 'surveys', 'roads', 'welcome'] },
-  { title: 'তথ্য ব্যবস্থাপনা', tabs: ['services', 'health', 'categories', 'volunteers', 'donors', 'evidence', 'guides', 'shelters'] },
+  { title: 'তথ্য ব্যবস্থাপনা', tabs: ['services', 'health', 'bazar', 'categories', 'volunteers', 'donors', 'evidence', 'guides', 'shelters'] },
   { title: 'এলাকা ও সেটিংস', tabs: ['locations', 'admins', 'settings'] },
 ];
 
@@ -400,6 +403,8 @@ function AdminPageInner() {
           <AdminServices />
         ) : tab === 'health' ? (
           <AdminHealth />
+        ) : tab === 'bazar' ? (
+          <AdminBazar />
         ) : tab === 'admins' ? (
           <AdminUsers />
         ) : tab === 'settings' ? (

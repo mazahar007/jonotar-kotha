@@ -7,6 +7,7 @@ import EmergencyBanner from './EmergencyBanner';
 import HomeMemberSections from './HomeMemberSections';
 import HomeServicesSection from './HomeServicesSection';
 import HomeSocialSection from './HomeSocialSection';
+import HomeBazarSection from './HomeBazarSection';
 import HomeSection from './HomeSection';
 import HomeStatsStrip from './HomeStatsStrip';
 import RoadsExplorer from './RoadsExplorer';
@@ -56,7 +57,12 @@ export default function HomeFeed({
         <HomeSocialSection />
       </HomeSection>
 
-      <HomeSection orb="top-right" tone="violet" band>
+      {/* আজকের বাজারদর — a reason to come back every day. */}
+      <HomeSection orb="top-left" tone="brand" band>
+        <HomeBazarSection />
+      </HomeSection>
+
+      <HomeSection orb="top-right" tone="violet">
         {/* Phase 28 — lg: 2×2 grid so the leaderboard box matches the stats
             box (same top + bottom): row 1 = heading | tabs, row 2 = stats |
             leaderboard. Phones stack in DOM order. */}

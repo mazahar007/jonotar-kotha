@@ -80,6 +80,8 @@ export async function middleware(req: NextRequest) {
         pathname === '/api/social-posts' ||
         // Phase 36 — public "তথ্য ভুল? জানান" box (throttled in the handler)
         pathname === '/api/health-services/feedback' ||
+        // Phase 37 — বাজারদর price reports (handler checks the member session)
+        pathname === '/api/bazar/prices' ||
         isRoadUpdate ||
         isQuickPost ||
         isRoadSubmit ||
