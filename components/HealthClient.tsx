@@ -48,7 +48,7 @@ export default function HealthClient() {
   const [report, setReport] = useState<{ type: HealthTarget; id: number; label: string } | null>(null);
 
   useEffect(() => {
-    fetch('/api/health', { cache: 'no-store' })
+    fetch('/api/health-services', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setData(d ?? { facilities: [], doctors: [], tests: [] }))
       .catch(() => setData({ facilities: [], doctors: [], tests: [] }));
@@ -456,7 +456,7 @@ function ReportModal({ target, onClose }: { target: { type: HealthTarget; id: nu
     if (message.trim().length < 3) return setErr('কী ভুল আছে লিখুন');
     setBusy(true);
     try {
-      const res = await fetch('/api/health/feedback', {
+      const res = await fetch('/api/health-services/feedback', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ target_type: target.type, target_id: target.id, message, contact }),

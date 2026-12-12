@@ -79,7 +79,7 @@ export async function middleware(req: NextRequest) {
         // pending; the handler returns 401 for guests.
         pathname === '/api/social-posts' ||
         // Phase 36 — public "তথ্য ভুল? জানান" box (throttled in the handler)
-        pathname === '/api/health/feedback' ||
+        pathname === '/api/health-services/feedback' ||
         isRoadUpdate ||
         isQuickPost ||
         isRoadSubmit ||
