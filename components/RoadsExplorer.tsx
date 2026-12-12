@@ -240,9 +240,9 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
         <SampleSectionHead
           badge="রাস্তা"
           color="amber"
-          title="রোড ও মোড়ের"
-          gradient="লাইভ অবস্থা"
-          subtext="কোথায় জ্যাম, কোথায় রাস্তা ভাঙা, বিদ্যুৎ আছে কি নেই — এক ট্যাপে জানুন ও জানান।"
+          title="এই মুহূর্তে"
+          gradient="রাস্তায়"
+          subtext="⏱ গত কয়েক ঘণ্টার আপডেট — কোথায় জ্যাম, পানি জমেছে, বিদ্যুৎ আছে কি নেই; এক ট্যাপে জানুন ও জানান।"
           size="page"
           stacked
         />

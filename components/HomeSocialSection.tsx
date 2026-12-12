@@ -49,8 +49,8 @@ export default function HomeSocialSection() {
       <SampleSectionHead
         badge="সোশ্যাল লাইভ"
         color="teal"
-        title="সোশ্যাল মিডিয়ায়"
-        gradient="সর্বশেষ ১২ ঘণ্টা"
+        title="সোশ্যাল মিডিয়া"
+        gradient="থেকে"
         subtext="এলাকার ফেসবুক গ্রুপ ও পেজের গুরুত্বপূর্ণ আর ভাইরাল পোস্ট — ট্রেন আপডেট থেকে রক্তের প্রয়োজন পর্যন্ত।"
         size="page"
         stacked

@@ -1,0 +1,472 @@
+'use client';
+
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useConfirm } from '@/components/ConfirmProvider';
+import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
+import {
+  COMMON_TESTS,
+  FACILITY_KINDS,
+  kindOf,
+  priceLabel,
+  SPECIALTIES,
+  type HealthDoctor,
+  type HealthFacility,
+  type HealthFeedback,
+  type HealthTest,
+} from '@/lib/health-types';
+import { bnNum, timeAgoBn } from '@/lib/time';
+
+const inputCls = 'w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-brand';
+const labelCls = 'mb-1.5 block text-xs font-semibold text-ink-soft';
+const STALE = 30 * 86_400_000;
+
+type Entity = 'facility' | 'doctor' | 'test';
+type View = Entity | 'feedback';
+type Row = Record<string, unknown> & { id: number };
+interface AdminData {
+  facilities: HealthFacility[];
+  doctors: HealthDoctor[];
+  tests: HealthTest[];
+  feedback: HealthFeedback[];
+  needs_sql?: boolean;
+}
+
+async function post(body: unknown) {
+  const res = await fetch('/api/admin/health', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.error || 'কাজটি করা যায়নি');
+  return d;
+}
+
+const EMPTY: Record<Entity, Row> = {
+  facility: { id: 0, kind: 'hospital', name: '', phone: '', address: '', district_id: '', departments: '', notes: '', is_24h: false, open_night: false, govt: false, sort_order: 100 },
+  doctor: { id: 0, name: '', specialty: '', degrees: '', facility_id: '', chamber: '', days: '', time_text: '', fee_min: '', fee_max: '', serial_phone: '', district_id: '' },
+  test: { id: 0, facility_id: '', test_name: '', price_min: '', price_max: '' },
+};
+
+/**
+ * Admin "স্বাস্থ্য সেবা": hospitals / clinics / diagnostics / pharmacies /
+ * ambulances, doctors' chambers, test prices, and the visitors' "তথ্য ভুল?"
+ * reports. Saving a row, or "✓ আজ যাচাই", stamps it as checked today — that
+ * date is what visitors see as "শেষ যাচাই".
+ */
+export default function AdminHealth() {
+  const ask = useConfirm();
+  const [view, setView] = useState<View>('facility');
+  const [data, setData] = useState<AdminData | null>(null);
+  const [districts, setDistricts] = useState<{ id: number; name_bn: string }[]>([]);
+  const [editing, setEditing] = useState<Row | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [q, setQ] = useState('');
+
+  const load = useCallback(async () => {
+    const d = await fetch('/api/admin/health', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    setData(d ?? { facilities: [], doctors: [], tests: [], feedback: [] });
+  }, []);
+  useEffect(() => {
+    load();
+    fetch('/api/locations/districts')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => Array.isArray(d) && setDistricts(d))
+      .catch(() => {});
+  }, [load]);
+
+  const facilityName = useMemo(() => new Map((data?.facilities ?? []).map((f) => [f.id, f.name])), [data]);
+  const openFeedback = (data?.feedback ?? []).filter((f) => !f.resolved).length;
+
+  async function run(body: unknown, ok: string) {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await post(body);
+      setMsg({ ok: true, text: ok });
+      await load();
+      return true;
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : 'কাজটি করা যায়নি' });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function save() {
+    if (!editing || view === 'feedback') return;
+    const { id, ...rest } = editing;
+    const payload: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(rest)) {
+      if (['created_at', 'verified_at', 'district_name', 'facility_name', 'facility_phone', 'facility_address', 'is_demo'].includes(k)) continue;
+      payload[k] = v;
+    }
+    if (await run({ action: 'save', entity: view, id: id || null, data: payload }, id ? 'সংরক্ষণ হয়েছে' : 'যোগ হয়েছে')) setEditing(null);
+  }
+
+  async function remove(entity: Entity, id: number, label: string) {
+    const extra = entity === 'facility' ? ' এই প্রতিষ্ঠানের সব টেস্টের দামও মুছে যাবে।' : '';
+    if (!(await ask({ message: `“${label}” মুছে যাবে।${extra}` }))) return;
+    run({ action: 'delete', entity, id }, 'মুছে ফেলা হয়েছে');
+  }
+
+  const query = q.trim().toLowerCase();
+  const match = (...xs: (string | null | undefined)[]) => !query || xs.some((x) => (x ?? '').toLowerCase().includes(query));
+
+  const tabs: { id: View; label: string; n: number }[] = [
+    { id: 'facility', label: '🏥 প্রতিষ্ঠান', n: data?.facilities.length ?? 0 },
+    { id: 'doctor', label: '👨‍⚕️ ডাক্তার', n: data?.doctors.length ?? 0 },
+    { id: 'test', label: '🧪 টেস্টের দাম', n: data?.tests.length ?? 0 },
+    { id: 'feedback', label: '⚠️ তথ্য ভুল রিপোর্ট', n: openFeedback },
+  ];
+
+  const set = (k: string, v: unknown) => setEditing((e) => (e ? { ...e, [k]: v } : e));
+  const val = (k: string) => (editing?.[k] ?? '') as string | number;
+
+  return (
+    <div className="space-y-4">
+      <p className="rounded-2xl border border-line bg-surface p-3.5 text-xs leading-relaxed text-ink-soft">
+        🩺 এখানে যা যোগ করবেন তা <b>/health</b> পেজে সবাই দেখবে। সংরক্ষণ করলে বা “✓ আজ যাচাই” চাপলে “শেষ যাচাই” আজকের তারিখ হয় — ৩০ দিনের পুরনো তথ্য হলুদ দেখায়, ফোন করে মিলিয়ে নিন।
+        শুধু নিজে যাচাই করা তথ্য দিন।
+      </p>
+      {data?.needs_sql && (
+        <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm font-semibold text-ink">
+          ⚠️ ডাটাবেসে স্বাস্থ্য সেবার টেবিল নেই — Supabase SQL Editor-এ <b>supabase/schema-v25-health.sql</b> চালান, তারপর এই পেজ রিফ্রেশ করুন।
+        </p>
+      )}
+
+      <div className="flex flex-wrap items-center gap-2">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            onClick={() => {
+              setView(t.id);
+              setEditing(null);
+              setMsg(null);
+              setQ('');
+            }}
+            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${view === t.id ? 'bg-brand text-white' : 'bg-surface text-ink-soft'}`}
+          >
+            {t.label}
+            <span className={`rounded-full px-1.5 text-[10px] ${view === t.id ? 'bg-white/25' : t.id === 'feedback' && t.n ? 'bg-red-500 text-white' : 'bg-overlay'}`}>{bnNum(t.n)}</span>
+          </button>
+        ))}
+        {view !== 'feedback' && !editing && (
+          <button
+            onClick={() => {
+              setEditing({ ...EMPTY[view] });
+              setMsg(null);
+            }}
+            className="btn-gradient ml-auto rounded-lg px-3 py-1.5 text-xs font-bold text-white"
+          >
+            + নতুন যোগ করুন
+          </button>
+        )}
+      </div>
+
+      {msg && <p className={`text-sm font-semibold ${msg.ok ? 'text-emerald-300' : 'text-red-300'}`}>{msg.text}</p>}
+
+      {/* ---------- form ---------- */}
+      {editing && view !== 'feedback' && (
+        <div className="space-y-3 rounded-2xl border border-line bg-surface p-4">
+          <p className="font-bold text-ink">
+            {editing.id ? 'এডিট করুন' : 'নতুন যোগ করুন'} — {view === 'facility' ? 'প্রতিষ্ঠান' : view === 'doctor' ? 'ডাক্তার' : 'টেস্টের দাম'}
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {view === 'facility' && (
+              <>
+                <Field label="ধরন">
+                  <select className={inputCls} value={val('kind')} onChange={(e) => set('kind', e.target.value)}>
+                    {FACILITY_KINDS.map((k) => (
+                      <option key={k.key} value={k.key}>
+                        {k.emoji} {k.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="নাম *">
+                  <input className={inputCls} value={val('name')} onChange={(e) => set('name', e.target.value)} maxLength={150} placeholder="যেমন: … জেনারেল হাসপাতাল" />
+                </Field>
+                <Field label="ফোন (একাধিক হলে কমা দিন)">
+                  <input className={inputCls} value={val('phone')} onChange={(e) => set('phone', e.target.value)} inputMode="tel" maxLength={60} />
+                </Field>
+                <DistrictSelect districts={districts} value={val('district_id')} onChange={(v) => set('district_id', v)} />
+                <Field label="ঠিকানা" wide>
+                  <input className={inputCls} value={val('address')} onChange={(e) => set('address', e.target.value)} maxLength={250} />
+                </Field>
+                <Field label="বিভাগ / সেবা (কমা দিয়ে)" wide>
+                  <input className={inputCls} value={val('departments')} onChange={(e) => set('departments', e.target.value)} maxLength={400} placeholder="জরুরি বিভাগ, মেডিসিন, শিশু, গাইনি…" />
+                </Field>
+                <Field label="অন্যান্য তথ্য" wide>
+                  <input className={inputCls} value={val('notes')} onChange={(e) => set('notes', e.target.value)} maxLength={400} placeholder="যেমন: আইসিইউ আছে, এসি অ্যাম্বুলেন্স…" />
+                </Field>
+                <div className="flex flex-wrap gap-2 sm:col-span-2">
+                  <Toggle on={!!editing.is_24h} onClick={() => set('is_24h', !editing.is_24h)} label="২৪ ঘণ্টা খোলা" />
+                  <Toggle on={!!editing.open_night} onClick={() => set('open_night', !editing.open_night)} label="🌙 রাতে খোলা" />
+                  <Toggle on={!!editing.govt} onClick={() => set('govt', !editing.govt)} label="সরকারি" />
+                </div>
+              </>
+            )}
+            {view === 'doctor' && (
+              <>
+                <Field label="ডাক্তারের নাম *">
+                  <input className={inputCls} value={val('name')} onChange={(e) => set('name', e.target.value)} maxLength={120} placeholder="ডা. …" />
+                </Field>
+                <Field label="বিশেষজ্ঞতা">
+                  <input className={inputCls} list="jk-specialties" value={val('specialty')} onChange={(e) => set('specialty', e.target.value)} maxLength={80} />
+                  <datalist id="jk-specialties">
+                    {SPECIALTIES.map((s) => (
+                      <option key={s} value={s} />
+                    ))}
+                  </datalist>
+                </Field>
+                <Field label="ডিগ্রি" wide>
+                  <input className={inputCls} value={val('degrees')} onChange={(e) => set('degrees', e.target.value)} maxLength={200} placeholder="এমবিবিএস, এফসিপিএস…" />
+                </Field>
+                <Field label="চেম্বার (তালিকা থেকে)">
+                  <select className={inputCls} value={val('facility_id')} onChange={(e) => set('facility_id', e.target.value)}>
+                    <option value="">— তালিকায় নেই —</option>
+                    {(data?.facilities ?? [])
+                      .filter((f) => f.kind !== 'ambulance' && f.kind !== 'pharmacy')
+                      .map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.name}
+                        </option>
+                      ))}
+                  </select>
+                </Field>
+                <Field label="অথবা চেম্বারের ঠিকানা লিখুন">
+                  <input className={inputCls} value={val('chamber')} onChange={(e) => set('chamber', e.target.value)} maxLength={250} />
+                </Field>
+                <Field label="কোন দিন বসেন">
+                  <input className={inputCls} value={val('days')} onChange={(e) => set('days', e.target.value)} maxLength={120} placeholder="শনি–বৃহস্পতি" />
+                </Field>
+                <Field label="সময়">
+                  <input className={inputCls} value={val('time_text')} onChange={(e) => set('time_text', e.target.value)} maxLength={120} placeholder="বিকাল ৪টা–রাত ৯টা" />
+                </Field>
+                <Field label="ফি (সর্বনিম্ন, টাকা)">
+                  <input className={inputCls} type="number" min={0} value={val('fee_min')} onChange={(e) => set('fee_min', e.target.value)} />
+                </Field>
+                <Field label="ফি (সর্বোচ্চ, ঐচ্ছিক)">
+                  <input className={inputCls} type="number" min={0} value={val('fee_max')} onChange={(e) => set('fee_max', e.target.value)} />
+                </Field>
+                <Field label="সিরিয়ালের নম্বর">
+                  <input className={inputCls} value={val('serial_phone')} onChange={(e) => set('serial_phone', e.target.value)} inputMode="tel" maxLength={60} />
+                </Field>
+                <DistrictSelect districts={districts} value={val('district_id')} onChange={(v) => set('district_id', v)} />
+              </>
+            )}
+            {view === 'test' && (
+              <>
+                <Field label="কোন সেন্টার / হাসপাতাল *">
+                  <select className={inputCls} value={val('facility_id')} onChange={(e) => set('facility_id', e.target.value)}>
+                    <option value="">— বেছে নিন —</option>
+                    {(data?.facilities ?? [])
+                      .filter((f) => ['hospital', 'clinic', 'diagnostic'].includes(f.kind))
+                      .map((f) => (
+                        <option key={f.id} value={f.id}>
+                          {f.name}
+                        </option>
+                      ))}
+                  </select>
+                </Field>
+                <Field label="টেস্টের নাম *">
+                  <input className={inputCls} list="jk-tests" value={val('test_name')} onChange={(e) => set('test_name', e.target.value)} maxLength={120} />
+                  <datalist id="jk-tests">
+                    {COMMON_TESTS.map((s) => (
+                      <option key={s} value={s} />
+                    ))}
+                  </datalist>
+                </Field>
+                <Field label="দাম (সর্বনিম্ন, টাকা) *">
+                  <input className={inputCls} type="number" min={0} value={val('price_min')} onChange={(e) => set('price_min', e.target.value)} />
+                </Field>
+                <Field label="দাম (সর্বোচ্চ, ঐচ্ছিক)">
+                  <input className={inputCls} type="number" min={0} value={val('price_max')} onChange={(e) => set('price_max', e.target.value)} />
+                </Field>
+                <p className="text-xs text-ink-soft sm:col-span-2">একই টেস্টের নাম সব সেন্টারে হুবহু এক রাখুন (যেমন “CBC”), তাহলে পেজে পাশাপাশি তুলনা দেখাবে।</p>
+              </>
+            )}
+          </div>
+          <div className="flex gap-2">
+            <button onClick={save} disabled={busy} className="btn-gradient min-h-11 flex-1 rounded-xl text-sm font-bold text-white disabled:opacity-50">
+              {busy ? 'সংরক্ষণ হচ্ছে…' : 'সংরক্ষণ করুন'}
+            </button>
+            <button onClick={() => setEditing(null)} className={`${BTN_CANCEL} min-h-11 rounded-xl px-5 text-sm`}>
+              বাতিল
+            </button>
+          </div>
+        </div>
+      )}
+
+      {view !== 'feedback' && !editing && (
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="খুঁজুন…" className={inputCls} aria-label="খুঁজুন" />
+      )}
+
+      {/* ---------- lists ---------- */}
+      {data === null ? (
+        <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>
+      ) : view === 'feedback' ? (
+        data.feedback.length === 0 ? (
+          <Empty text="কোনো রিপোর্ট নেই।" />
+        ) : (
+          <div className="space-y-2">
+            {data.feedback.map((f) => (
+              <div key={f.id} className={`rounded-2xl border p-3.5 ${f.resolved ? 'border-line bg-surface opacity-70' : 'border-amber-500/40 bg-amber-500/5'}`}>
+                <div className="flex flex-wrap items-center gap-2 text-xs text-ink-soft">
+                  <span className="font-bold text-ink">{f.target_label}</span>
+                  <span>· {f.target_type === 'facility' ? 'প্রতিষ্ঠান' : f.target_type === 'doctor' ? 'ডাক্তার' : 'টেস্টের দাম'}</span>
+                  <span>· {timeAgoBn(f.created_at)}</span>
+                  {f.resolved && <span className="font-bold text-emerald-300">✓ সমাধান হয়েছে</span>}
+                </div>
+                <p className="mt-1.5 whitespace-pre-wrap text-sm text-ink">{f.message}</p>
+                {f.contact && <p className="mt-1 text-xs text-ink-soft">যোগাযোগ: {f.contact}</p>}
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  <button onClick={() => run({ action: 'feedback', id: f.id, resolved: !f.resolved }, 'আপডেট হয়েছে')} className={BTN_EDIT}>
+                    {f.resolved ? 'আবার খুলুন' : '✓ সমাধান হয়েছে'}
+                  </button>
+                  <button
+                    onClick={async () => {
+                      if (await ask({ message: 'রিপোর্টটি মুছে যাবে।' })) run({ action: 'feedback_delete', id: f.id }, 'মুছে ফেলা হয়েছে');
+                    }}
+                    className={BTN_DELETE}
+                  >
+                    মুছুন
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )
+      ) : (
+        <AdminList
+          rows={
+            (view === 'facility'
+              ? data.facilities.filter((f) => match(f.name, f.address, f.departments))
+              : view === 'doctor'
+                ? data.doctors.filter((d) => match(d.name, d.specialty, d.facility_name))
+                : data.tests.filter((t) => match(t.test_name, t.facility_name))) as unknown as Row[]
+          }
+          title={(r) =>
+            view === 'facility'
+              ? `${kindOf(String(r.kind)).emoji} ${r.name}`
+              : view === 'doctor'
+                ? String(r.name)
+                : `${r.test_name} — ${facilityName.get(Number(r.facility_id)) ?? ''}`
+          }
+          sub={(r) =>
+            view === 'facility'
+              ? [r.phone, r.district_name, r.is_24h ? '২৪ ঘণ্টা' : '', r.open_night ? 'রাতে খোলা' : ''].filter(Boolean).join(' · ')
+              : view === 'doctor'
+                ? [r.specialty, r.facility_name || r.chamber, priceLabel(r.fee_min as number | null, r.fee_max as number | null, bnNum)].filter(Boolean).join(' · ')
+                : priceLabel(r.price_min as number | null, r.price_max as number | null, bnNum)
+          }
+          onVerify={(r) => run({ action: 'verify', entity: view, id: r.id }, 'আজ যাচাই করা হিসেবে চিহ্নিত হয়েছে')}
+          onEdit={(r) => {
+            const e: Row = { ...EMPTY[view], ...r };
+            for (const k of Object.keys(e)) if (e[k] === null) e[k] = '';
+            setEditing(e);
+            setMsg(null);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+          onDelete={(r) => remove(view, r.id, String(r.name ?? r.test_name))}
+          busy={busy}
+        />
+      )}
+    </div>
+  );
+}
+
+function Field({ label, wide, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
+  return (
+    <label className={`block ${wide ? 'sm:col-span-2' : ''}`}>
+      <span className={labelCls}>{label}</span>
+      {children}
+    </label>
+  );
+}
+
+function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={on}
+      className={`rounded-full border px-3.5 py-1.5 text-xs font-bold transition ${on ? 'border-transparent bg-emerald-500 text-white' : 'border-line bg-surface text-ink-soft'}`}
+    >
+      {on ? '✓ ' : ''}
+      {label}
+    </button>
+  );
+}
+
+function DistrictSelect({ districts, value, onChange }: { districts: { id: number; name_bn: string }[]; value: string | number; onChange: (v: string) => void }) {
+  return (
+    <Field label="জেলা">
+      <select className={inputCls} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}>
+        <option value="">— জেলা —</option>
+        {districts.map((d) => (
+          <option key={d.id} value={d.id}>
+            {d.name_bn}
+          </option>
+        ))}
+      </select>
+    </Field>
+  );
+}
+
+function Empty({ text }: { text: string }) {
+  return <p className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-ink-soft">{text}</p>;
+}
+
+function AdminList({
+  rows,
+  title,
+  sub,
+  onVerify,
+  onEdit,
+  onDelete,
+  busy,
+}: {
+  rows: Row[];
+  title: (r: Row) => string;
+  sub: (r: Row) => string;
+  onVerify: (r: Row) => void;
+  onEdit: (r: Row) => void;
+  onDelete: (r: Row) => void;
+  busy: boolean;
+}) {
+  if (rows.length === 0) return <Empty text="এখনো কিছু যোগ হয়নি — “+ নতুন যোগ করুন” চাপুন।" />;
+  return (
+    <div className="space-y-2">
+      {rows.map((r) => {
+        const at = r.verified_at as string | null;
+        const stale = !at || Date.now() - new Date(at).getTime() > STALE;
+        return (
+          <div key={r.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-3.5">
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-bold text-ink">
+                {title(r)}
+                {r.is_demo ? <span className="ml-1.5 text-xs font-semibold text-amber-300">(নমুনা)</span> : null}
+              </p>
+              {sub(r) && <p className="truncate text-xs text-ink-soft">{sub(r)}</p>}
+              <p className={`text-xs ${stale ? 'font-semibold text-amber-300' : 'text-ink-soft'}`}>
+                {at ? `শেষ যাচাই: ${timeAgoBn(at)}` : 'যাচাই করা হয়নি'}
+                {stale && at ? ' — আবার মিলিয়ে নিন' : ''}
+              </p>
+            </div>
+            <div className="flex shrink-0 flex-wrap gap-1.5">
+              <button onClick={() => onVerify(r)} disabled={busy} className="rounded-full bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-300 ring-1 ring-inset ring-sky-500/25 disabled:opacity-50">
+                ✓ আজ যাচাই
+              </button>
+              <button onClick={() => onEdit(r)} className={BTN_EDIT}>
+                এডিট
+              </button>
+              <button onClick={() => onDelete(r)} className={BTN_DELETE}>
+                মুছুন
+              </button>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

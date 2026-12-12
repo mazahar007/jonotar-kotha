@@ -1,0 +1,522 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import BottomNav from '@/components/BottomNav';
+import SectionHeader from '@/components/SectionHeader';
+import { IconAlert, IconCheck, IconClock, IconHeart, IconPhone, IconPin, IconX } from '@/components/icons';
+import { bnNum, timeAgoBn } from '@/lib/time';
+import {
+  COMMON_TESTS,
+  kindOf,
+  priceLabel,
+  type HealthData,
+  type HealthDoctor,
+  type HealthFacility,
+  type HealthTarget,
+  type HealthTest,
+} from '@/lib/health-types';
+
+type Tab = 'hospitals' | 'doctors' | 'tests' | 'pharmacy' | 'ambulance';
+const TABS: { id: Tab; label: string; emoji: string }[] = [
+  { id: 'hospitals', label: 'হাসপাতাল ও ক্লিনিক', emoji: '🏥' },
+  { id: 'doctors', label: 'ডাক্তারের চেম্বার', emoji: '👨‍⚕️' },
+  { id: 'tests', label: 'টেস্টের খরচ', emoji: '🧪' },
+  { id: 'pharmacy', label: 'ফার্মেসি', emoji: '💊' },
+  { id: 'ambulance', label: 'অ্যাম্বুলেন্স', emoji: '🚑' },
+];
+
+const STALE_DAYS = 30;
+const has = (hay: (string | null | undefined)[], q: string) => !q || hay.some((h) => (h ?? '').toLowerCase().includes(q));
+
+/**
+ * স্বাস্থ্য সেবা — hospitals & clinics, doctors' chambers, test prices
+ * compared across centres, pharmacies (open at night) and ambulances.
+ * Every entry shows when it was last checked and has a "তথ্য ভুল?" button.
+ */
+export default function HealthClient() {
+  const router = useRouter();
+  const params = useSearchParams();
+  const initial = (params.get('tab') as Tab) || 'hospitals';
+  const [tab, setTab] = useState<Tab>(TABS.some((t) => t.id === initial) ? initial : 'hospitals');
+  const [data, setData] = useState<HealthData | null>(null);
+  const [q, setQ] = useState('');
+  const [district, setDistrict] = useState('all');
+  const [specialty, setSpecialty] = useState('all');
+  const [testName, setTestName] = useState('');
+  const [nightOnly, setNightOnly] = useState(false);
+  const [report, setReport] = useState<{ type: HealthTarget; id: number; label: string } | null>(null);
+
+  useEffect(() => {
+    fetch('/api/health', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setData(d ?? { facilities: [], doctors: [], tests: [] }))
+      .catch(() => setData({ facilities: [], doctors: [], tests: [] }));
+  }, []);
+
+  function go(t: Tab) {
+    setTab(t);
+    setQ('');
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', t);
+    router.replace(url.pathname + url.search, { scroll: false });
+  }
+
+  const query = q.trim().toLowerCase();
+  const districts = useMemo(() => {
+    const s = new Set<string>();
+    for (const f of data?.facilities ?? []) if (f.district_name) s.add(f.district_name);
+    return [...s].sort();
+  }, [data]);
+  const inDistrict = (name?: string | null) => district === 'all' || !name || name === district;
+
+  const facilities = (kinds: string[]) =>
+    (data?.facilities ?? []).filter(
+      (f) => kinds.includes(f.kind) && inDistrict(f.district_name) && has([f.name, f.address, f.departments, f.notes], query)
+    );
+  const hospitals = facilities(['hospital', 'clinic', 'diagnostic']);
+  const pharmacies = facilities(['pharmacy']).filter((f) => !nightOnly || f.open_night || f.is_24h);
+  const ambulances = facilities(['ambulance']);
+  const specialties = useMemo(() => [...new Set((data?.doctors ?? []).map((d) => d.specialty).filter(Boolean))].sort(), [data]);
+  const doctors = (data?.doctors ?? []).filter(
+    (d) =>
+      (specialty === 'all' || d.specialty === specialty) &&
+      inDistrict(d.district_name) &&
+      has([d.name, d.specialty, d.degrees, d.facility_name, d.chamber], query)
+  );
+  const testNames = useMemo(() => {
+    const present = new Set((data?.tests ?? []).map((t) => t.test_name));
+    return [...COMMON_TESTS.filter((n) => present.has(n)), ...[...present].filter((n) => !COMMON_TESTS.includes(n)).sort()];
+  }, [data]);
+  const testGroups = useMemo(() => {
+    const tq = (testName || query).toLowerCase();
+    const m = new Map<string, HealthTest[]>();
+    for (const t of data?.tests ?? []) {
+      if (tq && !t.test_name.toLowerCase().includes(tq) && !(t.facility_name ?? '').toLowerCase().includes(tq)) continue;
+      m.set(t.test_name, [...(m.get(t.test_name) ?? []), t]);
+    }
+    const low = (t: HealthTest) => t.price_min ?? t.price_max ?? Infinity;
+    return [...m.entries()].map(([name, rows]) => ({ name, rows: rows.sort((a, b) => low(a) - low(b)) }));
+  }, [data, testName, query]);
+
+  const counts: Record<Tab, number> = {
+    hospitals: (data?.facilities ?? []).filter((f) => ['hospital', 'clinic', 'diagnostic'].includes(f.kind)).length,
+    doctors: data?.doctors.length ?? 0,
+    tests: data?.tests.length ?? 0,
+    pharmacy: (data?.facilities ?? []).filter((f) => f.kind === 'pharmacy').length,
+    ambulance: (data?.facilities ?? []).filter((f) => f.kind === 'ambulance').length,
+  };
+
+  const onReport = (type: HealthTarget, id: number, label: string) => setReport({ type, id, label });
+
+  return (
+    <>
+      <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
+        <SectionHeader
+          as="h1"
+          gradient
+          icon={<IconHeart className="h-6 w-6" />}
+          tileClassName="bg-rose-500/15 text-rose-300"
+          title="স্বাস্থ্য সেবা"
+          subtitle="হাসপাতাল, ডাক্তারের চেম্বার, টেস্টের খরচ, রাতে খোলা ফার্মেসি আর অ্যাম্বুলেন্স — এক জায়গায়।"
+        />
+
+        <div className="mt-4 flex items-start gap-3 rounded-2xl bg-amber-500/10 p-3.5 ring-1 ring-amber-500/25" data-testid="health-disclaimer">
+          <IconAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
+          <p className="text-sm leading-relaxed text-ink">
+            খরচ ও সময়সূচি <b>আনুমানিক</b> এবং বদলাতে পারে — যাওয়ার আগে প্রতিষ্ঠানে ফোন করে নিশ্চিত হোন। জরুরি অবস্থায় সরাসরি{' '}
+            <a href="tel:999" className="font-bold text-red-600 underline">৯৯৯</a>-এ কল করুন।
+          </p>
+        </div>
+
+        {/* tabs */}
+        <div className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="স্বাস্থ্য সেবার ধরন">
+          {TABS.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={tab === t.id}
+              onClick={() => go(t.id)}
+              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-bold transition ${
+                tab === t.id ? 'border-transparent btn-gradient text-white' : 'border-line bg-surface text-ink-soft hover:text-ink'
+              }`}
+            >
+              <span aria-hidden>{t.emoji}</span> {t.label}
+              {data && <span className={`rounded-full px-1.5 text-[11px] ${tab === t.id ? 'bg-white/25' : 'bg-overlay'}`}>{bnNum(counts[t.id])}</span>}
+            </button>
+          ))}
+        </div>
+
+        {/* search + filters */}
+        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+          <input
+            value={q}
+            onChange={(e) => setQ(e.target.value)}
+            placeholder={
+              tab === 'doctors' ? 'ডাক্তার, বিশেষজ্ঞতা বা চেম্বার খুঁজুন…' : tab === 'tests' ? 'টেস্ট বা সেন্টারের নাম খুঁজুন…' : 'নাম, এলাকা বা বিভাগ খুঁজুন…'
+            }
+            className="min-h-12 min-w-0 flex-1 rounded-2xl border border-line bg-surface px-4 text-[15px] text-ink outline-none focus:border-brand"
+            aria-label="খুঁজুন"
+          />
+          {districts.length > 1 && (
+            <select
+              value={district}
+              onChange={(e) => setDistrict(e.target.value)}
+              className="min-h-12 rounded-2xl border border-line bg-surface px-4 text-sm text-ink outline-none focus:border-brand"
+              aria-label="জেলা"
+            >
+              <option value="all">সব জেলা</option>
+              {districts.map((d) => (
+                <option key={d} value={d}>
+                  {d}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        {tab === 'doctors' && specialties.length > 0 && (
+          <Chips value={specialty} onChange={setSpecialty} options={['all', ...specialties]} labelOf={(s) => (s === 'all' ? 'সব বিশেষজ্ঞ' : s)} />
+        )}
+        {tab === 'tests' && testNames.length > 0 && (
+          <Chips value={testName || 'all'} onChange={(v) => setTestName(v === 'all' ? '' : v)} options={['all', ...testNames]} labelOf={(s) => (s === 'all' ? 'সব টেস্ট' : s)} />
+        )}
+        {tab === 'pharmacy' && (
+          <div className="mt-3">
+            <button
+              onClick={() => setNightOnly((v) => !v)}
+              aria-pressed={nightOnly}
+              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-bold transition ${
+                nightOnly ? 'border-transparent bg-indigo-600 text-white' : 'border-line bg-surface text-ink-soft'
+              }`}
+            >
+              🌙 শুধু রাতে খোলা
+            </button>
+          </div>
+        )}
+
+        <div className="mt-5" data-testid={`health-tab-${tab}`}>
+          {data === null ? (
+            <div className="grid gap-3 md:grid-cols-2">
+              {[0, 1, 2, 3].map((i) => (
+                <div key={i} className="h-36 animate-pulse rounded-3xl bg-overlay" />
+              ))}
+            </div>
+          ) : data.needs_sql || counts[tab] === 0 ? (
+            <Empty soon={!!data.needs_sql} />
+          ) : tab === 'hospitals' ? (
+            <List items={hospitals} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
+          ) : tab === 'pharmacy' ? (
+            <List items={pharmacies} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
+          ) : tab === 'ambulance' ? (
+            <List items={ambulances} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
+          ) : tab === 'doctors' ? (
+            <List items={doctors} render={(d) => <DoctorCard key={d.id} d={d} onReport={onReport} />} />
+          ) : testGroups.length === 0 ? (
+            <NoMatch />
+          ) : (
+            <div className="grid gap-4 lg:grid-cols-2">
+              {testGroups.map((g) => (
+                <TestGroup key={g.name} name={g.name} rows={g.rows} onReport={onReport} />
+              ))}
+            </div>
+          )}
+        </div>
+
+        <p className="mt-8 text-center text-xs text-ink-soft">
+          কোনো হাসপাতাল, ডাক্তার বা খরচের তথ্য জানেন যা এখানে নেই? কার্ডের “তথ্য ভুল?” বাটনে বা অ্যাডমিনকে বার্তা দিয়ে জানান।
+        </p>
+      </main>
+      {report && <ReportModal target={report} onClose={() => setReport(null)} />}
+      <BottomNav />
+    </>
+  );
+}
+
+/* ---------- pieces ---------- */
+
+function Chips({ value, onChange, options, labelOf }: { value: string; onChange: (v: string) => void; options: string[]; labelOf: (s: string) => string }) {
+  return (
+    <div className="no-scrollbar -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1">
+      {options.map((o) => (
+        <button
+          key={o}
+          onClick={() => onChange(o)}
+          aria-pressed={value === o}
+          className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
+            value === o ? 'bg-brand text-white' : 'bg-overlay text-ink-soft hover:text-ink'
+          }`}
+        >
+          {labelOf(o)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function List<T>({ items, render }: { items: T[]; render: (x: T) => React.ReactNode }) {
+  if (items.length === 0) return <NoMatch />;
+  return <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">{items.map(render)}</div>;
+}
+
+function Empty({ soon }: { soon: boolean }) {
+  return (
+    <div className="rounded-3xl border border-dashed border-line p-8 text-center">
+      <p className="text-3xl" aria-hidden>🩺</p>
+      <p className="mt-2 font-bold text-ink">{soon ? 'শীঘ্রই আসছে' : 'এখনো তথ্য যোগ হয়নি'}</p>
+      <p className="mt-1 text-sm text-ink-soft">যাচাই করা তথ্য যোগ করা হচ্ছে — কিছুদিন পর আবার দেখুন।</p>
+    </div>
+  );
+}
+
+function NoMatch() {
+  return <p className="rounded-3xl border border-line bg-surface p-6 text-center text-sm text-ink-soft">আপনার খোঁজের সাথে মেলে এমন কিছু পাওয়া যায়নি।</p>;
+}
+
+function Verified({ at }: { at: string | null }) {
+  if (!at) return <span className="text-xs text-ink-soft">যাচাই তারিখ নেই</span>;
+  const old = Date.now() - new Date(at).getTime() > STALE_DAYS * 86_400_000;
+  return (
+    <span className={`inline-flex items-center gap-1 text-xs ${old ? 'font-semibold text-amber-600' : 'text-ink-soft'}`}>
+      <IconClock className="h-3.5 w-3.5" /> শেষ যাচাই: {timeAgoBn(at)}
+      {old && ' — পুরনো হতে পারে'}
+    </span>
+  );
+}
+
+function Badge({ tone, children }: { tone: string; children: React.ReactNode }) {
+  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}>{children}</span>;
+}
+
+function CallButton({ phone, label = 'কল করুন' }: { phone: string; label?: string }) {
+  const first = phone.split(/[,/]/)[0].replace(/[^0-9+]/g, '');
+  if (!first) return null;
+  return (
+    <a href={`tel:${first}`} className="btn-gradient inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white">
+      <IconPhone className="h-4 w-4" /> {label}
+    </a>
+  );
+}
+
+function ReportButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button onClick={onClick} className="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-bold text-ink-soft underline underline-offset-2 hover:text-ink">
+      তথ্য ভুল?
+    </button>
+  );
+}
+
+function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: HealthTarget, id: number, label: string) => void }) {
+  const k = kindOf(f.kind);
+  return (
+    <article className="flex min-w-0 flex-col rounded-3xl border border-line bg-surface p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-overlay text-2xl" aria-hidden>
+          {k.emoji}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-bold leading-snug text-ink">{f.name}</h3>
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            <Badge tone="bg-overlay text-ink-soft">{k.label}</Badge>
+            {f.govt && <Badge tone="bg-emerald-500/15 text-emerald-600">সরকারি</Badge>}
+            {f.is_24h && <Badge tone="bg-red-500/15 text-red-600">২৪ ঘণ্টা</Badge>}
+            {f.open_night && !f.is_24h && <Badge tone="bg-indigo-500/15 text-indigo-600">🌙 রাতে খোলা</Badge>}
+            {f.is_demo && <Badge tone="bg-amber-500/15 text-amber-600">নমুনা</Badge>}
+          </div>
+        </div>
+      </div>
+      {(f.address || f.district_name) && (
+        <p className="mt-3 flex items-start gap-1.5 text-sm text-ink-soft">
+          <IconPin className="mt-0.5 h-4 w-4 shrink-0" />
+          {[f.address, f.district_name].filter(Boolean).join(', ')}
+        </p>
+      )}
+      {f.departments && (
+        <p className="mt-1.5 text-sm text-ink">
+          <span className="font-semibold text-ink-soft">বিভাগ: </span>
+          {f.departments}
+        </p>
+      )}
+      {f.notes && <p className="mt-1.5 text-sm text-ink-soft">{f.notes}</p>}
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
+        <Verified at={f.verified_at} />
+        <div className="flex items-center gap-1">
+          <ReportButton onClick={() => onReport('facility', f.id, f.name)} />
+          <CallButton phone={f.phone} />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function DoctorCard({ d, onReport }: { d: HealthDoctor; onReport: (t: HealthTarget, id: number, label: string) => void }) {
+  const fee = priceLabel(d.fee_min, d.fee_max, bnNum);
+  const where = d.facility_name || d.chamber;
+  return (
+    <article className="flex min-w-0 flex-col rounded-3xl border border-line bg-surface p-4 sm:p-5">
+      <div className="flex items-start gap-3">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-xl font-bold text-sky-600" aria-hidden>
+          {d.name.replace(/^ডা\.?\s*/, '').charAt(0)}
+        </span>
+        <div className="min-w-0 flex-1">
+          <h3 className="font-bold leading-snug text-ink">{d.name}</h3>
+          {d.degrees && <p className="text-xs text-ink-soft">{d.degrees}</p>}
+          <div className="mt-1 flex flex-wrap gap-1.5">
+            {d.specialty && <Badge tone="bg-sky-500/15 text-sky-600">{d.specialty}</Badge>}
+            {d.is_demo && <Badge tone="bg-amber-500/15 text-amber-600">নমুনা</Badge>}
+          </div>
+        </div>
+      </div>
+      <dl className="mt-3 space-y-1 text-sm">
+        {where && (
+          <div className="flex gap-1.5">
+            <dt className="shrink-0 font-semibold text-ink-soft">চেম্বার:</dt>
+            <dd className="min-w-0 text-ink">{[where, d.district_name].filter(Boolean).join(', ')}</dd>
+          </div>
+        )}
+        {(d.days || d.time_text) && (
+          <div className="flex gap-1.5">
+            <dt className="shrink-0 font-semibold text-ink-soft">সময়:</dt>
+            <dd className="min-w-0 text-ink">{[d.days, d.time_text].filter(Boolean).join(' · ')}</dd>
+          </div>
+        )}
+        {fee && (
+          <div className="flex gap-1.5">
+            <dt className="shrink-0 font-semibold text-ink-soft">ফি:</dt>
+            <dd className="font-bold text-ink">{fee}</dd>
+          </div>
+        )}
+      </dl>
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
+        <Verified at={d.verified_at} />
+        <div className="flex items-center gap-1">
+          <ReportButton onClick={() => onReport('doctor', d.id, d.name)} />
+          <CallButton phone={d.serial_phone} label="সিরিয়াল" />
+        </div>
+      </div>
+    </article>
+  );
+}
+
+function TestGroup({ name, rows, onReport }: { name: string; rows: HealthTest[]; onReport: (t: HealthTarget, id: number, label: string) => void }) {
+  const lows = rows.map((r) => r.price_min ?? r.price_max).filter((v): v is number => v != null);
+  const highs = rows.map((r) => r.price_max ?? r.price_min).filter((v): v is number => v != null);
+  const min = lows.length ? Math.min(...lows) : null;
+  const max = highs.length ? Math.max(...highs) : null;
+  return (
+    <section className="min-w-0 rounded-3xl border border-line bg-surface p-4 sm:p-5">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-lg font-bold text-ink">🧪 {name}</h3>
+        {min != null && max != null && (
+          <p className="text-xs text-ink-soft">
+            {bnNum(rows.length)}টি সেন্টারে · {priceLabel(min, max, bnNum)}
+          </p>
+        )}
+      </div>
+      <ul className="mt-3 divide-y divide-[color:var(--line)]">
+        {rows.map((r, i) => (
+          <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2.5">
+            <div className="min-w-0 flex-1">
+              <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-ink">
+                {r.facility_name}
+                {i === 0 && rows.length > 1 && <Badge tone="bg-emerald-500/15 text-emerald-600">সবচেয়ে কম</Badge>}
+                {r.is_demo && <Badge tone="bg-amber-500/15 text-amber-600">নমুনা</Badge>}
+              </p>
+              <Verified at={r.verified_at} />
+            </div>
+            <p className="shrink-0 text-base font-bold text-ink">{priceLabel(r.price_min, r.price_max, bnNum) || '—'}</p>
+            <div className="flex shrink-0 items-center">
+              <ReportButton onClick={() => onReport('test', r.id, `${r.test_name} — ${r.facility_name}`)} />
+              {r.facility_phone && (
+                <a
+                  href={`tel:${r.facility_phone.split(/[,/]/)[0].replace(/[^0-9+]/g, '')}`}
+                  aria-label={`${r.facility_name}-এ কল করুন`}
+                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-overlay text-ink transition hover:bg-overlay-strong"
+                >
+                  <IconPhone className="h-4 w-4" />
+                </a>
+              )}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function ReportModal({ target, onClose }: { target: { type: HealthTarget; id: number; label: string }; onClose: () => void }) {
+  const [message, setMessage] = useState('');
+  const [contact, setContact] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [done, setDone] = useState(false);
+
+  async function send() {
+    setErr('');
+    if (message.trim().length < 3) return setErr('কী ভুল আছে লিখুন');
+    setBusy(true);
+    try {
+      const res = await fetch('/api/health/feedback', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ target_type: target.type, target_id: target.id, message, contact }),
+      });
+      const d = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(d.error || 'পাঠানো যায়নি');
+      setDone(true);
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : 'পাঠানো যায়নি');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="তথ্য ভুল জানান" onClick={onClose}>
+      <div className="w-full max-w-md rounded-t-3xl border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="font-bold text-ink">তথ্য ভুল? জানান</p>
+            <p className="truncate text-xs text-ink-soft">{target.label}</p>
+          </div>
+          <button onClick={onClose} aria-label="বন্ধ করুন" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-overlay text-ink">
+            <IconX className="h-4 w-4" />
+          </button>
+        </div>
+        {done ? (
+          <div className="py-6 text-center">
+            <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500 text-white">
+              <IconCheck className="h-6 w-6" />
+            </span>
+            <p className="mt-3 font-bold text-ink">ধন্যবাদ! অ্যাডমিন যাচাই করে ঠিক করে দেবেন।</p>
+            <button onClick={onClose} className="mt-4 min-h-11 rounded-xl bg-overlay px-6 text-sm font-bold text-ink">
+              ঠিক আছে
+            </button>
+          </div>
+        ) : (
+          <>
+            <textarea
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              rows={4}
+              maxLength={600}
+              placeholder="যেমন: ফোন নম্বর বদলে গেছে, এখন ফি ৮০০ টাকা, ডাক্তার এখন শুক্রবার বসেন না…"
+              className="mt-4 w-full rounded-2xl border border-line bg-surface px-4 py-3 text-[15px] text-ink outline-none focus:border-brand"
+            />
+            <input
+              value={contact}
+              onChange={(e) => setContact(e.target.value)}
+              maxLength={100}
+              placeholder="আপনার নাম/নম্বর (ঐচ্ছিক — শুধু অ্যাডমিন দেখবেন)"
+              className="mt-2 w-full rounded-2xl border border-line bg-surface px-4 py-3 text-sm text-ink outline-none focus:border-brand"
+            />
+            {err && <p className="mt-2 text-sm font-semibold text-red-500">{err}</p>}
+            <button onClick={send} disabled={busy} className="btn-gradient mt-3 min-h-12 w-full rounded-2xl text-sm font-bold text-white disabled:opacity-50">
+              {busy ? 'পাঠানো হচ্ছে…' : 'পাঠান'}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

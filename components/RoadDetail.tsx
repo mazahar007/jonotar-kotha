@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import MediaPicker, { type MediaItem } from '@/components/MediaPicker';
 import { QuickPresetPanel } from '@/components/QuickChips';
@@ -195,6 +196,20 @@ export default function RoadDetail({ id }: { id: number }) {
               }}
             />
           </div>
+
+          {/* Short-lived road updates vs. lasting problems: send lasting ones to a report. */}
+          <Link
+            href="/report"
+            className="mt-3 flex items-center gap-3 rounded-2xl border border-dashed border-line p-3.5 text-sm transition hover:bg-overlay"
+            data-testid="road-to-report"
+          >
+            <span className="text-xl" aria-hidden>📋</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-bold text-ink">স্থায়ী সমস্যা? রিপোর্ট করুন</span>
+              <span className="block text-xs text-ink-soft">ভাঙা রাস্তা, খোলা ড্রেন বা দিনের পর দিন থাকা সমস্যা — রিপোর্ট করলে সমাধান পর্যন্ত নজরে থাকবে</span>
+            </span>
+            <span className="text-ink-soft" aria-hidden>›</span>
+          </Link>
 
           <div className="mt-4 space-y-4">
             <div>

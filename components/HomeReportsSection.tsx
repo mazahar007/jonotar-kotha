@@ -34,9 +34,9 @@ export default function HomeReportsSection({
         <SampleSectionHead
           badge="রিপোর্ট"
           color="violet"
-          title="জনতার রিপোর্ট"
-          gradient="এলাকার সর্বশেষ খবর"
-          subtext="এলাকার সমস্যা ও ঘটনার আপডেট — যাচাই করুন, মন্তব্য দিন, সমাধান পর্যন্ত নজর রাখুন।"
+          title="এলাকার সমস্যা"
+          gradient="ও সমাধান"
+          subtext="✅ সমাধান পর্যন্ত নজর — ময়লা, পানি, ড্রেন, নিরাপত্তার মতো স্থায়ী সমস্যা জানান; যাচাই করুন, মন্তব্য দিন, সমাধান হলো কিনা দেখুন।"
           size="page"
           stacked
           split

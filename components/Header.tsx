@@ -14,6 +14,7 @@ const NAV_LINKS = [
   { label: 'রিপোর্ট', href: '/reports' },
   { label: 'রোড', href: '/roads' },
   { label: 'রক্তদাতা', href: '/blood' },
+  { label: 'স্বাস্থ্য', href: '/health' },
   { label: 'জরিপ', href: '/surveys' },
   { label: 'SOS', href: '/sos' },
 ];

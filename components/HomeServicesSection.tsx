@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import DistrictPicker, { type DistrictValue } from './DistrictPicker';
 import SampleSectionHead from './SampleSectionHead';
@@ -72,6 +73,30 @@ export default function HomeServicesSection() {
         size="page"
         split
       />
+
+      {/* স্বাস্থ্য সেবা — doctors, test prices, night pharmacies */}
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-3xl border border-rose-500/25 bg-gradient-to-br from-rose-500/10 to-transparent p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center" data-testid="home-health">
+        <div className="min-w-0">
+          <p className="text-lg font-bold text-ink">🏥 স্বাস্থ্য সেবা</p>
+          <p className="text-sm text-ink-soft">কোন ডাক্তার কোথায় বসেন, টেস্টের খরচ কোথায় কত, রাতে কোন ফার্মেসি খোলা — তুলনা করে দেখুন।</p>
+        </div>
+        <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
+          {[
+            { tab: 'hospitals', label: '🏥 হাসপাতাল' },
+            { tab: 'doctors', label: '👨‍⚕️ ডাক্তার' },
+            { tab: 'tests', label: '🧪 টেস্টের খরচ' },
+            { tab: 'pharmacy', label: '💊 ফার্মেসি' },
+          ].map((x) => (
+            <Link
+              key={x.tab}
+              href={`/health?tab=${x.tab}`}
+              className="flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink transition hover:bg-overlay"
+            >
+              {x.label}
+            </Link>
+          ))}
+        </div>
+      </div>
 
       <div className="flex flex-col gap-4 rounded-3xl border border-line bg-overlay p-4 sm:p-5 lg:flex-row lg:items-center">
         <div className="lg:w-[26rem] lg:shrink-0">

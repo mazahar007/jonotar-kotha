@@ -78,6 +78,8 @@ export async function middleware(req: NextRequest) {
         // Phase 30 — social post submissions: admin → published, member →
         // pending; the handler returns 401 for guests.
         pathname === '/api/social-posts' ||
+        // Phase 36 — public "তথ্য ভুল? জানান" box (throttled in the handler)
+        pathname === '/api/health/feedback' ||
         isRoadUpdate ||
         isQuickPost ||
         isRoadSubmit ||

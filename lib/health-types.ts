@@ -1,0 +1,105 @@
+/** Shared (client-safe) types for স্বাস্থ্য সেবা. */
+
+export const FACILITY_KINDS = [
+  { key: 'hospital', label: 'হাসপাতাল', emoji: '🏥' },
+  { key: 'clinic', label: 'ক্লিনিক', emoji: '🩺' },
+  { key: 'diagnostic', label: 'ডায়াগনস্টিক সেন্টার', emoji: '🧪' },
+  { key: 'pharmacy', label: 'ফার্মেসি', emoji: '💊' },
+  { key: 'ambulance', label: 'অ্যাম্বুলেন্স', emoji: '🚑' },
+] as const;
+export type FacilityKind = (typeof FACILITY_KINDS)[number]['key'];
+
+export const kindOf = (k: string) => FACILITY_KINDS.find((x) => x.key === k) ?? FACILITY_KINDS[0];
+
+export interface HealthFacility {
+  id: number;
+  kind: FacilityKind;
+  name: string;
+  address: string;
+  phone: string;
+  district_id: number | null;
+  is_24h: boolean;
+  open_night: boolean;
+  govt: boolean;
+  departments: string;
+  notes: string;
+  verified_at: string | null;
+  sort_order: number;
+  created_at: string;
+  district_name?: string | null;
+  is_demo?: boolean;
+}
+
+export interface HealthDoctor {
+  id: number;
+  name: string;
+  specialty: string;
+  degrees: string;
+  facility_id: number | null;
+  chamber: string;
+  days: string;
+  time_text: string;
+  fee_min: number | null;
+  fee_max: number | null;
+  serial_phone: string;
+  district_id: number | null;
+  verified_at: string | null;
+  created_at: string;
+  facility_name?: string | null;
+  district_name?: string | null;
+  is_demo?: boolean;
+}
+
+export interface HealthTest {
+  id: number;
+  facility_id: number;
+  test_name: string;
+  price_min: number | null;
+  price_max: number | null;
+  verified_at: string | null;
+  created_at: string;
+  facility_name?: string | null;
+  facility_phone?: string | null;
+  facility_address?: string | null;
+  is_demo?: boolean;
+}
+
+export type HealthTarget = 'facility' | 'doctor' | 'test';
+
+export interface HealthFeedback {
+  id: number;
+  target_type: HealthTarget;
+  target_id: number;
+  message: string;
+  contact: string;
+  resolved: boolean;
+  created_at: string;
+  target_label?: string;
+}
+
+export interface HealthData {
+  facilities: HealthFacility[];
+  doctors: HealthDoctor[];
+  tests: HealthTest[];
+  /** The live database has no health tables yet (schema-v25 not run). */
+  needs_sql?: boolean;
+}
+
+/** Suggestions for the admin form and the public filter chips. */
+export const SPECIALTIES = [
+  'মেডিসিন', 'শিশু রোগ', 'গাইনি ও প্রসূতি', 'হৃদরোগ', 'অর্থোপেডিক্স (হাড়)', 'চর্ম ও যৌন',
+  'নাক-কান-গলা', 'চক্ষু', 'দন্ত', 'নিউরোলজি', 'কিডনি', 'ডায়াবেটিস ও হরমোন', 'মানসিক স্বাস্থ্য', 'সার্জারি',
+];
+
+export const COMMON_TESTS = [
+  'CBC', 'ব্লাড সুগার', 'লিপিড প্রোফাইল', 'ক্রিয়েটিনিন', 'থাইরয়েড (TSH)', 'ইউরিন R/E', 'ডেঙ্গু NS1',
+  'ইসিজি (ECG)', 'এক্স-রে (বুক)', 'আল্ট্রাসনোগ্রাম (পেট)', 'ইকো কার্ডিওগ্রাম', 'সিটি স্ক্যান', 'MRI',
+];
+
+/** "৮০০–১,২০০ টাকা" / "৫০০ টাকা" / "" */
+export function priceLabel(min: number | null, max: number | null, bn: (n: number) => string): string {
+  const f = (n: number) => bn(n);
+  if (min != null && max != null && max !== min) return `${f(min)}–${f(max)} টাকা`;
+  const one = min ?? max;
+  return one != null ? `${f(one)} টাকা` : '';
+}
