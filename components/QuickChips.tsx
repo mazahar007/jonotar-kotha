@@ -159,12 +159,24 @@ export function QuickPresetPanel({
   onLoginRequired?: (preset: Preset) => void;
 }) {
   const { post, postingKey, justPosted, failed } = usePresetPost(roadId, onUpdated, onLoginRequired);
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
       {PRESET_GROUPS.map((g) => (
-        <div key={g.title}>
-          <p className="mb-1.5 text-xs font-bold text-ink-soft">{g.title}</p>
-          <div className="flex flex-wrap gap-1.5">
+        <div key={g.title} className="rounded-2xl border border-line bg-surface/60">
+          <button
+            type="button"
+            aria-expanded={openGroup === g.title}
+            onClick={() => setOpenGroup(openGroup === g.title ? null : g.title)}
+            className="flex min-h-11 w-full items-center justify-between gap-2 px-3.5 text-left text-sm font-bold text-ink"
+          >
+            {g.title}
+            <svg className={`h-4 w-4 shrink-0 text-ink-soft transition-transform ${openGroup === g.title ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5} aria-hidden>
+              <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+            </svg>
+          </button>
+          {openGroup === g.title && (
+          <div className="flex flex-wrap gap-1.5 px-3 pb-3">
             {g.presets.map((p) => (
               <button
                 key={p.key}
@@ -178,6 +190,7 @@ export function QuickPresetPanel({
               </button>
             ))}
           </div>
+          )}
         </div>
       ))}
       <Feedback justPosted={justPosted} failed={failed} />

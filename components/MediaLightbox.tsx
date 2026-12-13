@@ -86,7 +86,7 @@ export function MediaLightbox({ urls, start, onClose }: { urls: string[]; start:
 }
 
 /** Row of small clickable thumbnails; tapping one opens the viewer. */
-export default function MediaThumbs({ urls, size = 'h-16 w-16 sm:h-20 sm:w-20', max = 4 }: { urls: string[]; size?: string; max?: number }) {
+export default function MediaThumbs({ urls, size = 'h-24 w-24 sm:h-28 sm:w-28', max = 4 }: { urls: string[]; size?: string; max?: number }) {
   const [open, setOpen] = useState<number | null>(null);
   const list = urls.filter(Boolean);
   if (!list.length) return null;

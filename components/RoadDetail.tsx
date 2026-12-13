@@ -11,6 +11,7 @@ import StatusRequestButton from '@/components/StatusRequestButton';
 import { announceBadges } from '@/lib/badges-client';
 import { IconClock, IconPin, IconRoute, IconSend } from '@/components/icons';
 import { useMember } from '@/lib/member';
+import { canEditRoad } from '@/lib/road-owner';
 import { bnNum } from '@/lib/time';
 import { ROAD_STATUS_LABEL, ROAD_STATUS_OPTIONS, type RoadDetail as RoadDetailData, type RoadStatus } from '@/lib/types';
 import type { Preset } from '@/lib/presets';
@@ -129,6 +130,7 @@ export default function RoadDetail({ id }: { id: number }) {
   const route = [road.from_place, road.to_place].filter(Boolean).join(' → ');
   const breadcrumb = [road.union_name, road.upazila_name, road.district_name].filter(Boolean) as string[];
   const isSpot = road.kind === 'spot';
+  const canEdit = canEditRoad(member ? member.id : null, road.latest_update);
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
@@ -173,7 +175,13 @@ export default function RoadDetail({ id }: { id: number }) {
           </div>
         </section>
 
-        {/* Post an update */}
+        {/* Post an update — only the member who posted the latest update */}
+        {!canEdit && (
+          <p className="rounded-2xl border border-dashed border-line p-4 text-center text-sm text-ink-soft">
+            এই পোস্টের অবস্থা শুধু যিনি পোস্ট করেছেন তিনিই বদলাতে পারবেন। ওপরের "বর্তমান অবস্থা জানতে চাই" বাটনে চাপ দিয়ে তাকে জানাতে পারেন।
+          </p>
+        )}
+        {canEdit && (
         <section className="rounded-2xl bg-surface border border-line p-5 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
           <h2 className="font-bold text-ink">আপডেট দিন</h2>
           <p className="mt-0.5 text-xs text-ink-soft">
@@ -275,6 +283,7 @@ export default function RoadDetail({ id }: { id: number }) {
             </button>
           </div>
         </section>
+        )}
 
         <LoginPromptModal
           open={showLogin}

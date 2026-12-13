@@ -11,6 +11,8 @@ import LoginPromptModal from './LoginPromptModal';
 import RoadStatusBadge from './RoadStatusBadge';
 import StatusRequestButton from './StatusRequestButton';
 import type { Preset } from '@/lib/presets';
+import { useMember } from '@/lib/member';
+import { canEditRoad } from '@/lib/road-owner';
 
 const VIDEO_EXT = ['.mp4', '.webm', '.mov', '.m4v'];
 
@@ -47,6 +49,8 @@ export default function RoadCard({
   interactive?: boolean;
 }) {
   const [road, setRoad] = useState<Road>(initial);
+  const { member } = useMember();
+  const mine = canEditRoad(member ? member.id : null, road.latest_update);
   const [showLogin, setShowLogin] = useState(false);
   // Phase 17 — preset tapped while logged out → prefill /roads/submit.
   const [pendingPreset, setPendingPreset] = useState<Preset | null>(null);
@@ -125,6 +129,7 @@ export default function RoadCard({
 
       <div className="flex flex-1 flex-col gap-2.5 p-4 pt-3" onClick={(e) => e.preventDefault()}>
         {interactive ? (
+          mine ? (
           <QuickChips
             roadId={road.id}
             kind={road.kind}
@@ -134,13 +139,16 @@ export default function RoadCard({
               setShowLogin(true);
             }}
           />
+          ) : null
         ) : (
           /* Phase 18 — home: display-only posted statuses, no taps. */
           <PostedStatusBadges statuses={road.current_statuses} />
         )}
-        <div className="mt-auto">
-          <StatusRequestButton roadId={road.id} />
-        </div>
+        {!(interactive && mine) && (
+          <div className="mt-auto">
+            <StatusRequestButton roadId={road.id} />
+          </div>
+        )}
       </div>
       <LoginPromptModal
         open={showLogin}

@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import Dropdown from './Dropdown';
 import Pager, { paginate } from '@/components/Pager';
 import { useRouter, useSearchParams } from 'next/navigation';
 import BottomNav from '@/components/BottomNav';
@@ -220,32 +221,20 @@ export default function HealthClient() {
         {/* বিভাগ → জেলা */}
         {places.divisions.length > 0 && (
           <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:items-center" data-testid="health-area">
-            <select
-              value={division}
-              onChange={(e) => pickArea(e.target.value === 'all' ? 'all' : Number(e.target.value), 'all')}
-              className="min-h-12 min-w-0 rounded-2xl border border-line bg-surface px-4 text-sm text-ink outline-none focus:border-brand sm:w-52"
-              aria-label="বিভাগ"
-            >
-              <option value="all">সব বিভাগ</option>
-              {places.divisions.map(([id, name]) => (
-                <option key={id} value={id}>
-                  {name}
-                </option>
-              ))}
-            </select>
-            <select
-              value={district}
-              onChange={(e) => pickArea(division, e.target.value === 'all' ? 'all' : Number(e.target.value))}
-              className="min-h-12 min-w-0 rounded-2xl border border-line bg-surface px-4 text-sm text-ink outline-none focus:border-brand sm:w-52"
-              aria-label="জেলা"
-            >
-              <option value="all">সব জেলা</option>
-              {districtOptions.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </select>
+            <Dropdown
+              label="বিভাগ"
+              className="min-w-0 sm:w-52"
+              value={String(division)}
+              onChange={(v) => pickArea(v === 'all' ? 'all' : Number(v), 'all')}
+              options={[{ value: 'all', label: 'সব বিভাগ' }, ...places.divisions.map(([id, name]) => ({ value: String(id), label: name }))]}
+            />
+            <Dropdown
+              label="জেলা"
+              className="min-w-0 sm:w-52"
+              value={String(district)}
+              onChange={(v) => pickArea(division, v === 'all' ? 'all' : Number(v))}
+              options={[{ value: 'all', label: 'সব জেলা' }, ...districtOptions.map((d) => ({ value: String(d.id), label: d.name }))]}
+            />
             {areaActive && (
               <button
                 onClick={() => pickArea('all', 'all')}

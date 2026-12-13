@@ -142,7 +142,7 @@ export default function ReportSpotlight({ items }: { items: Report[] }) {
             {/* Photos/videos: small thumbnails, tap to view large. */}
             {media.length > 0 && (
               <div className="mt-4">
-                <MediaThumbs urls={media} />
+                <MediaThumbs urls={media} size="h-28 w-28 sm:h-36 sm:w-36" />
               </div>
             )}
 
