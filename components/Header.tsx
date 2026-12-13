@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState } from 'react';
-import { IconMegaphone, IconPin, IconUser } from './icons';
+import { IconHome, IconMegaphone, IconPin, IconUser } from './icons';
 import NotificationBell from './NotificationBell';
 import { useMember } from '@/lib/member';
 import ThemeToggle from './ThemeToggle';
@@ -18,6 +18,13 @@ const NAV_LINKS = [
   { label: 'বাজারদর', href: '/bazar' },
   { label: 'জরিপ', href: '/surveys' },
   { label: 'SOS', href: '/sos' },
+];
+
+/** Shown in the header on tablets (first two always, third from md). */
+const TABLET_LINKS = [
+  { label: 'রিপোর্ট', href: '/reports' },
+  { label: 'স্বাস্থ্য', href: '/health' },
+  { label: 'বাজারদর', href: '/bazar' },
 ];
 
 /**
@@ -92,6 +99,55 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
             </span>
           </span>
         </Link>
+
+        {/* phones: the empty space beside the logo — "আমার ড্যাশবোর্ড" when
+            logged in, otherwise "হোম" (hidden while the login state loads) */}
+        {member !== undefined && (
+          <Link
+            href={member ? '/dashboard' : '/'}
+            data-testid="header-mobile-shortcut"
+            className={`flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-xl px-3 text-sm font-bold transition sm:hidden ${
+              isActive(member ? '/dashboard' : '/') ? 'bg-brand/10 text-brand' : 'text-ink hover:bg-overlay'
+            }`}
+          >
+            {member ? (
+              <>
+                {member.avatar_url ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={member.avatar_url} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                ) : (
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand">{member.name.charAt(0)}</span>
+                )}
+                <span className="truncate">আমার ড্যাশবোর্ড</span>
+              </>
+            ) : (
+              <>
+                <IconHome className="h-5 w-5 shrink-0" />
+                <span className="truncate">হোম</span>
+              </>
+            )}
+          </Link>
+        )}
+
+        {/* tablets (sm–lg): a few main links in the spare space — 2 on small
+            tablets, 3 from md; the rest stay in the ☰ menu */}
+        <div className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 sm:flex lg:hidden" data-testid="header-tablet-links">
+          {TABLET_LINKS.map((link, i) => {
+            const active = isActive(link.href);
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={active ? 'page' : undefined}
+                className={`${i < 2 ? 'inline-flex' : 'hidden md:inline-flex'} whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition ${
+                  active ? 'bg-brand/15 text-ink' : 'text-ink-soft hover:bg-overlay hover:text-ink'
+                }`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </div>
 
         {/* desktop nav (lg+): primary links + ☰ মেনু dropdown */}
         <div className="hidden min-w-0 items-center gap-0.5 lg:flex">
