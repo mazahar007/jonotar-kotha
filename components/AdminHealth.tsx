@@ -30,6 +30,7 @@ interface AdminData {
   tests: HealthTest[];
   feedback: HealthFeedback[];
   needs_sql?: boolean;
+  needs_area_sql?: boolean;
 }
 
 async function post(body: unknown) {
@@ -40,7 +41,7 @@ async function post(body: unknown) {
 }
 
 const EMPTY: Record<Entity, Row> = {
-  facility: { id: 0, kind: 'hospital', name: '', phone: '', address: '', district_id: '', departments: '', notes: '', is_24h: false, open_night: false, govt: false, sort_order: 100 },
+  facility: { id: 0, kind: 'hospital', name: '', phone: '', address: '', district_id: '', area: '', departments: '', notes: '', is_24h: false, open_night: false, govt: false, sort_order: 100 },
   doctor: { id: 0, name: '', specialty: '', degrees: '', facility_id: '', chamber: '', days: '', time_text: '', fee_min: '', fee_max: '', serial_phone: '', district_id: '' },
   test: { id: 0, facility_id: '', test_name: '', price_min: '', price_max: '' },
 };
@@ -60,6 +61,7 @@ export default function AdminHealth() {
   // বিভাগ → জেলা filter for the lists ('all' or an id)
   const [fDiv, setFDiv] = useState<'all' | number>('all');
   const [fDist, setFDist] = useState<'all' | number>('all');
+  const [fArea, setFArea] = useState<string>('all');
   const [editing, setEditing] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -105,7 +107,8 @@ export default function AdminHealth() {
     const { id, ...rest } = editing;
     const payload: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(rest)) {
-      if (['created_at', 'verified_at', 'district_name', 'facility_name', 'facility_phone', 'facility_address', 'is_demo'].includes(k)) continue;
+      if (['created_at', 'verified_at', 'district_name', 'division_id', 'division_name', 'effective_district_id', 'facility_name', 'facility_phone', 'facility_address', 'is_demo'].includes(k)) continue;
+      if (k === 'area' && view !== 'facility') continue;
       payload[k] = v;
     }
     if (await run({ action: 'save', entity: view, id: id || null, data: payload }, id ? 'সংরক্ষণ হয়েছে' : 'যোগ হয়েছে')) setEditing(null);
@@ -122,18 +125,28 @@ export default function AdminHealth() {
 
   // What the current list is made of → options (with counts) and the filter.
   const geoOf = (view0: View) => {
-    if (!data) return [] as { division_id?: number | null; district_id?: number | null }[];
+    if (!data) return [] as { division_id?: number | null; district_id?: number | null; area?: string }[];
     if (view0 === 'facility') return data.facilities;
-    if (view0 === 'doctor') return data.doctors.map((d) => ({ division_id: d.division_id, district_id: d.effective_district_id }));
+    if (view0 === 'doctor') return data.doctors.map((d) => ({ division_id: d.division_id, district_id: d.effective_district_id, area: d.area }));
     return data.tests;
   };
-  const inArea = (r: { division_id?: number | null; district_id?: number | null }) =>
+  const inDistrict = (r: { division_id?: number | null; district_id?: number | null }) =>
     (fDiv === 'all' || r.division_id === fDiv) && (fDist === 'all' || r.district_id === fDist);
+  const inArea = (r: { division_id?: number | null; district_id?: number | null; area?: string }) =>
+    inDistrict(r) && (fArea === 'all' || (r.area ?? '') === fArea);
   const geoRows = geoOf(view);
   const divCount = (id: number) => geoRows.filter((r) => r.division_id === id).length;
   const distCount = (id: number) => geoRows.filter((r) => r.district_id === id).length;
   const noArea = geoRows.filter((r) => !r.district_id).length;
-  const areaActive = fDiv !== 'all' || fDist !== 'all';
+  const areaOptions = (() => {
+    const m = new Map<string, number>();
+    for (const r of geoRows) if (inDistrict(r) && r.area) m.set(r.area, (m.get(r.area) ?? 0) + 1);
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'bn'));
+  })();
+  const areaActive = fDiv !== 'all' || fDist !== 'all' || fArea !== 'all';
+  // এরিয়া suggestions for the form: what other entries in that জেলা already use
+  const areasIn = (districtId: unknown) =>
+    [...new Set((data?.facilities ?? []).filter((f) => String(f.district_id) === String(districtId) && f.area).map((f) => f.area as string))].sort((a, b) => a.localeCompare(b, 'bn'));
   const shownDistricts = districts.filter((d) => (fDiv === 'all' || d.division_id === fDiv) && (distCount(d.id) > 0 || fDist === d.id));
 
   const tabs: { id: View; label: string; n: number }[] = [
@@ -155,6 +168,12 @@ export default function AdminHealth() {
       {data?.needs_sql && (
         <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm font-semibold text-ink">
           ⚠️ ডাটাবেসে স্বাস্থ্য সেবার টেবিল নেই — Supabase SQL Editor-এ <b>supabase/schema-v25-health.sql</b> চালান, তারপর এই পেজ রিফ্রেশ করুন।
+        </p>
+      )}
+
+      {data?.needs_area_sql && (
+        <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm font-semibold text-ink">
+          ⚠️ এরিয়া সংরক্ষণ করতে Supabase SQL Editor-এ <b>supabase/schema-v27-health-area.sql</b> চালান। তার আগ পর্যন্ত বাকি সব তথ্য ঠিকমতো সংরক্ষণ হবে, শুধু এরিয়া বাদ যাবে।
         </p>
       )}
 
@@ -213,7 +232,16 @@ export default function AdminHealth() {
                 <Field label="ফোন (একাধিক হলে কমা দিন)">
                   <input className={inputCls} value={val('phone')} onChange={(e) => set('phone', e.target.value)} inputMode="tel" maxLength={60} />
                 </Field>
-                <DistrictSelect districts={districts} divisions={divisions} value={val('district_id')} onChange={(v) => set('district_id', v)} />
+                <GeoFields
+                  key={`geo-${editing.id}`}
+                  districts={districts}
+                  divisions={divisions}
+                  districtId={val('district_id')}
+                  onDistrict={(v) => setEditing((e) => (e ? { ...e, district_id: v, area: '' } : e))}
+                  area={String(val('area'))}
+                  onArea={(v) => set('area', v)}
+                  areaSuggestions={areasIn(val('district_id'))}
+                />
                 <Field label="ঠিকানা" wide>
                   <input className={inputCls} value={val('address')} onChange={(e) => set('address', e.target.value)} maxLength={250} />
                 </Field>
@@ -276,7 +304,8 @@ export default function AdminHealth() {
                 <Field label="সিরিয়ালের নম্বর">
                   <input className={inputCls} value={val('serial_phone')} onChange={(e) => set('serial_phone', e.target.value)} inputMode="tel" maxLength={60} />
                 </Field>
-                <DistrictSelect districts={districts} divisions={divisions} value={val('district_id')} onChange={(v) => set('district_id', v)} />
+                <GeoFields key={`geo-${editing.id}`} districts={districts} divisions={divisions} districtId={val('district_id')} onDistrict={(v) => set('district_id', v)} />
+                <p className="text-xs text-ink-soft sm:col-span-2">তালিকার চেম্বার বাছলে জেলা ও এরিয়া সেই হাসপাতাল থেকেই নেওয়া হয় — এখানে কিছু না দিলেও চলবে।</p>
               </>
             )}
             {view === 'test' && (
@@ -333,6 +362,7 @@ export default function AdminHealth() {
               onChange={(e) => {
                 setFDiv(e.target.value === 'all' ? 'all' : Number(e.target.value));
                 setFDist('all');
+                setFArea('all');
               }}
             >
               <option value="all">সব বিভাগ ({bnNum(geoRows.length)})</option>
@@ -344,11 +374,27 @@ export default function AdminHealth() {
                   </option>
                 ))}
             </select>
-            <select className={`${inputCls} sm:w-56`} aria-label="জেলা" value={fDist} onChange={(e) => setFDist(e.target.value === 'all' ? 'all' : Number(e.target.value))}>
+            <select
+              className={`${inputCls} sm:w-56`}
+              aria-label="জেলা"
+              value={fDist}
+              onChange={(e) => {
+                setFDist(e.target.value === 'all' ? 'all' : Number(e.target.value));
+                setFArea('all');
+              }}
+            >
               <option value="all">সব জেলা</option>
               {shownDistricts.map((d) => (
                 <option key={d.id} value={d.id}>
                   {d.name_bn} ({bnNum(distCount(d.id))})
+                </option>
+              ))}
+            </select>
+            <select className={`${inputCls} col-span-2 sm:col-span-1 sm:w-56`} aria-label="এরিয়া" value={fArea} onChange={(e) => setFArea(e.target.value)} disabled={areaOptions.length === 0}>
+              <option value="all">{areaOptions.length ? 'সব এরিয়া' : 'এরিয়া দেওয়া নেই'}</option>
+              {areaOptions.map(([a, n]) => (
+                <option key={a} value={a}>
+                  {a} ({bnNum(n)})
                 </option>
               ))}
             </select>
@@ -357,6 +403,7 @@ export default function AdminHealth() {
                 onClick={() => {
                   setFDiv('all');
                   setFDist('all');
+                  setFArea('all');
                 }}
                 className="col-span-2 min-h-10 rounded-xl px-3 text-sm font-bold text-brand underline underline-offset-2 sm:col-span-1"
               >
@@ -407,12 +454,12 @@ export default function AdminHealth() {
         <AdminList
           // 20 per page across all divisions, 15 once a বিভাগ or জেলা is picked
           per={areaActive ? 15 : 20}
-          resetKey={`${view}|${q}|${fDiv}|${fDist}`}
+          resetKey={`${view}|${q}|${fDiv}|${fDist}|${fArea}`}
           rows={
             (view === 'facility'
               ? data.facilities.filter((f) => inArea(f) && match(f.name, f.address, f.departments))
               : view === 'doctor'
-                ? data.doctors.filter((d) => inArea({ division_id: d.division_id, district_id: d.effective_district_id }) && match(d.name, d.specialty, d.facility_name))
+                ? data.doctors.filter((d) => inArea({ division_id: d.division_id, district_id: d.effective_district_id, area: d.area }) && match(d.name, d.specialty, d.facility_name))
                 : data.tests.filter((t) => inArea(t) && match(t.test_name, t.facility_name))) as unknown as Row[]
           }
           title={(r) =>
@@ -424,7 +471,7 @@ export default function AdminHealth() {
           }
           sub={(r) =>
             view === 'facility'
-              ? [r.phone, r.district_name, r.is_24h ? '২৪ ঘণ্টা' : '', r.open_night ? 'রাতে খোলা' : ''].filter(Boolean).join(' · ')
+              ? [r.phone, [r.area, r.district_name].filter(Boolean).join(', '), r.is_24h ? '২৪ ঘণ্টা' : '', r.open_night ? 'রাতে খোলা' : ''].filter(Boolean).join(' · ')
               : view === 'doctor'
                 ? [r.specialty, r.facility_name || r.chamber, priceLabel(r.fee_min as number | null, r.fee_max as number | null, bnNum)].filter(Boolean).join(' · ')
                 : priceLabel(r.price_min as number | null, r.price_max as number | null, bnNum)
@@ -468,34 +515,98 @@ function Toggle({ on, onClick, label }: { on: boolean; onClick: () => void; labe
   );
 }
 
-function DistrictSelect({
+function GeoFields({
   districts,
   divisions,
-  value,
-  onChange,
+  districtId,
+  onDistrict,
+  area,
+  onArea,
+  areaSuggestions = [],
 }: {
   districts: { id: number; name_bn: string; division_id: number }[];
   divisions: { id: number; name_bn: string }[];
-  value: string | number;
-  onChange: (v: string) => void;
+  districtId: string | number;
+  onDistrict: (v: string) => void;
+  area?: string;
+  onArea?: (v: string) => void;
+  areaSuggestions?: string[];
 }) {
+  const divOf = (id: string | number) => districts.find((d) => String(d.id) === String(id))?.division_id;
+  const [div, setDiv] = useState<string>(() => String(divOf(districtId) ?? ''));
+  // districts arrive after the form opens: fill the বিভাগ in once they do
+  useEffect(() => {
+    if (!div && districtId) {
+      const d = divOf(districtId);
+      if (d) setDiv(String(d));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [districts, districtId]);
+  const [upazilas, setUpazilas] = useState<string[]>([]);
+  useEffect(() => {
+    if (!onArea || !districtId) {
+      setUpazilas([]);
+      return;
+    }
+    fetch(`/api/locations/upazilas?district_id=${districtId}`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => setUpazilas(Array.isArray(d) ? d.map((x: { name_bn: string }) => x.name_bn) : []))
+      .catch(() => setUpazilas([]));
+  }, [districtId, onArea]);
+  const suggestions = [...new Set([...areaSuggestions, ...upazilas])];
+  const listId = 'jk-health-areas';
   return (
-    <Field label="বিভাগ → জেলা">
-      <select className={inputCls} value={String(value ?? '')} onChange={(e) => onChange(e.target.value)}>
-        <option value="">— জেলা বেছে নিন —</option>
-        {divisions.map((dv) => (
-          <optgroup key={dv.id} label={dv.name_bn}>
-            {districts
-              .filter((d) => d.division_id === dv.id)
-              .map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name_bn}
-                </option>
-              ))}
-          </optgroup>
-        ))}
-      </select>
-    </Field>
+    <>
+      <Field label="বিভাগ">
+        <select
+          className={inputCls}
+          aria-label="বিভাগ বেছে নিন"
+          value={div}
+          onChange={(e) => {
+            setDiv(e.target.value);
+            onDistrict('');
+          }}
+        >
+          <option value="">— বিভাগ বেছে নিন —</option>
+          {divisions.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name_bn}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field label="জেলা">
+        <select className={inputCls} aria-label="জেলা বেছে নিন" value={String(districtId ?? '')} disabled={!div} onChange={(e) => onDistrict(e.target.value)}>
+          <option value="">{div ? '— জেলা বেছে নিন —' : 'আগে বিভাগ বাছুন'}</option>
+          {districts
+            .filter((d) => String(d.division_id) === div)
+            .map((d) => (
+              <option key={d.id} value={d.id}>
+                {d.name_bn}
+              </option>
+            ))}
+        </select>
+      </Field>
+      {onArea && (
+        <Field label="এরিয়া (থানা / এলাকা)" wide>
+          <input
+            className={inputCls}
+            aria-label="এরিয়া"
+            list={listId}
+            value={area ?? ''}
+            disabled={!districtId}
+            onChange={(e) => onArea(e.target.value)}
+            maxLength={80}
+            placeholder={districtId ? 'যেমন: ধানমন্ডি, শাহবাগ, চরপাড়া' : 'আগে জেলা বাছুন'}
+          />
+          <datalist id={listId}>
+            {suggestions.map((s) => (
+              <option key={s} value={s} />
+            ))}
+          </datalist>
+        </Field>
+      )}
+    </>
   );
 }
 

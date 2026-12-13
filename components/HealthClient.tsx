@@ -46,6 +46,7 @@ export default function HealthClient() {
   // বিভাগ → জেলা filter ('all' or the id). Remembered on this phone.
   const [division, setDivision] = useState<'all' | number>('all');
   const [district, setDistrict] = useState<'all' | number>('all');
+  const [area, setArea] = useState<string>('all');
   const [specialty, setSpecialty] = useState('all');
   const [testName, setTestName] = useState('');
   const [nightOnly, setNightOnly] = useState(false);
@@ -93,9 +94,19 @@ export default function HealthClient() {
     };
   }, [data]);
   const districtOptions = places.districts.filter((d) => division === 'all' || d.division_id === division);
-  const areaActive = division !== 'all' || district !== 'all';
-  const inArea = (divisionId?: number | null, districtId?: number | null) =>
+  const inDistrict = (divisionId?: number | null, districtId?: number | null) =>
     (division === 'all' || divisionId === division) && (district === 'all' || districtId === district);
+  // এরিয়া options: areas of the entries inside the picked বিভাগ / জেলা
+  const areaOptions = useMemo(() => {
+    const s = new Set<string>();
+    for (const f of data?.facilities ?? []) if (f.area && inDistrict(f.division_id, f.district_id)) s.add(f.area);
+    for (const d of data?.doctors ?? []) if (d.area && inDistrict(d.division_id, d.effective_district_id)) s.add(d.area);
+    return [...s].sort((a, b) => a.localeCompare(b, 'bn'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data, division, district]);
+  const areaActive = division !== 'all' || district !== 'all' || area !== 'all';
+  const inArea = (divisionId?: number | null, districtId?: number | null, rowArea?: string) =>
+    inDistrict(divisionId, districtId) && (area === 'all' || (rowArea ?? '') === area);
 
   useEffect(() => {
     try {
@@ -103,16 +114,18 @@ export default function HealthClient() {
       if (saved) {
         if (typeof saved.division === 'number') setDivision(saved.division);
         if (typeof saved.district === 'number') setDistrict(saved.district);
+        if (typeof saved.area === 'string' && saved.area) setArea(saved.area);
       }
     } catch {
       /* ignore */
     }
   }, []);
-  function pickArea(v: 'all' | number, d: 'all' | number) {
+  function pickArea(v: 'all' | number, d: 'all' | number, a: string = 'all') {
     setDivision(v);
     setDistrict(d);
+    setArea(a);
     try {
-      localStorage.setItem('jk_health_area', JSON.stringify({ division: v, district: d }));
+      localStorage.setItem('jk_health_area', JSON.stringify({ division: v, district: d, area: a }));
     } catch {
       /* ignore */
     }
@@ -122,12 +135,13 @@ export default function HealthClient() {
     if (!data || data.needs_sql) return;
     if (division !== 'all' && !places.divisions.some(([id]) => id === division)) pickArea('all', 'all');
     else if (district !== 'all' && !places.districts.some((d) => d.id === district)) pickArea(division, 'all');
+    else if (area !== 'all' && !areaOptions.includes(area)) pickArea(division, district);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, places]);
 
   const facilities = (kinds: string[]) =>
     (data?.facilities ?? []).filter(
-      (f) => kinds.includes(f.kind) && inArea(f.division_id, f.district_id) && has([f.name, f.address, f.departments, f.notes], query)
+      (f) => kinds.includes(f.kind) && inArea(f.division_id, f.district_id, f.area) && has([f.name, f.address, f.departments, f.notes], query)
     );
   const hospitals = facilities(['hospital', 'clinic', 'diagnostic']);
   const pharmacies = facilities(['pharmacy']).filter((f) => !nightOnly || f.open_night || f.is_24h);
@@ -136,7 +150,7 @@ export default function HealthClient() {
   const doctors = (data?.doctors ?? []).filter(
     (d) =>
       (specialty === 'all' || d.specialty === specialty) &&
-      inArea(d.division_id, d.effective_district_id) &&
+      inArea(d.division_id, d.effective_district_id, d.area) &&
       has([d.name, d.specialty, d.degrees, d.facility_name, d.chamber], query)
   );
   const testNames = useMemo(() => {
@@ -147,14 +161,14 @@ export default function HealthClient() {
     const tq = (testName || query).toLowerCase();
     const m = new Map<string, HealthTest[]>();
     for (const t of data?.tests ?? []) {
-      if (!inArea(t.division_id, t.district_id)) continue;
+      if (!inArea(t.division_id, t.district_id, t.area)) continue;
       if (tq && !t.test_name.toLowerCase().includes(tq) && !(t.facility_name ?? '').toLowerCase().includes(tq)) continue;
       m.set(t.test_name, [...(m.get(t.test_name) ?? []), t]);
     }
     const low = (t: HealthTest) => t.price_min ?? t.price_max ?? Infinity;
     return [...m.entries()].map(([name, rows]) => ({ name, rows: rows.sort((a, b) => low(a) - low(b)) }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, testName, query, division, district]);
+  }, [data, testName, query, division, district, area]);
 
   const counts: Record<Tab, number> = {
     hospitals: (data?.facilities ?? []).filter((f) => ['hospital', 'clinic', 'diagnostic'].includes(f.kind)).length,
@@ -165,7 +179,7 @@ export default function HealthClient() {
   };
 
   const onReport = (type: HealthTarget, id: number, label: string) => setReport({ type, id, label });
-  useEffect(() => setPage(1), [tab, q, division, district, specialty, testName, nightOnly]);
+  useEffect(() => setPage(1), [tab, q, division, district, area, specialty, testName, nightOnly]);
 
   return (
     <>
@@ -220,7 +234,7 @@ export default function HealthClient() {
 
         {/* বিভাগ → জেলা */}
         {places.divisions.length > 0 && (
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:items-center" data-testid="health-area">
+          <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center" data-testid="health-area">
             <Dropdown
               label="বিভাগ"
               className="min-w-0 sm:w-52"
@@ -235,6 +249,16 @@ export default function HealthClient() {
               onChange={(v) => pickArea(division, v === 'all' ? 'all' : Number(v))}
               options={[{ value: 'all', label: 'সব জেলা' }, ...districtOptions.map((d) => ({ value: String(d.id), label: d.name }))]}
             />
+            {areaOptions.length > 0 && (
+              <Dropdown
+                label="এরিয়া"
+                testId="health-area-pick"
+                className="col-span-2 min-w-0 sm:col-span-1 sm:w-52"
+                value={area}
+                onChange={(v) => pickArea(division, district, v)}
+                options={[{ value: 'all', label: 'সব এরিয়া' }, ...areaOptions.map((a) => ({ value: a, label: a }))]}
+              />
+            )}
             {areaActive && (
               <button
                 onClick={() => pickArea('all', 'all')}

@@ -97,18 +97,18 @@ function decorate(f: HealthFacility[], d: HealthDoctor[], t: HealthTest[], geo: 
   };
   return {
     facilities: f
-      .map((x) => ({ ...x, ...where(x.district_id) }))
+      .map((x) => ({ ...x, area: (x.area ?? '').trim(), ...where(x.district_id) }))
       .sort((a, b) => a.sort_order - b.sort_order || Number(b.is_24h) - Number(a.is_24h) || a.id - b.id),
     doctors: d.map((x) => {
       const fac = x.facility_id ? byId.get(x.facility_id) : undefined;
       const did = x.district_id ?? fac?.district_id ?? null;
-      return { ...x, facility_name: fac?.name ?? null, effective_district_id: did, ...where(did) };
+      return { ...x, facility_name: fac?.name ?? null, effective_district_id: did, area: x.district_id && x.district_id !== fac?.district_id ? '' : (fac?.area ?? '').trim(), ...where(did) };
     }),
     tests: t
       .filter((x) => byId.has(x.facility_id))
       .map((x) => {
         const fac = byId.get(x.facility_id)!;
-        return { ...x, facility_name: fac.name, facility_phone: fac.phone, facility_address: fac.address, district_id: fac.district_id, division_id: where(fac.district_id).division_id };
+        return { ...x, facility_name: fac.name, facility_phone: fac.phone, facility_address: fac.address, district_id: fac.district_id, division_id: where(fac.district_id).division_id, area: (fac.area ?? '').trim() };
       }),
   };
 }
@@ -128,12 +128,10 @@ export async function getHealthData(): Promise<HealthData> {
   if (missingTable(f.error) || missingTable(d.error) || missingTable(t.error)) {
     return { facilities: [], doctors: [], tests: [], needs_sql: true };
   }
-  return decorate(
-    (f.data ?? []) as HealthFacility[],
-    (d.data ?? []) as HealthDoctor[],
-    (t.data ?? []) as HealthTest[],
-    names
-  );
+  const rows = (f.data ?? []) as HealthFacility[];
+  const out = decorate(rows, (d.data ?? []) as HealthDoctor[], (t.data ?? []) as HealthTest[], names);
+  if (rows.length > 0 && !('area' in rows[0])) out.needs_area_sql = true;
+  return out;
 }
 
 /* ---------- admin write ---------- */
@@ -148,7 +146,7 @@ function cleanFacility(b: Record<string, unknown>, partial: boolean) {
     if (!FACILITY_KINDS.some((k) => k.key === b.kind)) throw new HealthError('ভুল ধরন');
     o.kind = b.kind;
   }
-  for (const [k, max] of [['name', 150], ['address', 250], ['phone', 60], ['departments', 400], ['notes', 400]] as const) {
+  for (const [k, max] of [['name', 150], ['address', 250], ['phone', 60], ['departments', 400], ['notes', 400], ['area', 80]] as const) {
     const v = str(b[k], max);
     if (v !== undefined) o[k] = v;
   }
@@ -219,7 +217,7 @@ export async function saveHealthRow(entity: HealthEntity, id: number | null, bod
       const db = demo();
       // same defaults the database columns have
       const defaults: Record<HealthEntity, Record<string, unknown>> = {
-        facility: { address: '', phone: '', departments: '', notes: '', is_24h: false, open_night: false, govt: false, sort_order: 100, district_id: null },
+        facility: { address: '', phone: '', area: '', departments: '', notes: '', is_24h: false, open_night: false, govt: false, sort_order: 100, district_id: null },
         doctor: { specialty: '', degrees: '', chamber: '', days: '', time_text: '', serial_phone: '', facility_id: null, district_id: null, fee_min: null, fee_max: null },
         test: { price_min: null, price_max: null },
       };
@@ -232,8 +230,14 @@ export async function saveHealthRow(entity: HealthEntity, id: number | null, bod
     Object.assign(cur, row);
     return cur;
   }
-  const q = id == null ? sb.from(TABLE[entity]).insert(row) : sb.from(TABLE[entity]).update(row).eq('id', id);
-  const { data, error } = await q.select().single();
+  const write = (r: Record<string, unknown>) =>
+    (id == null ? sb.from(TABLE[entity]).insert(r) : sb.from(TABLE[entity]).update(r).eq('id', id)).select().single();
+  let { data, error } = await write(row);
+  // The এরিয়া column comes with schema-v27; until it is run, save the rest.
+  if (error && 'area' in row && /area/.test(error.message ?? '')) {
+    const { area: _a, ...rest } = row;
+    ({ data, error } = await write(rest));
+  }
   if (missingTable(error)) throw NEED_SQL;
   if (error || !data) throw new HealthError('সংরক্ষণ করা যায়নি', 500);
   return data;

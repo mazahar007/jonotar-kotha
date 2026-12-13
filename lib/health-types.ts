@@ -18,6 +18,8 @@ export interface HealthFacility {
   address: string;
   phone: string;
   district_id: number | null;
+  /** এরিয়া inside the district (e.g. ধানমন্ডি, চরপাড়া); '' when unknown. */
+  area?: string;
   is_24h: boolean;
   open_night: boolean;
   govt: boolean;
@@ -51,6 +53,8 @@ export interface HealthDoctor {
   district_name?: string | null;
   /** The doctor's own district, else the chamber hospital's. */
   effective_district_id?: number | null;
+  /** The chamber hospital's এরিয়া. */
+  area?: string;
   division_id?: number | null;
   division_name?: string | null;
   is_demo?: boolean;
@@ -69,6 +73,7 @@ export interface HealthTest {
   facility_address?: string | null;
   district_id?: number | null;
   division_id?: number | null;
+  area?: string;
   is_demo?: boolean;
 }
 
@@ -91,6 +96,8 @@ export interface HealthData {
   tests: HealthTest[];
   /** The live database has no health tables yet (schema-v25 not run). */
   needs_sql?: boolean;
+  /** The এরিয়া column (schema-v27) is not in the live database yet. */
+  needs_area_sql?: boolean;
 }
 
 /** Suggestions for the admin form and the public filter chips. */
