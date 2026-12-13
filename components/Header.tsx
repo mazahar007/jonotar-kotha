@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { IconHome, IconMegaphone, IconPin, IconUser } from './icons';
 import NotificationBell from './NotificationBell';
 import { useMember } from '@/lib/member';
@@ -70,6 +70,21 @@ function ChevronDown({ className = '' }: { className?: string }) {
 export default function Header({ overlay = false }: { overlay?: boolean }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  // tapping anywhere outside the open ☰ dropdown (or pressing Esc) closes it
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onDown = (e: Event) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('pointerdown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [menuOpen]);
   // undefined = still checking; null = logged out; otherwise the member.
   const { member } = useMember();
   const isActive = (href: string) =>
@@ -83,7 +98,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
           : 'sticky top-0 z-40 px-3 pt-3 lg:px-6'
       }
     >
-      <nav className="glass menu-bar mx-auto flex max-w-7xl items-center justify-between gap-2 rounded-2xl px-4 py-2.5 shadow-lg shadow-black/10">
+      <nav className="glass menu-bar mx-auto flex max-w-7xl items-center justify-between gap-1 rounded-2xl px-3 py-2.5 sm:gap-2 sm:px-4 shadow-lg shadow-black/10">
         {/* logo + title */}
         <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2.5">
           <span className="btn-gradient flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
@@ -106,7 +121,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
           <Link
             href={member ? '/dashboard' : '/'}
             data-testid="header-mobile-shortcut"
-            className={`flex min-h-10 min-w-0 flex-1 items-center gap-2 rounded-xl px-3 text-sm font-bold transition sm:hidden ${
+            className={`flex min-h-10 min-w-0 flex-1 items-center gap-1.5 whitespace-nowrap rounded-xl px-1.5 text-[13px] font-bold max-[340px]:px-0 max-[340px]:text-xs transition sm:hidden ${
               isActive(member ? '/dashboard' : '/') ? 'bg-brand/10 text-brand' : 'text-ink hover:bg-overlay'
             }`}
           >
@@ -114,16 +129,16 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
               <>
                 {member.avatar_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={member.avatar_url} alt="" className="h-7 w-7 shrink-0 rounded-full object-cover" />
+                  <img src={member.avatar_url} alt="" className="hidden h-6 w-6 shrink-0 rounded-full object-cover min-[350px]:block" />
                 ) : (
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand">{member.name.charAt(0)}</span>
+                  <span className="hidden h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand min-[350px]:flex">{member.name.charAt(0)}</span>
                 )}
-                <span className="truncate">আমার ড্যাশবোর্ড</span>
+                <span>আমার ড্যাশবোর্ড</span>
               </>
             ) : (
               <>
                 <IconHome className="h-5 w-5 shrink-0" />
-                <span className="truncate">হোম</span>
+                <span>হোম</span>
               </>
             )}
           </Link>
@@ -205,9 +220,9 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
         </div>
 
         {/* right cluster */}
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
           {/* mobile hamburger menu (Phase 21u, user: "মেনু টা হেডারে এড করে দাও") */}
-          <div className="relative lg:hidden">
+          <div ref={menuRef} className="relative lg:hidden">
             <button
               type="button"
               onClick={() => setMenuOpen((v) => !v)}
@@ -231,13 +246,10 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
                     </Link>
                   </div>
                 )}
-                {member && (
-                  <Link href="/dashboard" onClick={() => setMenuOpen(false)} className="mb-2 flex min-h-11 items-center gap-2 rounded-xl border-b border-line bg-brand/10 px-4 py-2.5 text-sm font-bold text-ink">
-                    <IconUser className="h-4 w-4" /> আমার ড্যাশবোর্ড
-                  </Link>
-                )}
                 {[...NAV_LINKS, ...MENU_LINKS]
                   .filter((link) => !MOBILE_MENU_HIDDEN.has(link.href))
+                  // guests already have হোম in the header; members start at হোম here
+                  .filter((link) => !(member === null && link.href === '/'))
                   .map((link) => {
                   const active = isActive(link.href);
                   return (
