@@ -9,6 +9,23 @@ export const FACILITY_KINDS = [
 ] as const;
 export type FacilityKind = (typeof FACILITY_KINDS)[number]['key'];
 
+/** Filter groups for hospitals & clinics: সরকারি / বেসরকারি / ক্লিনিক / ডায়াগনস্টিক. */
+export const FACILITY_TYPES = [
+  { key: 'govt', label: 'সরকারি' },
+  { key: 'private', label: 'বেসরকারি' },
+  { key: 'clinic', label: 'ক্লিনিক' },
+  { key: 'diagnostic', label: 'ডায়াগনস্টিক' },
+] as const;
+export type FacilityType = (typeof FACILITY_TYPES)[number]['key'];
+/** Government places count as সরকারি whatever their kind; private ones go by kind. */
+export function facilityType(f: { kind: string; govt: boolean }): FacilityType | null {
+  if (f.govt) return 'govt';
+  if (f.kind === 'clinic') return 'clinic';
+  if (f.kind === 'diagnostic') return 'diagnostic';
+  if (f.kind === 'hospital') return 'private';
+  return null;
+}
+
 export const kindOf = (k: string) => FACILITY_KINDS.find((x) => x.key === k) ?? FACILITY_KINDS[0];
 
 export interface HealthFacility {

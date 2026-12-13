@@ -7,6 +7,9 @@ import Pager, { paginate } from './Pager';
 import {
   COMMON_TESTS,
   FACILITY_KINDS,
+  FACILITY_TYPES,
+  facilityType,
+  type FacilityType,
   kindOf,
   priceLabel,
   SPECIALTIES,
@@ -62,6 +65,7 @@ export default function AdminHealth() {
   const [fDiv, setFDiv] = useState<'all' | number>('all');
   const [fDist, setFDist] = useState<'all' | number>('all');
   const [fArea, setFArea] = useState<string>('all');
+  const [fType, setFType] = useState<'all' | FacilityType>('all');
   const [editing, setEditing] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -254,7 +258,29 @@ export default function AdminHealth() {
                 <div className="flex flex-wrap gap-2 sm:col-span-2">
                   <Toggle on={!!editing.is_24h} onClick={() => set('is_24h', !editing.is_24h)} label="২৪ ঘণ্টা খোলা" />
                   <Toggle on={!!editing.open_night} onClick={() => set('open_night', !editing.open_night)} label="🌙 রাতে খোলা" />
-                  <Toggle on={!!editing.govt} onClick={() => set('govt', !editing.govt)} label="সরকারি" />
+                </div>
+                <div className="sm:col-span-2">
+                  <span className={labelCls}>মালিকানা</span>
+                  <div className="grid grid-cols-2 gap-2 sm:flex" role="radiogroup" aria-label="মালিকানা">
+                    {[
+                      { v: true, label: '🏛️ সরকারি' },
+                      { v: false, label: '🏢 বেসরকারি' },
+                    ].map((o) => (
+                      <button
+                        key={o.label}
+                        type="button"
+                        role="radio"
+                        aria-checked={!!editing.govt === o.v}
+                        onClick={() => set('govt', o.v)}
+                        className={`min-h-11 rounded-xl border px-4 text-sm font-bold transition ${
+                          !!editing.govt === o.v ? 'border-transparent bg-brand text-white' : 'border-line bg-surface text-ink-soft'
+                        }`}
+                      >
+                        {o.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p className="mt-1.5 text-xs text-ink-soft">ক্লিনিক বা ডায়াগনস্টিক হলে উপরের “ধরন” থেকে বাছুন। পেজে ফিল্টার: সরকারি · বেসরকারি · ক্লিনিক · ডায়াগনস্টিক।</p>
                 </div>
               </>
             )}
@@ -398,6 +424,16 @@ export default function AdminHealth() {
                 </option>
               ))}
             </select>
+            {view === 'facility' && (
+              <select className={`${inputCls} col-span-2 sm:col-span-1 sm:w-48`} aria-label="ধরন ফিল্টার" value={fType} onChange={(e) => setFType(e.target.value as 'all' | FacilityType)}>
+                <option value="all">সব ধরন</option>
+                {FACILITY_TYPES.map((t) => (
+                  <option key={t.key} value={t.key}>
+                    {t.label} ({bnNum((data?.facilities ?? []).filter((f) => inArea(f) && facilityType(f) === t.key).length)})
+                  </option>
+                ))}
+              </select>
+            )}
             {areaActive && (
               <button
                 onClick={() => {
@@ -454,10 +490,10 @@ export default function AdminHealth() {
         <AdminList
           // 20 per page across all divisions, 15 once a বিভাগ or জেলা is picked
           per={areaActive ? 15 : 20}
-          resetKey={`${view}|${q}|${fDiv}|${fDist}|${fArea}`}
+          resetKey={`${view}|${q}|${fDiv}|${fDist}|${fArea}|${fType}`}
           rows={
             (view === 'facility'
-              ? data.facilities.filter((f) => inArea(f) && match(f.name, f.address, f.departments))
+              ? data.facilities.filter((f) => inArea(f) && (fType === 'all' || facilityType(f) === fType) && match(f.name, f.address, f.departments))
               : view === 'doctor'
                 ? data.doctors.filter((d) => inArea({ division_id: d.division_id, district_id: d.effective_district_id, area: d.area }) && match(d.name, d.specialty, d.facility_name))
                 : data.tests.filter((t) => inArea(t) && match(t.test_name, t.facility_name))) as unknown as Row[]
@@ -471,7 +507,7 @@ export default function AdminHealth() {
           }
           sub={(r) =>
             view === 'facility'
-              ? [r.phone, [r.area, r.district_name].filter(Boolean).join(', '), r.is_24h ? '২৪ ঘণ্টা' : '', r.open_night ? 'রাতে খোলা' : ''].filter(Boolean).join(' · ')
+              ? [r.govt ? 'সরকারি' : 'বেসরকারি', r.phone, [r.area, r.district_name].filter(Boolean).join(', '), r.is_24h ? '২৪ ঘণ্টা' : '', r.open_night ? 'রাতে খোলা' : ''].filter(Boolean).join(' · ')
               : view === 'doctor'
                 ? [r.specialty, r.facility_name || r.chamber, priceLabel(r.fee_min as number | null, r.fee_max as number | null, bnNum)].filter(Boolean).join(' · ')
                 : priceLabel(r.price_min as number | null, r.price_max as number | null, bnNum)

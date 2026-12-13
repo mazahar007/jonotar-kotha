@@ -16,8 +16,7 @@ import {
   type HealthDoctor,
   type HealthFacility,
   type HealthTarget,
-  type HealthTest,
-} from '@/lib/health-types';
+  type HealthTest, FACILITY_TYPES, facilityType, type FacilityType } from '@/lib/health-types';
 
 type Tab = 'hospitals' | 'doctors' | 'tests' | 'pharmacy' | 'ambulance';
 const TABS: { id: Tab; label: string; emoji: string }[] = [
@@ -50,6 +49,7 @@ export default function HealthClient() {
   const [specialty, setSpecialty] = useState('all');
   const [testName, setTestName] = useState('');
   const [nightOnly, setNightOnly] = useState(false);
+  const [ftype, setFtype] = useState<'all' | FacilityType>('all');
   const [report, setReport] = useState<{ type: HealthTarget; id: number; label: string } | null>(null);
   // 15 per page; any change of tab, area or search starts again at page 1.
   const [page, setPage] = useState(1);
@@ -143,7 +143,9 @@ export default function HealthClient() {
     (data?.facilities ?? []).filter(
       (f) => kinds.includes(f.kind) && inArea(f.division_id, f.district_id, f.area) && has([f.name, f.address, f.departments, f.notes], query)
     );
-  const hospitals = facilities(['hospital', 'clinic', 'diagnostic']);
+  const hospitalsAll = facilities(['hospital', 'clinic', 'diagnostic']);
+  const typeCount = (t: FacilityType) => hospitalsAll.filter((f) => facilityType(f) === t).length;
+  const hospitals = ftype === 'all' ? hospitalsAll : hospitalsAll.filter((f) => facilityType(f) === ftype);
   const pharmacies = facilities(['pharmacy']).filter((f) => !nightOnly || f.open_night || f.is_24h);
   const ambulances = facilities(['ambulance']);
   const specialties = useMemo(() => [...new Set((data?.doctors ?? []).map((d) => d.specialty).filter(Boolean))].sort(), [data]);
@@ -179,7 +181,7 @@ export default function HealthClient() {
   };
 
   const onReport = (type: HealthTarget, id: number, label: string) => setReport({ type, id, label });
-  useEffect(() => setPage(1), [tab, q, division, district, area, specialty, testName, nightOnly]);
+  useEffect(() => setPage(1), [tab, q, division, district, area, specialty, testName, nightOnly, ftype]);
 
   return (
     <>
@@ -270,6 +272,16 @@ export default function HealthClient() {
           </div>
         )}
 
+        {tab === 'hospitals' && data && hospitalsAll.length > 0 && (
+          <div data-testid="health-type">
+            <Chips
+              value={ftype}
+              onChange={(v) => setFtype(v as 'all' | FacilityType)}
+              options={['all', ...FACILITY_TYPES.filter((t) => typeCount(t.key) > 0 || ftype === t.key).map((t) => t.key)]}
+              labelOf={(s) => (s === 'all' ? `সব (${bnNum(hospitalsAll.length)})` : `${FACILITY_TYPES.find((t) => t.key === s)?.label} (${bnNum(typeCount(s as FacilityType))})`)}
+            />
+          </div>
+        )}
         {tab === 'doctors' && specialties.length > 0 && (
           <Chips value={specialty} onChange={setSpecialty} options={['all', ...specialties]} labelOf={(s) => (s === 'all' ? 'সব বিশেষজ্ঞ' : s)} />
         )}
@@ -440,7 +452,11 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
           <h3 className="font-bold leading-snug text-ink">{f.name}</h3>
           <div className="mt-1 flex flex-wrap gap-1.5">
             <Badge tone="bg-overlay text-ink-soft">{k.label}</Badge>
-            {f.govt && <Badge tone="bg-emerald-500/15 text-emerald-600">সরকারি</Badge>}
+            {f.govt ? (
+              <Badge tone="bg-emerald-500/15 text-emerald-600">সরকারি</Badge>
+            ) : (
+              ['hospital', 'clinic', 'diagnostic'].includes(f.kind) && <Badge tone="bg-sky-500/15 text-sky-600">বেসরকারি</Badge>
+            )}
             {f.is_24h && <Badge tone="bg-red-500/15 text-red-600">২৪ ঘণ্টা</Badge>}
             {f.open_night && !f.is_24h && <Badge tone="bg-indigo-500/15 text-indigo-600">🌙 রাতে খোলা</Badge>}
             {f.is_demo && <Badge tone="bg-amber-500/15 text-amber-600">নমুনা</Badge>}
