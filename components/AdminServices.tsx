@@ -6,6 +6,7 @@ import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 import { SERVICE_CATEGORIES, type Service, type ServiceCategory } from '@/lib/service-types';
 import { bnNum } from '@/lib/time';
+import Select from './Select';
 
 const inputCls = 'w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-brand';
 const labelCls = 'mb-1.5 block text-xs font-semibold text-ink-soft';
@@ -107,13 +108,13 @@ export default function AdminServices() {
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className={labelCls}>ধরন</span>
-          <select className={inputCls} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as ServiceCategory })}>
+          <Select className={inputCls} value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as ServiceCategory })}>
             {SERVICE_CATEGORIES.map((c) => (
               <option key={c.key} value={c.key}>
                 {c.emoji} {c.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="block">
           <span className={labelCls}>ফোন নম্বর *</span>

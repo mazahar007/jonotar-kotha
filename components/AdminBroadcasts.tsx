@@ -6,6 +6,7 @@ import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from './Locati
 import { bnNum } from '@/lib/time';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
+import Select from './Select';
 
 interface Broadcast {
   id: number;
@@ -177,7 +178,7 @@ export default function AdminBroadcasts() {
 
           <label className="block">
             <span className="mb-1 block text-xs font-bold text-ink-soft">কতক্ষণ দেখাবে</span>
-            <select
+            <Select
               value={hours}
               onChange={(e) => setHours(Number(e.target.value))}
               className="w-full rounded-xl border border-line bg-cream px-3 py-3 text-sm outline-none focus:border-brand"
@@ -187,7 +188,7 @@ export default function AdminBroadcasts() {
                   {o.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </label>
 
           {/* Preview */}

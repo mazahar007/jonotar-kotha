@@ -5,6 +5,9 @@ import { useEffect, useRef, useState } from 'react';
 export interface DropdownOption {
   value: string;
   label: string;
+  /** Heading shown above the first option of each group. */
+  group?: string;
+  disabled?: boolean;
 }
 
 const CHEVRON = (
@@ -49,6 +52,7 @@ export default function Dropdown({
   disabled = false,
   compact = false,
   placeholder,
+  id,
 }: {
   value: string;
   options: DropdownOption[];
@@ -61,6 +65,7 @@ export default function Dropdown({
   compact?: boolean;
   /** Shown when `value` matches no option. */
   placeholder?: string;
+  id?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState('');
@@ -86,6 +91,7 @@ export default function Dropdown({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={label}
+        id={id}
         disabled={disabled}
         onClick={() => setOpen((v) => !v)}
         className={`flex w-full items-center justify-between gap-2 border bg-surface text-left text-sm text-ink outline-none transition disabled:cursor-not-allowed disabled:opacity-55 ${
@@ -98,7 +104,8 @@ export default function Dropdown({
         </svg>
       </button>
       {open && (
-        <div className={LIST_CLS}>
+        // preventDefault: inside a <label>, a tap here must not re-click the trigger
+        <div className={LIST_CLS} onClick={(e) => e.preventDefault()}>
           {searchable && (
             <input
               autoFocus
@@ -110,12 +117,26 @@ export default function Dropdown({
             />
           )}
           <ul ref={listRef} role="listbox" aria-label={label}>
-            {shown.map((o) => {
+            {shown.map((o, i) => {
               const selected = o.value === value;
+              const head = o.group && o.group !== shown[i - 1]?.group ? o.group : null;
               return (
-                <li key={o.value} role="option" aria-selected={selected} onClick={() => { onChange(o.value); setOpen(false); }} className={itemCls(selected)}>
-                  <span className="min-w-0 truncate">{o.label}</span>
-                  {selected && <span aria-hidden className="text-brand">✓</span>}
+                <li key={`${o.group ?? ''}|${o.value}`} role="presentation">
+                  {head && <p className="px-3.5 pb-1 pt-2.5 text-[11px] font-bold uppercase tracking-wide text-ink-soft">{head}</p>}
+                  <div
+                    role="option"
+                    aria-selected={selected}
+                    aria-disabled={o.disabled || undefined}
+                    onClick={() => {
+                      if (o.disabled) return;
+                      onChange(o.value);
+                      setOpen(false);
+                    }}
+                    className={`${itemCls(selected)} ${o.disabled ? 'cursor-not-allowed opacity-50' : ''}`}
+                  >
+                    <span className="min-w-0 truncate">{o.label}</span>
+                    {selected && <span aria-hidden className="text-brand">✓</span>}
+                  </div>
                 </li>
               );
             })}
@@ -172,7 +193,7 @@ export function SuggestInput({
         className="min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none transition focus:border-brand disabled:cursor-not-allowed disabled:opacity-55"
       />
       {open && !disabled && shown.length > 0 && (
-        <ul role="listbox" aria-label={label} className={LIST_CLS}>
+        <ul role="listbox" aria-label={label} className={LIST_CLS} onClick={(e) => e.preventDefault()}>
           {shown.map((s) => (
             <li key={s} role="option" aria-selected={s === value} onClick={() => { onChange(s); setOpen(false); }} className={itemCls(s === value)}>
               <span className="min-w-0 truncate">{s}</span>

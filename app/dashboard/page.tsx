@@ -35,6 +35,7 @@ import TrustedContacts from '@/components/TrustedContacts';
 import { InstallAppButton } from '@/components/PwaClient';
 import { bnNum, timeAgoBn } from '@/lib/time';
 import { MODERATION_LABEL, type MemberProfile, type Report, type SurveyWithState } from '@/lib/types';
+import Select from '@/components/Select';
 
 type Tab = 'home' | 'info' | 'area' | 'photos' | 'reports' | 'account' | 'new' | 'people' | 'chat' | 'surveys' | 'settings';
 
@@ -704,20 +705,20 @@ function InfoForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: Sav
           <input className={inputCls} value={f.occupation} onChange={(e) => setF({ ...f, occupation: e.target.value })} placeholder="যেমন: শিক্ষক" maxLength={80} />
         </Field>
         <Field label="রক্তের গ্রুপ">
-          <select className={inputCls} value={f.blood_group} onChange={(e) => setF({ ...f, blood_group: e.target.value })}>
+          <Select className={inputCls} value={f.blood_group} onChange={(e) => setF({ ...f, blood_group: e.target.value })}>
             <option value="">বেছে নিন</option>
             {BLOOD.map((b) => (
               <option key={b}>{b}</option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="লিঙ্গ">
-          <select className={inputCls} value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value })}>
+          <Select className={inputCls} value={f.gender} onChange={(e) => setF({ ...f, gender: e.target.value })}>
             <option value="">বেছে নিন</option>
             {GENDER.map((g) => (
               <option key={g}>{g}</option>
             ))}
-          </select>
+          </Select>
         </Field>
         <Field label="জন্মতারিখ">
           <input type="date" className={inputCls} value={f.birth_date} onChange={(e) => setF({ ...f, birth_date: e.target.value })} />

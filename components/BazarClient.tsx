@@ -8,6 +8,7 @@ import { IconAlert, IconCheck, IconClock, IconX } from '@/components/icons';
 import { getStoredToken, useMember } from '@/lib/member';
 import { bnNum, timeAgoBn } from '@/lib/time';
 import { BAZAR_CATEGORIES, type BazarData, type MarketItem, type PriceSummary } from '@/lib/bazar-types';
+import Select from './Select';
 
 const taka = (n: number | null) => (n == null ? '—' : `৳${bnNum(Math.round(n))}`);
 
@@ -329,7 +330,7 @@ function ReportPrice({
           </div>
         ) : (
           <div className="mt-4 space-y-2.5">
-            <select className={sel} value={itemId} onChange={(e) => setItemId(e.target.value ? Number(e.target.value) : '')} aria-label="পণ্য">
+            <Select className={sel} value={itemId} onChange={(e) => setItemId(e.target.value ? Number(e.target.value) : '')} aria-label="পণ্য">
               <option value="">— পণ্য বেছে নিন —</option>
               {BAZAR_CATEGORIES.map((c) => {
                 const rows = data.items.filter((i) => i.category === c);
@@ -343,8 +344,8 @@ function ReportPrice({
                   </optgroup>
                 ) : null;
               })}
-            </select>
-            <select className={sel} value={marketId} onChange={(e) => setMarketId(e.target.value ? Number(e.target.value) : '')} aria-label="বাজার">
+            </Select>
+            <Select className={sel} value={marketId} onChange={(e) => setMarketId(e.target.value ? Number(e.target.value) : '')} aria-label="বাজার">
               <option value="">— বাজার বেছে নিন —</option>
               {data.markets.map((m) => (
                 <option key={m.id} value={m.id}>
@@ -352,7 +353,7 @@ function ReportPrice({
                   {m.district_name ? `, ${m.district_name}` : ''}
                 </option>
               ))}
-            </select>
+            </Select>
             <div className="flex items-center overflow-hidden rounded-2xl border border-line bg-surface focus-within:border-brand">
               <span className="pl-4 text-lg font-bold text-ink-soft">৳</span>
               <input

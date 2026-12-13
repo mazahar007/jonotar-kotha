@@ -13,6 +13,7 @@ import { PRESET_GROUPS, presetByKey, type Preset } from '@/lib/presets';
 import { ROAD_STATUS_META } from '@/lib/road-status';
 import { IconChevronLeft, IconRoute, IconSend } from '@/components/icons';
 import type { Road, RoadKind, RoadStatus } from '@/lib/types';
+import Select from '@/components/Select';
 
 const AREA_KEYS = ['division_id', 'district_id', 'upazila_id', 'thana_id', 'union_id'] as const;
 const inputCls =
@@ -255,7 +256,7 @@ function SubmitForm() {
         {/* 2 — জায়গা */}
         <section className="rounded-3xl bg-surface border border-line p-5 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
           <h2 className="font-bold text-ink">২. কোন জায়গার অবস্থা?</h2>
-          <select
+          <Select
             value={placeId}
             onChange={(e) => setPlaceId(e.target.value)}
             className={`${inputCls} mt-3 min-h-13`}
@@ -271,7 +272,7 @@ function SubmitForm() {
                 </option>
               ))
             )}
-          </select>
+          </Select>
           {placeId === 'new' && (
             <div className="mt-3 space-y-3">
               <input

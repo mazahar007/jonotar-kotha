@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { IconCheck, IconX } from './icons';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_DELETE_ON_SELECTED, BTN_EDIT, BTN_EDIT_ON_SELECTED } from './adminStyles';
+import Select from './Select';
 
 export interface LocRow {
   id: number;
@@ -189,14 +190,14 @@ function LevelList({
           {parent && (
             <label className="block">
               <span className="mb-1 block text-xs font-semibold text-ink-soft">কোন {genitive(parent.label)} অধীনে *</span>
-              <select value={parentId ?? ''} onChange={(e) => setParentId(e.target.value ? Number(e.target.value) : null)} className={inputCls}>
+              <Select value={parentId ?? ''} onChange={(e) => setParentId(e.target.value ? Number(e.target.value) : null)} className={inputCls}>
                 <option value="">{parent.label} বেছে নিন</option>
                 {parent.options.map((o) => (
                   <option key={o.id} value={o.id}>
                     {o.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
           )}
 

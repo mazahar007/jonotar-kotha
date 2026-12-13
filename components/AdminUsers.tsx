@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 import { timeAgoBn } from '@/lib/time';
+import Select from './Select';
 
 interface Me {
   uid: number;
@@ -220,10 +221,10 @@ function AddAdmin({ onDone, onCancel }: { onDone: () => void; onCancel: () => vo
         </label>
         <label className="block">
           <span className={labelCls}>ক্ষমতা</span>
-          <select className={inputCls} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as 'owner' | 'admin' })}>
+          <Select className={inputCls} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as 'owner' | 'admin' })}>
             <option value="admin">অ্যাডমিন — সব কাজ, কিন্তু অ্যাডমিন যোগ/মোছা নয়</option>
             <option value="owner">প্রধান অ্যাডমিন — অ্যাডমিন যোগ/মোছাও পারবেন</option>
-          </select>
+          </Select>
         </label>
       </div>
       <Msg m={msg} />
@@ -277,10 +278,10 @@ function EditAdmin({ u, self, onDone, onCancel }: { u: AdminUser; self: boolean;
           <>
             <label className="block">
               <span className={labelCls}>ক্ষমতা</span>
-              <select className={inputCls} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as 'owner' | 'admin' })}>
+              <Select className={inputCls} value={f.role} onChange={(e) => setF({ ...f, role: e.target.value as 'owner' | 'admin' })}>
                 <option value="admin">অ্যাডমিন</option>
                 <option value="owner">প্রধান অ্যাডমিন</option>
-              </select>
+              </Select>
             </label>
             <label className="block">
               <span className={labelCls}>নতুন পাসওয়ার্ড (বদলাতে চাইলে)</span>

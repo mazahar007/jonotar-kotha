@@ -5,6 +5,7 @@ import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/compon
 import type { SurveyTargetLevel, SurveyWithState } from '@/lib/types';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
+import Select from './Select';
 
 const LEVELS: { value: SurveyTargetLevel; label: string }[] = [
   { value: 'all', label: 'সারা দেশ' },
@@ -155,13 +156,13 @@ export default function AdminSurveys() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-bold text-ink-soft">জরিপের এলাকা (কারা ভোট দিতে পারবে)</label>
-            <select value={level} onChange={(e) => setLevel(e.target.value as SurveyTargetLevel)} className={inputCls}>
+            <Select value={level} onChange={(e) => setLevel(e.target.value as SurveyTargetLevel)} className={inputCls}>
               {LEVELS.map((l) => (
                 <option key={l.value} value={l.value}>
                   {l.label}
                 </option>
               ))}
-            </select>
+            </Select>
           </div>
           {level !== 'all' && (
             <div className="rounded-xl bg-cream p-3">

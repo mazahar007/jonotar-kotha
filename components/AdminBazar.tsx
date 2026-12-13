@@ -5,6 +5,7 @@ import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 import { BAZAR_CATEGORIES, BAZAR_UNITS, type Market, type MarketItem, type PriceReport } from '@/lib/bazar-types';
 import { bnNum, timeAgoBn } from '@/lib/time';
+import Select from './Select';
 
 const inputCls = 'w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-brand';
 const labelCls = 'mb-1.5 block text-xs font-semibold text-ink-soft';
@@ -121,25 +122,25 @@ export default function AdminBazar() {
           <div className="grid gap-2 rounded-2xl border border-line bg-surface p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem_auto] sm:items-end">
             <label className="block">
               <span className={labelCls}>পণ্য</span>
-              <select className={inputCls} value={price.item_id} onChange={(e) => setPrice({ ...price, item_id: e.target.value })}>
+              <Select className={inputCls} value={price.item_id} onChange={(e) => setPrice({ ...price, item_id: e.target.value })}>
                 <option value="">— বেছে নিন —</option>
                 {data.items.filter((i) => i.is_active).map((i) => (
                   <option key={i.id} value={i.id}>
                     {i.name} (প্রতি {i.unit})
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="block">
               <span className={labelCls}>বাজার</span>
-              <select className={inputCls} value={price.market_id} onChange={(e) => setPrice({ ...price, market_id: e.target.value })}>
+              <Select className={inputCls} value={price.market_id} onChange={(e) => setPrice({ ...price, market_id: e.target.value })}>
                 <option value="">— বেছে নিন —</option>
                 {data.markets.map((m) => (
                   <option key={m.id} value={m.id}>
                     {m.name}
                   </option>
                 ))}
-              </select>
+              </Select>
             </label>
             <label className="block">
               <span className={labelCls}>দাম (৳)</span>
@@ -202,13 +203,13 @@ export default function AdminBazar() {
               </label>
               <label className="block">
                 <span className={labelCls}>ধরন</span>
-                <select className={inputCls} value={item.category ?? ''} onChange={(e) => setItem({ ...item, category: e.target.value })}>
+                <Select className={inputCls} value={item.category ?? ''} onChange={(e) => setItem({ ...item, category: e.target.value })}>
                   {BAZAR_CATEGORIES.map((c) => (
                     <option key={c} value={c}>
                       {c}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="block">
                 <span className={labelCls}>ক্রম (ছোট সংখ্যা আগে)</span>
@@ -275,14 +276,14 @@ export default function AdminBazar() {
               </label>
               <label className="block">
                 <span className={labelCls}>জেলা</span>
-                <select className={inputCls} value={market.district_id ?? ''} onChange={(e) => setMarket({ ...market, district_id: e.target.value ? Number(e.target.value) : null })}>
+                <Select className={inputCls} value={market.district_id ?? ''} onChange={(e) => setMarket({ ...market, district_id: e.target.value ? Number(e.target.value) : null })}>
                   <option value="">— জেলা —</option>
                   {districts.map((d) => (
                     <option key={d.id} value={d.id}>
                       {d.name_bn}
                     </option>
                   ))}
-                </select>
+                </Select>
               </label>
               <label className="block">
                 <span className={labelCls}>ক্রম</span>

@@ -5,6 +5,7 @@ import { SOCIAL_CATEGORIES, SOCIAL_PLATFORMS, type SocialPost } from '@/lib/soci
 import DistrictPicker, { type DistrictValue } from './DistrictPicker';
 import { IconCamera, IconSend } from './icons';
 import { BTN_CANCEL } from './adminStyles';
+import Select from './Select';
 
 const inputCls =
   'w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm text-ink outline-none placeholder:text-ink-soft/60 focus:border-brand';
@@ -136,23 +137,23 @@ export default function SocialSubmitForm({
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
           <span className="mb-1.5 block text-xs font-semibold text-ink-soft">প্ল্যাটফর্ম</span>
-          <select className={inputCls} value={platform} onChange={(e) => setPlatform(e.target.value)}>
+          <Select className={inputCls} value={platform} onChange={(e) => setPlatform(e.target.value)}>
             {SOCIAL_PLATFORMS.map((p) => (
               <option key={p.key} value={p.key}>
                 {p.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
         <label className="block">
           <span className="mb-1.5 block text-xs font-semibold text-ink-soft">ক্যাটাগরি</span>
-          <select className={inputCls} value={category} onChange={(e) => setCategory(e.target.value)}>
+          <Select className={inputCls} value={category} onChange={(e) => setCategory(e.target.value)}>
             {SOCIAL_CATEGORIES.map((c) => (
               <option key={c.key} value={c.key}>
                 {c.emoji} {c.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       <label className="block">
@@ -170,13 +171,13 @@ export default function SocialSubmitForm({
         </div>
         <label className="block">
           <span className="mb-1.5 block text-xs font-semibold text-ink-soft">কখন পোস্ট হয়েছে</span>
-          <select className={inputCls} value={agoH} onChange={(e) => setAgoH(Number(e.target.value))}>
+          <Select className={inputCls} value={agoH} onChange={(e) => setAgoH(Number(e.target.value))}>
             {AGO.map((a) => (
               <option key={a.h} value={a.h}>
                 {a.label}
               </option>
             ))}
-          </select>
+          </Select>
         </label>
       </div>
       <label className="block">

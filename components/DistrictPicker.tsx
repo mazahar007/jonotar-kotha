@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import Select from './Select';
 
 interface Opt {
   id: number;
@@ -54,7 +55,7 @@ export default function DistrictPicker({
 
   return (
     <div className="grid grid-cols-2 gap-2">
-      <select
+      <Select
         aria-label="বিভাগ"
         className={selectCls}
         value={value.division_id ?? ''}
@@ -66,8 +67,8 @@ export default function DistrictPicker({
             {d.name_bn}
           </option>
         ))}
-      </select>
-      <select
+      </Select>
+      <Select
         aria-label="জেলা"
         className={selectCls}
         value={value.district_id ?? ''}
@@ -80,7 +81,7 @@ export default function DistrictPicker({
             {d.name_bn}
           </option>
         ))}
-      </select>
+      </Select>
     </div>
   );
 }

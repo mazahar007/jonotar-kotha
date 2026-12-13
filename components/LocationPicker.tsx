@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { District, Division, Thana, UnionParishad, Upazila } from '@/lib/types';
+import Select from './Select';
 
 export interface LocationSelection {
   division_id: number | null;
@@ -169,7 +170,7 @@ export default function LocationPicker({
     <div className={compact ? 'flex flex-wrap gap-2' : 'space-y-3'}>
       <div className={fieldCls}>
         <label className={labelCls}>বিভাগ</label>
-        <select
+        <Select
           value={value.division_id ?? ''}
           onChange={(e) => pickDivision(num(e.target.value))}
           className={sel}
@@ -181,13 +182,13 @@ export default function LocationPicker({
               {d.name_bn}
             </option>
           ))}
-        </select>
+        </Select>
       </div>
 
       <div className={compact ? 'contents' : 'grid grid-cols-1 gap-3 sm:grid-cols-2'}>
         <div className={fieldCls}>
           <label className={labelCls}>জেলা</label>
-          <select
+          <Select
             value={value.district_id ?? ''}
             onChange={(e) => pickDistrict(num(e.target.value))}
             disabled={!value.division_id}
@@ -200,11 +201,11 @@ export default function LocationPicker({
                 {d.name_bn}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className={fieldCls}>
           <label className={labelCls}>উপজেলা</label>
-          <select
+          <Select
             value={value.upazila_id ?? ''}
             onChange={(e) => pickUpazila(num(e.target.value))}
             disabled={!value.district_id}
@@ -217,11 +218,11 @@ export default function LocationPicker({
                 {u.name_bn}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className={fieldCls}>
           <label className={labelCls}>থানা</label>
-          <select
+          <Select
             value={value.thana_id ?? ''}
             onChange={(e) => onChange({ ...value, thana_id: num(e.target.value) })}
             disabled={!value.upazila_id}
@@ -234,11 +235,11 @@ export default function LocationPicker({
                 {t.name_bn}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
         <div className={fieldCls}>
           <label className={labelCls}>ইউনিয়ন</label>
-          <select
+          <Select
             value={value.union_id ?? ''}
             onChange={(e) => onChange({ ...value, union_id: num(e.target.value) })}
             disabled={!value.upazila_id}
@@ -251,7 +252,7 @@ export default function LocationPicker({
                 {u.name_bn}
               </option>
             ))}
-          </select>
+          </Select>
         </div>
       </div>
       {!compact && (
