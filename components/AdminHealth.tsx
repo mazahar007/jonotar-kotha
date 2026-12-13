@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 import Pager, { paginate } from './Pager';
+import Dropdown, { SuggestInput } from './Dropdown';
 import {
   COMMON_TESTS,
   FACILITY_KINDS,
@@ -222,13 +223,7 @@ export default function AdminHealth() {
             {view === 'facility' && (
               <>
                 <Field label="ধরন">
-                  <select className={inputCls} value={val('kind')} onChange={(e) => set('kind', e.target.value)}>
-                    {FACILITY_KINDS.map((k) => (
-                      <option key={k.key} value={k.key}>
-                        {k.emoji} {k.label}
-                      </option>
-                    ))}
-                  </select>
+                  <Dropdown compact label="ধরন" value={String(val('kind'))} onChange={(v) => set('kind', v)} options={FACILITY_KINDS.map((k) => ({ value: k.key, label: `${k.emoji} ${k.label}` }))} />
                 </Field>
                 <Field label="নাম *">
                   <input className={inputCls} value={val('name')} onChange={(e) => set('name', e.target.value)} maxLength={150} placeholder="যেমন: … জেনারেল হাসপাতাল" />
@@ -290,27 +285,19 @@ export default function AdminHealth() {
                   <input className={inputCls} value={val('name')} onChange={(e) => set('name', e.target.value)} maxLength={120} placeholder="ডা. …" />
                 </Field>
                 <Field label="বিশেষজ্ঞতা">
-                  <input className={inputCls} list="jk-specialties" value={val('specialty')} onChange={(e) => set('specialty', e.target.value)} maxLength={80} />
-                  <datalist id="jk-specialties">
-                    {SPECIALTIES.map((s) => (
-                      <option key={s} value={s} />
-                    ))}
-                  </datalist>
+                  <SuggestInput label="বিশেষজ্ঞতা" value={String(val('specialty'))} onChange={(v) => set('specialty', v)} maxLength={80} suggestions={[...SPECIALTIES]} />
                 </Field>
                 <Field label="ডিগ্রি" wide>
                   <input className={inputCls} value={val('degrees')} onChange={(e) => set('degrees', e.target.value)} maxLength={200} placeholder="এমবিবিএস, এফসিপিএস…" />
                 </Field>
                 <Field label="চেম্বার (তালিকা থেকে)">
-                  <select className={inputCls} value={val('facility_id')} onChange={(e) => set('facility_id', e.target.value)}>
-                    <option value="">— তালিকায় নেই —</option>
-                    {(data?.facilities ?? [])
-                      .filter((f) => f.kind !== 'ambulance' && f.kind !== 'pharmacy')
-                      .map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.name}
-                        </option>
-                      ))}
-                  </select>
+                  <Dropdown
+                    compact
+                    label="চেম্বার"
+                    value={String(val('facility_id'))}
+                    onChange={(v) => set('facility_id', v)}
+                    options={[{ value: '', label: '— তালিকায় নেই —' }, ...(data?.facilities ?? []).filter((f) => f.kind !== 'ambulance' && f.kind !== 'pharmacy').map((f) => ({ value: String(f.id), label: f.name }))]}
+                  />
                 </Field>
                 <Field label="অথবা চেম্বারের ঠিকানা লিখুন">
                   <input className={inputCls} value={val('chamber')} onChange={(e) => set('chamber', e.target.value)} maxLength={250} />
@@ -337,24 +324,16 @@ export default function AdminHealth() {
             {view === 'test' && (
               <>
                 <Field label="কোন সেন্টার / হাসপাতাল *">
-                  <select className={inputCls} value={val('facility_id')} onChange={(e) => set('facility_id', e.target.value)}>
-                    <option value="">— বেছে নিন —</option>
-                    {(data?.facilities ?? [])
-                      .filter((f) => ['hospital', 'clinic', 'diagnostic'].includes(f.kind))
-                      .map((f) => (
-                        <option key={f.id} value={f.id}>
-                          {f.name}
-                        </option>
-                      ))}
-                  </select>
+                  <Dropdown
+                    compact
+                    label="কোন সেন্টার / হাসপাতাল"
+                    value={String(val('facility_id'))}
+                    onChange={(v) => set('facility_id', v)}
+                    options={[{ value: '', label: '— বেছে নিন —' }, ...(data?.facilities ?? []).filter((f) => ['hospital', 'clinic', 'diagnostic'].includes(f.kind)).map((f) => ({ value: String(f.id), label: f.name }))]}
+                  />
                 </Field>
                 <Field label="টেস্টের নাম *">
-                  <input className={inputCls} list="jk-tests" value={val('test_name')} onChange={(e) => set('test_name', e.target.value)} maxLength={120} />
-                  <datalist id="jk-tests">
-                    {COMMON_TESTS.map((s) => (
-                      <option key={s} value={s} />
-                    ))}
-                  </datalist>
+                  <SuggestInput label="টেস্টের নাম" value={String(val('test_name'))} onChange={(v) => set('test_name', v)} maxLength={120} suggestions={[...COMMON_TESTS]} />
                 </Field>
                 <Field label="দাম (সর্বনিম্ন, টাকা) *">
                   <input className={inputCls} type="number" min={0} value={val('price_min')} onChange={(e) => set('price_min', e.target.value)} />
@@ -380,59 +359,54 @@ export default function AdminHealth() {
       {view !== 'feedback' && !editing && (
         <div className="space-y-2">
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="খুঁজুন…" className={inputCls} aria-label="খুঁজুন" />
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center" data-testid="admin-health-area">
-            <select
-              className={`${inputCls} sm:w-56`}
-              aria-label="বিভাগ"
-              value={fDiv}
-              onChange={(e) => {
-                setFDiv(e.target.value === 'all' ? 'all' : Number(e.target.value));
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center" data-testid="admin-health-area">
+            <Dropdown
+              compact
+              label="বিভাগ"
+              className="min-w-0 sm:w-56"
+              value={String(fDiv)}
+              onChange={(v) => {
+                setFDiv(v === 'all' ? 'all' : Number(v));
                 setFDist('all');
                 setFArea('all');
               }}
-            >
-              <option value="all">সব বিভাগ ({bnNum(geoRows.length)})</option>
-              {divisions
-                .filter((d) => divCount(d.id) > 0 || fDiv === d.id)
-                .map((d) => (
-                  <option key={d.id} value={d.id}>
-                    {d.name_bn} ({bnNum(divCount(d.id))})
-                  </option>
-                ))}
-            </select>
-            <select
-              className={`${inputCls} sm:w-56`}
-              aria-label="জেলা"
-              value={fDist}
-              onChange={(e) => {
-                setFDist(e.target.value === 'all' ? 'all' : Number(e.target.value));
+              options={[
+                { value: 'all', label: `সব বিভাগ (${bnNum(geoRows.length)})` },
+                ...divisions.filter((d) => divCount(d.id) > 0 || fDiv === d.id).map((d) => ({ value: String(d.id), label: `${d.name_bn} (${bnNum(divCount(d.id))})` })),
+              ]}
+            />
+            <Dropdown
+              compact
+              label="জেলা"
+              className="min-w-0 sm:w-56"
+              value={String(fDist)}
+              onChange={(v) => {
+                setFDist(v === 'all' ? 'all' : Number(v));
                 setFArea('all');
               }}
-            >
-              <option value="all">সব জেলা</option>
-              {shownDistricts.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name_bn} ({bnNum(distCount(d.id))})
-                </option>
-              ))}
-            </select>
-            <select className={`${inputCls} col-span-2 sm:col-span-1 sm:w-56`} aria-label="এরিয়া" value={fArea} onChange={(e) => setFArea(e.target.value)} disabled={areaOptions.length === 0}>
-              <option value="all">{areaOptions.length ? 'সব এরিয়া' : 'এরিয়া দেওয়া নেই'}</option>
-              {areaOptions.map(([a, n]) => (
-                <option key={a} value={a}>
-                  {a} ({bnNum(n)})
-                </option>
-              ))}
-            </select>
+              options={[{ value: 'all', label: 'সব জেলা' }, ...shownDistricts.map((d) => ({ value: String(d.id), label: `${d.name_bn} (${bnNum(distCount(d.id))})` }))]}
+            />
+            <Dropdown
+              compact
+              label="এরিয়া"
+              className="col-span-2 min-w-0 sm:col-span-1 sm:w-56"
+              value={fArea}
+              disabled={areaOptions.length === 0}
+              onChange={setFArea}
+              options={[{ value: 'all', label: areaOptions.length ? 'সব এরিয়া' : 'এরিয়া দেওয়া নেই' }, ...areaOptions.map(([a, n]) => ({ value: a, label: `${a} (${bnNum(n)})` }))]}
+            />
             {view === 'facility' && (
-              <select className={`${inputCls} col-span-2 sm:col-span-1 sm:w-48`} aria-label="ধরন ফিল্টার" value={fType} onChange={(e) => setFType(e.target.value as 'all' | FacilityType)}>
-                <option value="all">সব ধরন</option>
-                {FACILITY_TYPES.map((t) => (
-                  <option key={t.key} value={t.key}>
-                    {t.label} ({bnNum((data?.facilities ?? []).filter((f) => inArea(f) && facilityType(f) === t.key).length)})
-                  </option>
-                ))}
-              </select>
+              <Dropdown
+                compact
+                label="ধরন ফিল্টার"
+                className="col-span-2 min-w-0 sm:col-span-1 sm:w-48"
+                value={fType}
+                onChange={(v) => setFType(v as 'all' | FacilityType)}
+                options={[
+                  { value: 'all', label: 'সব ধরন' },
+                  ...FACILITY_TYPES.map((t) => ({ value: t.key, label: `${t.label} (${bnNum((data?.facilities ?? []).filter((f) => inArea(f) && facilityType(f) === t.key).length)})` })),
+                ]}
+              />
             )}
             {areaActive && (
               <button
@@ -530,10 +504,10 @@ export default function AdminHealth() {
 
 function Field({ label, wide, children }: { label: string; wide?: boolean; children: React.ReactNode }) {
   return (
-    <label className={`block ${wide ? 'sm:col-span-2' : ''}`}>
+    <div className={`block ${wide ? 'sm:col-span-2' : ''}`}>
       <span className={labelCls}>{label}</span>
       {children}
-    </label>
+    </div>
   );
 }
 
@@ -590,56 +564,43 @@ function GeoFields({
       .catch(() => setUpazilas([]));
   }, [districtId, onArea]);
   const suggestions = [...new Set([...areaSuggestions, ...upazilas])];
-  const listId = 'jk-health-areas';
   return (
     <>
       <Field label="বিভাগ">
-        <select
-          className={inputCls}
-          aria-label="বিভাগ বেছে নিন"
+        <Dropdown
+          compact
+          label="বিভাগ বেছে নিন"
+          placeholder="— বিভাগ বেছে নিন —"
           value={div}
-          onChange={(e) => {
-            setDiv(e.target.value);
+          onChange={(v) => {
+            setDiv(v);
             onDistrict('');
           }}
-        >
-          <option value="">— বিভাগ বেছে নিন —</option>
-          {divisions.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.name_bn}
-            </option>
-          ))}
-        </select>
+          options={divisions.map((d) => ({ value: String(d.id), label: d.name_bn }))}
+        />
       </Field>
       <Field label="জেলা">
-        <select className={inputCls} aria-label="জেলা বেছে নিন" value={String(districtId ?? '')} disabled={!div} onChange={(e) => onDistrict(e.target.value)}>
-          <option value="">{div ? '— জেলা বেছে নিন —' : 'আগে বিভাগ বাছুন'}</option>
-          {districts
-            .filter((d) => String(d.division_id) === div)
-            .map((d) => (
-              <option key={d.id} value={d.id}>
-                {d.name_bn}
-              </option>
-            ))}
-        </select>
+        <Dropdown
+          compact
+          label="জেলা বেছে নিন"
+          placeholder={div ? '— জেলা বেছে নিন —' : 'আগে বিভাগ বাছুন'}
+          disabled={!div}
+          value={String(districtId ?? '')}
+          onChange={onDistrict}
+          options={districts.filter((d) => String(d.division_id) === div).map((d) => ({ value: String(d.id), label: d.name_bn }))}
+        />
       </Field>
       {onArea && (
         <Field label="এরিয়া (থানা / এলাকা)" wide>
-          <input
-            className={inputCls}
-            aria-label="এরিয়া"
-            list={listId}
+          <SuggestInput
+            label="এরিয়া"
             value={area ?? ''}
             disabled={!districtId}
-            onChange={(e) => onArea(e.target.value)}
+            onChange={onArea}
             maxLength={80}
+            suggestions={suggestions}
             placeholder={districtId ? 'যেমন: ধানমন্ডি, শাহবাগ, চরপাড়া' : 'আগে জেলা বাছুন'}
           />
-          <datalist id={listId}>
-            {suggestions.map((s) => (
-              <option key={s} value={s} />
-            ))}
-          </datalist>
         </Field>
       )}
     </>
