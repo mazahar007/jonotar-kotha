@@ -4,6 +4,7 @@ import {
   deleteHealthFeedback,
   deleteHealthRow,
   getHealthData,
+  getRegistryPage,
   HealthError,
   listHealthFeedback,
   saveHealthRow,
@@ -11,13 +12,33 @@ import {
   type HealthEntity,
 } from '@/lib/health';
 
+import { FACILITY_TYPES, type FacilityType } from '@/lib/health-types';
+
 export const dynamic = 'force-dynamic';
+
+const numId = (v: string | null) => (v && /^\d+$/.test(v) ? Number(v) : null);
 
 const ENTITIES: HealthEntity[] = ['facility', 'doctor', 'test'];
 
 /** Admin: everything + the "তথ্য ভুল?" reports. */
-export async function GET() {
+export async function GET(req: NextRequest) {
   if (!(await requireAdmin())) return err('অনুমতি নেই', 401);
+  const sp = req.nextUrl.searchParams;
+  // ?registry=1&division=&district=&area=&type=&q=&page= → one page of DGHS registry places
+  if (sp.get('registry')) {
+    const type = sp.get('type');
+    return ok(
+      await getRegistryPage({
+        division: numId(sp.get('division')),
+        district: numId(sp.get('district')),
+        area: (sp.get('area') ?? '').slice(0, 80),
+        type: FACILITY_TYPES.some((t) => t.key === type) ? (type as FacilityType) : null,
+        q: sp.get('q') ?? '',
+        page: numId(sp.get('page')) ?? 1,
+        raw: true,
+      })
+    );
+  }
   const [data, feedback] = await Promise.all([getHealthData(), listHealthFeedback()]);
   return ok({ ...data, feedback });
 }

@@ -21,6 +21,8 @@ import {
   type HealthFacility,
   type HealthFeedback,
   type HealthTest,
+  type RegistryPage,
+  registryTypeBn,
 } from '@/lib/health-types';
 import { bnNum, timeAgoBn } from '@/lib/time';
 
@@ -39,6 +41,7 @@ interface AdminData {
   needs_sql?: boolean;
   needs_area_sql?: boolean;
   needs_v28_sql?: boolean;
+  registry_total?: number;
 }
 
 async function post(body: unknown) {
@@ -76,6 +79,12 @@ export default function AdminHealth() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [q, setQ] = useState('');
   const [viewing, setViewing] = useState<Row | null>(null);
+  // প্রতিষ্ঠান: the admin's checked list, or the DGHS registry (paged on the server)
+  const [fSource, setFSource] = useState<'verified' | 'registry'>('verified');
+  const [reg, setReg] = useState<RegistryPage | null>(null);
+  const [regPage, setRegPage] = useState(1);
+  const [regTick, setRegTick] = useState(0);
+  const [regAreas, setRegAreas] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     const d = await fetch('/api/admin/health', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -103,6 +112,7 @@ export default function AdminHealth() {
       await post(body);
       setMsg({ ok: true, text: ok });
       await load();
+      setRegTick((t) => t + 1);
       return true;
     } catch (e) {
       setMsg({ ok: false, text: e instanceof Error ? e.message : 'কাজটি করা যায়নি' });
@@ -160,6 +170,40 @@ export default function AdminHealth() {
     [...new Set((data?.facilities ?? []).filter((f) => String(f.district_id) === String(districtId) && f.area).map((f) => f.area as string))].sort((a, b) => a.localeCompare(b, 'bn'));
   const shownDistricts = districts.filter((d) => (fDiv === 'all' || d.division_id === fDiv) && (distCount(d.id) > 0 || fDist === d.id));
 
+  const regMode = view === 'facility' && fSource === 'registry';
+  useEffect(() => setRegPage(1), [q, fDiv, fDist, fArea, fType, fSource]);
+  useEffect(() => {
+    if (!regMode) return;
+    const u = new URLSearchParams({ registry: '1', page: String(regPage) });
+    if (fDiv !== 'all') u.set('division', String(fDiv));
+    if (fDist !== 'all') u.set('district', String(fDist));
+    if (fArea !== 'all') u.set('area', fArea);
+    if (fType !== 'all') u.set('type', fType);
+    if (q.trim()) u.set('q', q.trim());
+    let live = true;
+    const t = setTimeout(() => {
+      fetch(`/api/admin/health?${u}`, { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => live && setReg(d))
+        .catch(() => live && setReg(null));
+    }, q.trim() ? 300 : 0);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [regMode, regPage, regTick, q, fDiv, fDist, fArea, fType]);
+  useEffect(() => {
+    if (!regMode || fDist === 'all') return setRegAreas([]);
+    let live = true;
+    fetch(`/api/health-services/registry?areas=1&district=${fDist}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && setRegAreas(Array.isArray(d?.areas) ? d.areas : []))
+      .catch(() => live && setRegAreas([]));
+    return () => {
+      live = false;
+    };
+  }, [regMode, fDist]);
+
   const tabs: { id: View; label: string; n: number }[] = [
     { id: 'facility', label: '🏥 প্রতিষ্ঠান', n: data?.facilities.length ?? 0 },
     { id: 'doctor', label: '👨‍⚕️ ডাক্তার', n: data?.doctors.length ?? 0 },
@@ -176,7 +220,34 @@ export default function AdminHealth() {
         🩺 এখানে যা যোগ করবেন তা <b>/health</b> পেজে সবাই দেখবে। সংরক্ষণ করলে বা “✓ আজ যাচাই” চাপলে “শেষ যাচাই” আজকের তারিখ হয় — ৩০ দিনের পুরনো তথ্য হলুদ দেখায়, ফোন করে মিলিয়ে নিন।
         শুধু নিজে যাচাই করা তথ্য দিন।
       </p>
-      {view === 'facility' && !editing && !data?.needs_sql && <AdminRegistryImport />}
+      {view === 'facility' && !editing && !data?.needs_sql && <AdminRegistryImport onDone={() => setRegTick((t) => t + 1)} />}
+      {view === 'facility' && !editing && !data?.needs_sql && (
+        <div className="flex flex-wrap gap-2" role="tablist" aria-label="কোন তালিকা" data-testid="admin-health-source">
+          {[
+            { id: 'verified' as const, label: `✓ যাচাই করা তালিকা (${bnNum(data?.facilities.length ?? 0)})` },
+            { id: 'registry' as const, label: `🗂️ DGHS রেজিস্ট্রি (${bnNum(data?.registry_total ?? 0)}, যাচাই করা হয়নি)` },
+          ].map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={fSource === t.id}
+              onClick={() => {
+                setFSource(t.id);
+                setFArea('all');
+                setMsg(null);
+              }}
+              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${fSource === t.id ? 'bg-brand text-white' : 'bg-overlay text-ink-soft hover:text-ink'}`}
+            >
+              {t.label}
+            </button>
+          ))}
+          {regMode && (
+            <p className="w-full text-xs leading-relaxed text-ink-soft">
+              সরকারি রেজিস্ট্রি থেকে আনা, যাচাই করা হয়নি। কোনোটা ফোন করে মিলিয়ে “✓ আজ যাচাই” চাপলে বা এডিট করে সংরক্ষণ করলে সেটা যাচাই করা তালিকায় চলে যাবে, আর পাবলিক পেজে “শেষ যাচাই” তারিখসহ দেখাবে।
+            </p>
+          )}
+        </div>
+      )}
       {data?.needs_sql && (
         <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm font-semibold text-ink">
           ⚠️ ডাটাবেসে স্বাস্থ্য সেবার টেবিল নেই — Supabase SQL Editor-এ <b>supabase/schema-v25-health.sql</b> চালান, তারপর এই পেজ রিফ্রেশ করুন।
@@ -408,8 +479,10 @@ export default function AdminHealth() {
                 setFArea('all');
               }}
               options={[
-                { value: 'all', label: `সব বিভাগ (${bnNum(geoRows.length)})` },
-                ...divisions.filter((d) => divCount(d.id) > 0 || fDiv === d.id).map((d) => ({ value: String(d.id), label: `${d.name_bn} (${bnNum(divCount(d.id))})` })),
+                { value: 'all', label: regMode ? 'সব বিভাগ' : `সব বিভাগ (${bnNum(geoRows.length)})` },
+                ...(regMode
+                  ? divisions.map((d) => ({ value: String(d.id), label: d.name_bn }))
+                  : divisions.filter((d) => divCount(d.id) > 0 || fDiv === d.id).map((d) => ({ value: String(d.id), label: `${d.name_bn} (${bnNum(divCount(d.id))})` }))),
               ]}
             />
             <Dropdown
@@ -421,16 +494,25 @@ export default function AdminHealth() {
                 setFDist(v === 'all' ? 'all' : Number(v));
                 setFArea('all');
               }}
-              options={[{ value: 'all', label: 'সব জেলা' }, ...shownDistricts.map((d) => ({ value: String(d.id), label: `${d.name_bn} (${bnNum(distCount(d.id))})` }))]}
+              options={[
+                { value: 'all', label: 'সব জেলা' },
+                ...(regMode
+                  ? districts.filter((d) => fDiv === 'all' || d.division_id === fDiv).map((d) => ({ value: String(d.id), label: d.name_bn }))
+                  : shownDistricts.map((d) => ({ value: String(d.id), label: `${d.name_bn} (${bnNum(distCount(d.id))})` }))),
+              ]}
             />
             <Dropdown
               compact
               label="এরিয়া"
               className="col-span-2 min-w-0 sm:col-span-1 sm:w-56"
               value={fArea}
-              disabled={areaOptions.length === 0}
+              disabled={regMode ? regAreas.length === 0 : areaOptions.length === 0}
               onChange={setFArea}
-              options={[{ value: 'all', label: areaOptions.length ? 'সব এরিয়া' : 'এরিয়া দেওয়া নেই' }, ...areaOptions.map(([a, n]) => ({ value: a, label: `${a} (${bnNum(n)})` }))]}
+              options={
+                regMode
+                  ? [{ value: 'all', label: regAreas.length ? 'সব এরিয়া' : fDist === 'all' ? 'আগে জেলা বাছুন' : 'এরিয়া দেওয়া নেই' }, ...regAreas.map((a) => ({ value: a, label: a }))]
+                  : [{ value: 'all', label: areaOptions.length ? 'সব এরিয়া' : 'এরিয়া দেওয়া নেই' }, ...areaOptions.map(([a, n]) => ({ value: a, label: `${a} (${bnNum(n)})` }))]
+              }
             />
             {view === 'facility' && (
               <Dropdown
@@ -441,7 +523,10 @@ export default function AdminHealth() {
                 onChange={(v) => setFType(v as 'all' | FacilityType)}
                 options={[
                   { value: 'all', label: 'সব ধরন' },
-                  ...FACILITY_TYPES.map((t) => ({ value: t.key, label: `${t.label} (${bnNum((data?.facilities ?? []).filter((f) => inArea(f) && facilityType(f) === t.key).length)})` })),
+                  ...FACILITY_TYPES.map((t) => ({
+                    value: t.key,
+                    label: `${t.label} (${bnNum(regMode ? (reg?.type_counts?.[t.key] ?? 0) : (data?.facilities ?? []).filter((f) => inArea(f) && facilityType(f) === t.key).length)})`,
+                  })),
                 ]}
               />
             )}
@@ -457,7 +542,7 @@ export default function AdminHealth() {
                 ✕ ফিল্টার মুছুন
               </button>
             )}
-            {noArea > 0 && !areaActive && <span className="col-span-2 text-xs text-amber-300 sm:col-span-1">⚠️ {bnNum(noArea)}টির জেলা দেওয়া নেই</span>}
+            {noArea > 0 && !areaActive && !regMode && <span className="col-span-2 text-xs text-amber-300 sm:col-span-1">⚠️ {bnNum(noArea)}টির জেলা দেওয়া নেই</span>}
           </div>
         </div>
       )}
@@ -514,6 +599,40 @@ export default function AdminHealth() {
               </div>
             ))}
           </div>
+        )
+      ) : regMode ? (
+        reg === null ? (
+          <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>
+        ) : (
+          <AdminList
+            per={15}
+            resetKey="registry"
+            server={{
+              page: reg.page,
+              pages: reg.pages,
+              total: reg.total,
+              onPage: (p) => {
+                setRegPage(p);
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              },
+            }}
+            rows={reg.rows as unknown as Row[]}
+            title={(r) => `${kindOf(String(r.kind)).emoji} ${r.name}`}
+            sub={(r) =>
+              [registryTypeBn(String(r.registry_type ?? '')), r.govt ? 'সরকারি' : 'বেসরকারি', r.phone, [r.area, r.district_name].filter(Boolean).join(', ')].filter(Boolean).join(' · ')
+            }
+            onView={(r) => setViewing(r)}
+            onVerify={(r) => run({ action: 'verify', entity: 'facility', id: r.id }, 'যাচাই করা হিসেবে চিহ্নিত হয়েছে — এটি এখন যাচাই করা তালিকায়')}
+            onEdit={(r) => {
+              const e: Row = { ...EMPTY.facility, ...r };
+              for (const k of Object.keys(e)) if (e[k] === null) e[k] = '';
+              setEditing(e);
+              setMsg(null);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+            onDelete={(r) => remove('facility', r.id, String(r.name))}
+            busy={busy}
+          />
         )
       ) : (
         <AdminList
@@ -678,7 +797,10 @@ function AdminList({
   onEdit,
   onDelete,
   busy,
+  server,
 }: {
+  /** Rows are one page already paged on the server. */
+  server?: { page: number; pages: number; total: number; onPage: (p: number) => void };
   onView: (r: Row) => void;
   rows: Row[];
   per: number;
@@ -692,12 +814,15 @@ function AdminList({
 }) {
   const [page, setPage] = useState(1);
   useEffect(() => setPage(1), [resetKey, per]);
-  if (rows.length === 0) return <Empty text="এখনো কিছু যোগ হয়নি — “+ নতুন যোগ করুন” চাপুন।" />;
-  const pg = paginate(rows, page, per);
+  if (rows.length === 0) return <Empty text={server ? 'খোঁজের সাথে মেলে এমন কিছু নেই।' : 'এখনো কিছু যোগ হয়নি — “+ নতুন যোগ করুন” চাপুন।'} />;
+  const pg = server
+    ? { rows, page: server.page, pages: server.pages, from: (server.page - 1) * per + 1, to: (server.page - 1) * per + rows.length }
+    : paginate(rows, page, per);
+  const total = server ? server.total : rows.length;
   return (
     <div className="space-y-2" data-testid="admin-health-list">
       <p className="text-xs font-semibold text-ink-soft">
-        মোট {bnNum(rows.length)}টি · দেখানো হচ্ছে {bnNum(pg.from)}–{bnNum(pg.to)} · প্রতি পেজে {bnNum(per)}টি
+        মোট {bnNum(total)}টি · দেখানো হচ্ছে {bnNum(pg.from)}–{bnNum(pg.to)} · প্রতি পেজে {bnNum(per)}টি
       </p>
       {pg.rows.map((r) => {
         const at = r.verified_at as string | null;
@@ -730,7 +855,7 @@ function AdminList({
           </div>
         );
       })}
-      <Pager page={pg.page} pages={pg.pages} onPage={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }); }} testId="admin-health-pager" />
+      <Pager page={pg.page} pages={pg.pages} onPage={server ? server.onPage : (p) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }); }} testId="admin-health-pager" />
     </div>
   );
 }
