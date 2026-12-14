@@ -12,13 +12,43 @@ import type { Report } from '@/lib/types';
  *  - guest            → no area: the latest reports from everywhere;
  *  - either can pick another বিভাগ / জেলা / উপজেলা / থানা / ইউনিয়ন, or "সব এলাকা".
  */
+const SCOPE_KEY = 'jk_report_area';
+
 export function useAreaScope() {
   const { member } = useMember();
   const [custom, setCustom] = useState<LocationSelection | null>(null);
   const [everywhere, setEverywhere] = useState(false);
   const [customLabel, setCustomLabel] = useState('');
 
-  const loading = member === undefined;
+  // The visitor's own choice survives a reload (this browser only).
+  const [restored, setRestored] = useState(false);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(SCOPE_KEY) || 'null');
+      if (saved?.mode === 'all') setEverywhere(true);
+      else if (saved?.mode === 'custom' && hasArea(saved.sel)) {
+        setCustom(saved.sel);
+        if (typeof saved.label === 'string') setCustomLabel(saved.label);
+      }
+    } catch {
+      /* ignore */
+    }
+    setRestored(true);
+  }, []);
+  const remember = (v: unknown) => {
+    try {
+      if (v == null) localStorage.removeItem(SCOPE_KEY);
+      else localStorage.setItem(SCOPE_KEY, JSON.stringify(v));
+    } catch {
+      /* ignore */
+    }
+  };
+  useEffect(() => {
+    if (restored && custom && customLabel) remember({ mode: 'custom', sel: custom, label: customLabel });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [customLabel]);
+
+  const loading = member === undefined || !restored;
   const homeArea = member && hasArea(member.home) ? member.home : null;
   const sel: LocationSelection | null = everywhere ? null : custom ?? homeArea;
   const active = hasArea(sel);
@@ -38,15 +68,22 @@ export function useAreaScope() {
 
   const pick = useCallback((s: LocationSelection) => {
     setEverywhere(false);
+    setCustomLabel('');
     setCustom(s);
+    remember({ mode: 'custom', sel: s });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const showAll = useCallback(() => {
     setCustom(null);
     setEverywhere(true);
+    remember({ mode: 'all' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const reset = useCallback(() => {
     setCustom(null);
     setEverywhere(false);
+    remember(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return {
