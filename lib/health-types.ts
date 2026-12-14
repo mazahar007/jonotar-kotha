@@ -91,7 +91,38 @@ const REGISTRY_TYPE_BN: Record<string, string> = {
   '20-bed Hospital': '২০ শয্যার হাসপাতাল',
   '31-bed Hospital': '৩১ শয্যার হাসপাতাল',
   '50-bed Hospital': '৫০ শয্যার হাসপাতাল',
+  '25-bed Hospital': '২৫ শয্যার হাসপাতাল',
+  '30-bed Hospital': '৩০ শয্যার হাসপাতাল',
+  'City Corporation / Municipality Hospital': 'সিটি কর্পোরেশন / পৌরসভা হাসপাতাল',
+  'Dental College Hospital': 'ডেন্টাল কলেজ হাসপাতাল',
+  'General Hospital (Non District Hospital)': 'জেনারেল হাসপাতাল',
+  'Hospital of Alternative Medicine': 'বিকল্প চিকিৎসা হাসপাতাল',
+  'Leprosy Hospital': 'কুষ্ঠ হাসপাতাল',
+  'Medical University': 'মেডিকেল বিশ্ববিদ্যালয়',
+  'Other Hospital': 'অন্যান্য হাসপাতাল',
+  'Special Purpose Hospital': 'বিশেষ হাসপাতাল',
+  'Specialized Health Center': 'বিশেষায়িত স্বাস্থ্য কেন্দ্র',
 };
+
+/**
+ * Registry phone numbers that are placeholders, not real contacts
+ * (01700000000, 0000000, 01711111111, too short …) are hidden on the site.
+ * The registry value itself stays in the database.
+ */
+export function cleanRegistryPhone(phone: string): string {
+  const keep = (phone || '')
+    .split(/[,/;]/)
+    .map((p) => p.trim())
+    .filter((p) => {
+      let d = p.replace(/[^0-9]/g, '');
+      if (d.startsWith('880')) d = '0' + d.slice(3);
+      if (d.length < 5 || d.length > 13) return false;
+      if (/^0?1[3-9]?0{6,}$/.test(d) || /(\d)\1{6,}/.test(d)) return false; // 01700000000, 01711111111
+      if (d.startsWith('01') && d.length !== 11) return false; // malformed mobile number
+      return true;
+    });
+  return keep.join(', ');
+}
 export const registryTypeBn = (t?: string) => (t ? REGISTRY_TYPE_BN[t] ?? t : '');
 export const isRegistry = (f: { source?: string }) => f.source === REGISTRY_SOURCE;
 

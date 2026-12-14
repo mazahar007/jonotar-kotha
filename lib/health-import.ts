@@ -1,6 +1,7 @@
 import { getSupabase } from './supabase';
 import { REGISTRY_SOURCE, type FacilityKind } from './health-types';
 import { REGISTRY_MATCHES_VERIFIED } from './health-registry-skip';
+import { areaBn } from './health-area-bn';
 
 /**
  * Import of the DGHS Facility Registry export (bd-health-db CSV columns) into
@@ -93,7 +94,7 @@ export async function importRegistryRows(rows: RegistryCsvRow[]) {
     const dKey = norm(r['District'] ?? '');
     const districtId = district.get(DISTRICT_ALIAS[dKey] ?? dKey) ?? null;
     const upz = cut(r['Upazila'], 80);
-    const area = (districtId && upazila.get(`${districtId}:${norm(upz)}`)) || upz;
+    const area = (districtId && upazila.get(`${districtId}:${norm(upz)}`)) || areaBn(upz) || upz;
     const category = cut(r['Category'], 80);
     const type = cut(r['Type'], 120);
     const lat = coord(r['Latitude'], 20, 27);
