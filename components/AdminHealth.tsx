@@ -79,6 +79,7 @@ export default function AdminHealth() {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [q, setQ] = useState('');
   const [viewing, setViewing] = useState<Row | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
   // প্রতিষ্ঠান: the admin's checked list, or the DGHS registry (paged on the server)
   const [reg, setReg] = useState<RegistryPage | null>(null);
   const [regPage, setRegPage] = useState(1);
@@ -164,6 +165,7 @@ export default function AdminHealth() {
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'bn'));
   })();
   const areaActive = fDiv !== 'all' || fDist !== 'all' || fArea !== 'all';
+  const filterCount = [fDiv !== 'all', fDist !== 'all', fArea !== 'all', view === 'facility' && fType !== 'all'].filter(Boolean).length;
   // এরিয়া suggestions for the form: what other entries in that জেলা already use
   const areasIn = (districtId: unknown) =>
     [...new Set((data?.facilities ?? []).filter((f) => String(f.district_id) === String(districtId) && f.area).map((f) => f.area as string))].sort((a, b) => a.localeCompare(b, 'bn'));
@@ -226,15 +228,68 @@ export default function AdminHealth() {
 
   return (
     <div className="space-y-4">
-      <p className="rounded-2xl border border-line bg-surface p-3.5 text-xs leading-relaxed text-ink-soft">
-        🩺 এখানে যা যোগ করবেন তা <b>/health</b> পেজে সবাই দেখবে। সংরক্ষণ করলে বা “✓ আজ যাচাই” চাপলে “শেষ যাচাই” আজকের তারিখ হয় — ৩০ দিনের পুরনো তথ্য হলুদ দেখায়, ফোন করে মিলিয়ে নিন।
-        শুধু নিজে যাচাই করা তথ্য দিন।
-      </p>
-      {view === 'facility' && !editing && !data?.needs_sql && <AdminRegistryImport onDone={() => setRegTick((t) => t + 1)} />}
-      {regMode && !editing && (
-        <p className="rounded-2xl border border-line bg-surface p-3 text-xs leading-relaxed text-ink-soft" data-testid="admin-health-merged-note">
-          ✓ যাচাই করা {bnNum(data?.facilities.length ?? 0)}টি আগে, তারপর সরকারি DGHS রেজিস্ট্রির {bnNum(data?.registry_total ?? 0)}টি (🗂️ চিহ্ন, যাচাই হয়নি)। রেজিস্ট্রির কোনোটা ফোন করে মিলিয়ে “✓ আজ যাচাই” চাপলে বা এডিট করে সংরক্ষণ করলে সেটা যাচাই করা হয়ে যাবে।
-        </p>
+      {/* ---------- section tiles ---------- */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist" aria-label="স্বাস্থ্য সেবার অংশ" data-testid="admin-health-tabs">
+        {tabs.map((t) => {
+          const on = view === t.id;
+          const alert = t.id === 'feedback' && t.n > 0;
+          return (
+            <button
+              key={t.id}
+              role="tab"
+              aria-selected={on}
+              onClick={() => {
+                setView(t.id);
+                setEditing(null);
+                setMsg(null);
+                setQ('');
+              }}
+              className={`flex min-h-[4.5rem] min-w-0 flex-col justify-between rounded-2xl border p-3 text-left transition ${
+                on ? 'border-transparent btn-gradient text-white shadow-md' : alert ? 'border-red-500/40 bg-red-500/10 text-ink' : 'border-line bg-surface text-ink hover:border-line-strong'
+              }`}
+            >
+              <span className={`truncate text-xs font-bold ${on ? 'text-white/90' : 'text-ink-soft'}`}>{t.label}</span>
+              <span className="mt-1 text-xl font-bold leading-none">{bnNum(t.n)}</span>
+              {t.id === 'facility' && (data?.registry_total ?? 0) > 0 && (
+                <span className={`mt-1 truncate text-[10px] font-semibold ${on ? 'text-white/80' : 'text-ink-soft'}`}>
+                  ✓ {bnNum(data?.facilities.length ?? 0)} যাচাই · 🗂️ {bnNum(data?.registry_total ?? 0)}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* help + import, folded away until needed */}
+      {!editing && (
+        <div className="grid gap-2 sm:grid-cols-2">
+          <details className="group rounded-2xl border border-line bg-surface px-3.5 py-2.5 text-xs leading-relaxed text-ink-soft" data-testid="admin-health-help">
+            <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-2 font-bold text-ink">
+              ℹ️ কীভাবে কাজ করে
+              <span className="text-ink-soft transition group-open:rotate-180" aria-hidden>⌄</span>
+            </summary>
+            <div className="mt-2 space-y-1.5">
+              <p>🩺 এখানে যা যোগ করবেন তা <b>/health</b> পেজে সবাই দেখবে। শুধু নিজে যাচাই করা তথ্য দিন।</p>
+              <p>✓ সংরক্ষণ করলে বা “যাচাই” চাপলে “শেষ যাচাই” আজকের তারিখ হয়। ৩০ দিনের পুরনো তথ্য হলুদ দেখায় — ফোন করে মিলিয়ে নিন।</p>
+              {regMode && (
+                <p data-testid="admin-health-merged-note">
+                  🗂️ তালিকায় যাচাই করা {bnNum(data?.facilities.length ?? 0)}টি আগে, তারপর সরকারি DGHS রেজিস্ট্রির {bnNum(data?.registry_total ?? 0)}টি (যাচাই হয়নি)। রেজিস্ট্রির কোনোটা মিলিয়ে “যাচাই” চাপলে বা এডিট করে সংরক্ষণ করলে সেটা যাচাই করা হয়ে যায়।
+                </p>
+              )}
+            </div>
+          </details>
+          {view === 'facility' && !data?.needs_sql && (
+            <details className="group rounded-2xl border border-line bg-surface px-3.5 py-2.5" data-testid="admin-health-import-fold">
+              <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold text-ink">
+                📥 DGHS রেজিস্ট্রি ইমপোর্ট (CSV)
+                <span className="text-ink-soft transition group-open:rotate-180" aria-hidden>⌄</span>
+              </summary>
+              <div className="mt-2 [&>div]:border-0 [&>div]:bg-transparent [&>div]:p-0">
+                <AdminRegistryImport onDone={() => setRegTick((t) => t + 1)} />
+              </div>
+            </details>
+          )}
+        </div>
       )}
       {data?.needs_sql && (
         <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm font-semibold text-ink">
@@ -252,35 +307,6 @@ export default function AdminHealth() {
           ⚠️ এরিয়া সংরক্ষণ করতে Supabase SQL Editor-এ <b>supabase/schema-v27-health-area.sql</b> চালান। তার আগ পর্যন্ত বাকি সব তথ্য ঠিকমতো সংরক্ষণ হবে, শুধু এরিয়া বাদ যাবে।
         </p>
       )}
-
-      <div className="flex flex-wrap items-center gap-2">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => {
-              setView(t.id);
-              setEditing(null);
-              setMsg(null);
-              setQ('');
-            }}
-            className={`flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${view === t.id ? 'bg-brand text-white' : 'bg-surface text-ink-soft'}`}
-          >
-            {t.label}
-            <span className={`rounded-full px-1.5 text-[10px] ${view === t.id ? 'bg-white/25' : t.id === 'feedback' && t.n ? 'bg-red-500 text-white' : 'bg-overlay'}`}>{bnNum(t.n)}</span>
-          </button>
-        ))}
-        {view !== 'feedback' && !editing && (
-          <button
-            onClick={() => {
-              setEditing({ ...EMPTY[view] });
-              setMsg(null);
-            }}
-            className="btn-gradient ml-auto rounded-lg px-3 py-1.5 text-xs font-bold text-white"
-          >
-            + নতুন যোগ করুন
-          </button>
-        )}
-      </div>
 
       {msg && <p className={`text-sm font-semibold ${msg.ok ? 'text-emerald-300' : 'text-red-300'}`}>{msg.text}</p>}
 
@@ -452,10 +478,40 @@ export default function AdminHealth() {
         </div>
       )}
 
+      {view === 'feedback' && <p className="text-sm font-bold text-ink">⚠️ ভিজিটরদের “তথ্য ভুল?” রিপোর্ট</p>}
       {view !== 'feedback' && !editing && (
-        <div className="space-y-2">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="খুঁজুন…" className={inputCls} aria-label="খুঁজুন" />
-          <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center" data-testid="admin-health-area">
+        <div className="space-y-2 rounded-2xl border border-line bg-surface p-2.5 sm:p-3" data-testid="admin-health-toolbar">
+          <div className="flex gap-2">
+            <div className="relative min-w-0 flex-1">
+              <svg className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-soft" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>
+                <circle cx="11" cy="11" r="7" />
+                <path strokeLinecap="round" d="m20 20-3.5-3.5" />
+              </svg>
+              <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="খুঁজুন — বাংলা / English" className={`${inputCls} min-h-11 pl-9`} aria-label="খুঁজুন" />
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowFilters((v) => !v)}
+              aria-expanded={showFilters}
+              data-testid="admin-health-filter-toggle"
+              className={`flex min-h-11 shrink-0 items-center gap-1 rounded-xl border px-3 text-sm font-bold transition sm:hidden ${showFilters || filterCount ? 'border-brand/40 bg-brand/10 text-ink' : 'border-line text-ink-soft'}`}
+            >
+              ⚙️ <span className="hidden min-[400px]:inline">ফিল্টার</span>
+              {filterCount > 0 && <span className="rounded-full bg-brand px-1.5 text-[11px] text-white">{bnNum(filterCount)}</span>}
+            </button>
+            <button
+              type="button"
+              aria-label="নতুন যোগ করুন"
+              onClick={() => {
+                setEditing({ ...EMPTY[view] });
+                setMsg(null);
+              }}
+              className="btn-gradient flex min-h-11 shrink-0 items-center rounded-xl px-3.5 text-sm font-bold text-white"
+            >
+              +<span className="ml-1 hidden min-[400px]:inline">নতুন</span>
+            </button>
+          </div>
+          <div className={`${showFilters ? 'grid' : 'hidden'} grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center`} data-testid="admin-health-area">
             <Dropdown
               compact
               label="বিভাগ"
@@ -524,6 +580,7 @@ export default function AdminHealth() {
                   setFDiv('all');
                   setFDist('all');
                   setFArea('all');
+                  setFType('all');
                 }}
                 className="col-span-2 min-h-10 rounded-xl px-3 text-sm font-bold text-brand underline underline-offset-2 sm:col-span-1"
               >
@@ -607,7 +664,7 @@ export default function AdminHealth() {
             rows={[...vSlice, ...(regNeed > 0 ? reg.rows.slice(0, regNeed) : [])] as unknown as Row[]}
             title={(r) => `${kindOf(String(r.kind)).emoji} ${r.name}`}
             sub={(r) =>
-              [r.source === 'dghs_registry' ? '🗂️ রেজিস্ট্রি · যাচাই হয়নি' : '✓ যাচাই করা', registryTypeBn(String(r.registry_type ?? '')), r.govt ? 'সরকারি' : 'বেসরকারি', r.phone, [r.address || (r.approx_area ? `${String(r.approx_area)} (আনুমানিক)` : ''), r.area, r.district_name].filter(Boolean).join(', ')].filter(Boolean).join(' · ')
+              [registryTypeBn(String(r.registry_type ?? '')), r.govt ? 'সরকারি' : 'বেসরকারি', r.phone, [r.address || (r.approx_area ? `${String(r.approx_area)} (আনুমানিক)` : ''), r.area, r.district_name].filter(Boolean).join(', ')].filter(Boolean).join(' · ')
             }
             onView={(r) => setViewing(r)}
             onVerify={(r) => run({ action: 'verify', entity: 'facility', id: r.id }, r.source === 'dghs_registry' ? 'যাচাই করা হয়েছে — এটি এখন তালিকার শুরুতে, যাচাই করা অংশে' : 'আজ যাচাই করা হিসেবে চিহ্নিত হয়েছে')}
@@ -816,27 +873,33 @@ function AdminList({
         const at = r.verified_at as string | null;
         const stale = !at || Date.now() - new Date(at).getTime() > STALE;
         return (
-          <div key={r.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-3.5">
-            <button type="button" onClick={() => onView(r)} className="min-w-0 flex-1 text-left" aria-label="বিস্তারিত দেখুন" data-testid="admin-health-row">
-              <p className="truncate text-sm font-bold text-ink">
-                {title(r)}
-                {r.is_demo ? <span className="ml-1.5 text-xs font-semibold text-amber-300">(নমুনা)</span> : null}
-              </p>
-              {sub(r) && <p className="truncate text-xs text-ink-soft">{sub(r)}</p>}
-              <p className={`text-xs ${stale ? 'font-semibold text-amber-300' : 'text-ink-soft'}`}>
-                {at ? `শেষ যাচাই: ${timeAgoBn(at)}` : 'যাচাই করা হয়নি'}
-                {stale && at ? ' — আবার মিলিয়ে নিন' : ''}
-                <span className="ml-1.5 font-bold text-brand">· বিস্তারিত ›</span>
-              </p>
+          <div key={r.id} className="rounded-2xl border border-line bg-surface p-3.5 transition hover:border-line-strong sm:flex sm:items-center sm:gap-4">
+            <button type="button" onClick={() => onView(r)} className="block w-full min-w-0 text-left sm:flex-1" aria-label="বিস্তারিত দেখুন" data-testid="admin-health-row">
+              <span className="mb-1.5 flex flex-wrap items-center gap-1.5">
+                {r.source === 'dghs_registry' ? (
+                  <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">🗂️ রেজিস্ট্রি</span>
+                ) : (
+                  <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300">✓ যাচাই করা</span>
+                )}
+                <span className={`text-[11px] ${stale && at ? 'font-semibold text-amber-300' : 'text-ink-soft'}`}>
+                  {at ? `শেষ যাচাই: ${timeAgoBn(at)}${stale ? ' — আবার মিলিয়ে নিন' : ''}` : 'যাচাই হয়নি'}
+                </span>
+                {r.is_demo ? <span className="text-[11px] font-semibold text-amber-300">(নমুনা)</span> : null}
+              </span>
+              <span className="line-clamp-2 block text-[15px] font-bold leading-snug text-ink">{title(r)}</span>
+              {sub(r) && <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-ink-soft">{sub(r)}</span>}
             </button>
-            <div className="flex shrink-0 flex-wrap gap-1.5">
-              <button onClick={() => onVerify(r)} disabled={busy} className="rounded-full bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-300 ring-1 ring-inset ring-sky-500/25 disabled:opacity-50">
-                ✓ আজ যাচাই
+            <div className="mt-3 grid grid-cols-4 gap-1.5 sm:mt-0 sm:flex sm:shrink-0">
+              <button onClick={() => onView(r)} className="flex min-h-10 items-center justify-center rounded-xl bg-overlay px-2 text-xs font-bold text-ink sm:px-3">
+                বিস্তারিত
               </button>
-              <button onClick={() => onEdit(r)} className={BTN_EDIT}>
+              <button onClick={() => onVerify(r)} disabled={busy} className="flex min-h-10 items-center justify-center rounded-xl bg-sky-500/15 px-2 text-xs font-bold text-sky-300 ring-1 ring-inset ring-sky-500/25 disabled:opacity-50 sm:px-3">
+                ✓ যাচাই
+              </button>
+              <button onClick={() => onEdit(r)} className={`${BTN_EDIT} flex min-h-10 items-center justify-center !rounded-xl !px-2 sm:!px-3`}>
                 এডিট
               </button>
-              <button onClick={() => onDelete(r)} className={BTN_DELETE}>
+              <button onClick={() => onDelete(r)} className={`${BTN_DELETE} flex min-h-10 items-center justify-center !rounded-xl !px-2 sm:!px-3`}>
                 মুছুন
               </button>
             </div>
