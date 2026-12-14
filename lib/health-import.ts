@@ -40,6 +40,7 @@ export function skel(t: string): string {
     .replace(/\s*\(.*\)|\s+(sadar|union|pourashava|paurashava|municipality)$/gi, '')
     .toLowerCase()
     .replace(/[^a-z]/g, '')
+    .replace(/x/g, 'ks')
     .replace(/([kgcjtdbpsr])h/g, '$1')
     .replace(/z/g, 'j')
     .replace(/v/g, 'b')
@@ -91,7 +92,7 @@ function unionOf(
   inUpz: Lookup['union'],
   inDistrict: Lookup['unionInDistrict']
 ): { union_bn: string; union_id: number | null } {
-  const name = en.replace(/\s+/g, ' ').trim();
+  const name = en.replace(/\s+/g, ' ').trim().replace(/\s+union$/i, '');
   if (!name) return { union_bn: '', union_id: null };
   const hit = districtId ? (inUpz.get(`${districtId}:${skel(upz)}:${skel(name)}`) ?? inDistrict.get(`${districtId}:${skel(name)}`)) : null;
   return hit ? { union_bn: hit.bn, union_id: hit.id } : { union_bn: name.slice(0, 80), union_id: null };
