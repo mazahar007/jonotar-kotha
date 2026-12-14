@@ -123,7 +123,15 @@ export async function importRegistryRows(rows: RegistryCsvRow[]) {
   }
   if (out.length === 0) return { received: rows.length, saved: 0, skipped, matched_verified: matchedVerified };
   // the same registry id twice in one batch would make one upsert fail: keep the last
-  const unique = [...new Map(out.map((o) => [o.dghs_registry_id, o])).values()];
+  let unique = [...new Map(out.map((o) => [o.dghs_registry_id, o])).values()];
+  // a registry place the admin has since checked (source 'admin') is never overwritten
+  const ids = unique.map((o) => o.dghs_registry_id as number);
+  const { data: checked, error: checkErr } = await sb.from('health_facilities').select('dghs_registry_id').in('dghs_registry_id', ids).neq('source', REGISTRY_SOURCE);
+  if (checkErr) throw new Error(`সংরক্ষণ করা যায়নি: ${checkErr.message}`.slice(0, 300));
+  const keep = new Set((checked ?? []).map((r: { dghs_registry_id: number }) => r.dghs_registry_id));
+  matchedVerified += unique.filter((o) => keep.has(o.dghs_registry_id as number)).length;
+  unique = unique.filter((o) => !keep.has(o.dghs_registry_id as number));
+  if (unique.length === 0) return { received: rows.length, saved: 0, skipped, matched_verified: matchedVerified };
   const { data, error } = await sb
     .from('health_facilities')
     .upsert(unique, { onConflict: 'dghs_registry_id' })

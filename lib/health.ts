@@ -170,6 +170,8 @@ export interface RegistryQuery {
   type?: FacilityType | null;
   q?: string;
   page?: number;
+  /** Admin: the registry's own phone text, not the cleaned one. */
+  raw?: boolean;
 }
 
 /** Characters that would break a PostgREST or() filter are dropped from the search text. */
@@ -214,7 +216,7 @@ export async function getRegistryPage(p: RegistryQuery): Promise<RegistryPage> {
     const di = x.district_id ? geo.district.get(x.district_id) : undefined;
     return {
       ...x,
-      phone: cleanRegistryPhone(x.phone),
+      phone: p.raw ? x.phone : cleanRegistryPhone(x.phone),
       area: (x.area ?? '').trim(),
       district_name: di?.name ?? null,
       division_id: di?.division_id ?? null,
@@ -318,6 +320,9 @@ function demoList(entity: HealthEntity): { id: number }[] {
 export async function saveHealthRow(entity: HealthEntity, id: number | null, body: Record<string, unknown>, verify = true) {
   const row = CLEAN[entity](body, id != null);
   if (verify) row.verified_at = new Date().toISOString();
+  // A DGHS registry place that the admin saves or marks checked becomes part of
+  // the checked list (a later registry import leaves it alone).
+  if (verify && entity === 'facility' && id != null) row.source = 'admin';
   const sb = getSupabase();
   if (!sb) {
     const list = demoList(entity) as Record<string, unknown>[];
@@ -343,10 +348,10 @@ export async function saveHealthRow(entity: HealthEntity, id: number | null, bod
   let { data, error } = await write(row);
   // Newer columns (area: v27, map_url / photo_url: v28) may not exist yet:
   // save the rest instead of failing.
-  const optional = ['area', 'map_url', 'photo_url'].filter((c) => c in row && new RegExp(c).test(error?.message ?? ''));
+  const optional = ['area', 'map_url', 'photo_url', 'source'].filter((c) => c in row && new RegExp(c).test(error?.message ?? ''));
   if (error && optional.length) {
     const rest = { ...row };
-    for (const c of ['area', 'map_url', 'photo_url']) delete rest[c];
+    for (const c of ['area', 'map_url', 'photo_url', 'source']) delete rest[c];
     ({ data, error } = await write(rest));
   }
   if (missingTable(error)) throw NEED_SQL;
