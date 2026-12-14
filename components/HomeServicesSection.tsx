@@ -80,19 +80,21 @@ export default function HomeServicesSection() {
           <p className="text-lg font-bold text-ink">🏥 স্বাস্থ্য সেবা</p>
           <p className="text-sm text-ink-soft">কোন ডাক্তার কোথায় বসেন, টেস্টের খরচ কোথায় কত, রাতে কোন ফার্মেসি খোলা — তুলনা করে দেখুন।</p>
         </div>
-        <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1">
+        {/* phones: a 2×2 grid, so no button is cut off at the edge */}
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:flex">
           {[
-            { tab: 'hospitals', label: '🏥 হাসপাতাল' },
-            { tab: 'doctors', label: '👨‍⚕️ ডাক্তার' },
-            { tab: 'tests', label: '🧪 টেস্টের খরচ' },
-            { tab: 'pharmacy', label: '💊 ফার্মেসি' },
+            { tab: 'hospitals', emoji: '🏥', label: 'হাসপাতাল' },
+            { tab: 'doctors', emoji: '👨‍⚕️', label: 'ডাক্তার' },
+            { tab: 'tests', emoji: '🧪', label: 'টেস্টের খরচ' },
+            { tab: 'pharmacy', emoji: '💊', label: 'ফার্মেসি' },
           ].map((x) => (
             <Link
               key={x.tab}
               href={`/health?tab=${x.tab}`}
-              className="flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink transition hover:bg-overlay"
+              className="flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-bold text-ink transition hover:border-rose-500/40 hover:bg-overlay active:scale-[0.98] lg:whitespace-nowrap"
             >
-              {x.label}
+              <span aria-hidden>{x.emoji}</span>
+              <span className="truncate">{x.label}</span>
             </Link>
           ))}
         </div>
@@ -102,7 +104,8 @@ export default function HomeServicesSection() {
         <div className="lg:w-[26rem] lg:shrink-0">
           <DistrictPicker value={area} onChange={pickArea} allLabel={{ division: 'সব বিভাগ', district: 'সব জেলা' }} />
         </div>
-        <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:pb-0" role="tablist" aria-label="সেবার ধরন">
+        {/* phones: 3×2 tiles (all six visible, no sideways scroll); wider screens: pills */}
+        <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap" role="tablist" aria-label="সেবার ধরন">
           {[{ key: '', label: 'সব', emoji: '✨' }, ...SERVICE_CATEGORIES].map((c) => {
             const n = c.key ? count(c.key) : (rows?.length ?? 0);
             return (
@@ -114,12 +117,13 @@ export default function HomeServicesSection() {
                   setCat(c.key);
                   setAll(false);
                 }}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold transition ${
-                  cat === c.key ? 'btn-gradient text-white' : 'bg-surface text-ink-soft ring-1 ring-inset ring-line hover:text-ink'
+                className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-2 text-center text-[11px] font-bold leading-tight transition sm:flex-row sm:gap-1.5 sm:rounded-full sm:px-3.5 sm:text-xs ${
+                  cat === c.key ? 'btn-gradient text-white shadow-md' : 'bg-surface text-ink-soft ring-1 ring-inset ring-line hover:text-ink'
                 }`}
               >
-                <span aria-hidden>{c.emoji}</span> {c.label}
-                {rows && <span className={cat === c.key ? 'text-white/80' : 'text-ink-soft/70'}>{bnNum(n)}</span>}
+                <span aria-hidden className="text-lg leading-none sm:text-sm">{c.emoji}</span>
+                <span className="w-full break-words sm:w-auto sm:whitespace-nowrap">{c.key === 'other' ? 'হেল্পলাইন' : c.label}</span>
+                {rows && <span className={`text-[10px] sm:text-xs ${cat === c.key ? 'text-white/80' : 'text-ink-soft/70'}`}>{bnNum(n)}</span>}
               </button>
             );
           })}
