@@ -35,6 +35,8 @@ export async function GET(req: NextRequest) {
         type: FACILITY_TYPES.some((t) => t.key === type) ? (type as FacilityType) : null,
         q: sp.get('q') ?? '',
         page: numId(sp.get('page')) ?? 1,
+        offset: sp.get('offset') != null ? (numId(sp.get('offset')) ?? 0) : undefined,
+        limit: numId(sp.get('limit')) ?? undefined,
         raw: true,
       })
     );

@@ -80,7 +80,6 @@ export default function AdminHealth() {
   const [q, setQ] = useState('');
   const [viewing, setViewing] = useState<Row | null>(null);
   // প্রতিষ্ঠান: the admin's checked list, or the DGHS registry (paged on the server)
-  const [fSource, setFSource] = useState<'verified' | 'registry'>('verified');
   const [reg, setReg] = useState<RegistryPage | null>(null);
   const [regPage, setRegPage] = useState(1);
   const [regTick, setRegTick] = useState(0);
@@ -170,11 +169,22 @@ export default function AdminHealth() {
     [...new Set((data?.facilities ?? []).filter((f) => String(f.district_id) === String(districtId) && f.area).map((f) => f.area as string))].sort((a, b) => a.localeCompare(b, 'bn'));
   const shownDistricts = districts.filter((d) => (fDiv === 'all' || d.division_id === fDiv) && (distCount(d.id) > 0 || fDist === d.id));
 
-  const regMode = view === 'facility' && fSource === 'registry';
-  useEffect(() => setRegPage(1), [q, fDiv, fDist, fArea, fType, fSource]);
+  // প্রতিষ্ঠান: one list — the admin's checked places first, then the DGHS
+  // registry (paged on the server), 15 per page.
+  const regMode = view === 'facility' && (data?.registry_total ?? 0) > 0;
+  const MERGED_PER = 15;
+  const verifiedRows = view === 'facility' && data
+    ? data.facilities.filter((f) => inArea(f) && (fType === 'all' || facilityType(f) === fType) && match(f.name, f.address, f.area, f.district_name, f.departments, f.notes, f.phone))
+    : [];
+  const vCount = verifiedRows.length;
+  const mStart = (regPage - 1) * MERGED_PER;
+  const vSlice = verifiedRows.slice(mStart, mStart + MERGED_PER);
+  const regNeed = MERGED_PER - vSlice.length;
+  const regOffset = Math.max(0, mStart - vCount);
+  useEffect(() => setRegPage(1), [q, fDiv, fDist, fArea, fType]);
   useEffect(() => {
     if (!regMode) return;
-    const u = new URLSearchParams({ registry: '1', page: String(regPage) });
+    const u = new URLSearchParams({ registry: '1', offset: String(regOffset), limit: String(Math.max(1, regNeed)) });
     if (fDiv !== 'all') u.set('division', String(fDiv));
     if (fDist !== 'all') u.set('district', String(fDist));
     if (fArea !== 'all') u.set('area', fArea);
@@ -191,7 +201,7 @@ export default function AdminHealth() {
       live = false;
       clearTimeout(t);
     };
-  }, [regMode, regPage, regTick, q, fDiv, fDist, fArea, fType]);
+  }, [regMode, regPage, regTick, q, fDiv, fDist, fArea, fType, regOffset, regNeed]);
   useEffect(() => {
     if (!regMode || fDist === 'all') return setRegAreas([]);
     let live = true;
@@ -205,7 +215,7 @@ export default function AdminHealth() {
   }, [regMode, fDist]);
 
   const tabs: { id: View; label: string; n: number }[] = [
-    { id: 'facility', label: '🏥 প্রতিষ্ঠান', n: data?.facilities.length ?? 0 },
+    { id: 'facility', label: '🏥 প্রতিষ্ঠান', n: (data?.facilities.length ?? 0) + (data?.registry_total ?? 0) },
     { id: 'doctor', label: '👨‍⚕️ ডাক্তার', n: data?.doctors.length ?? 0 },
     { id: 'test', label: '🧪 টেস্টের দাম', n: data?.tests.length ?? 0 },
     { id: 'feedback', label: '⚠️ তথ্য ভুল রিপোর্ট', n: openFeedback },
@@ -221,32 +231,10 @@ export default function AdminHealth() {
         শুধু নিজে যাচাই করা তথ্য দিন।
       </p>
       {view === 'facility' && !editing && !data?.needs_sql && <AdminRegistryImport onDone={() => setRegTick((t) => t + 1)} />}
-      {view === 'facility' && !editing && !data?.needs_sql && (
-        <div className="flex flex-wrap gap-2" role="tablist" aria-label="কোন তালিকা" data-testid="admin-health-source">
-          {[
-            { id: 'verified' as const, label: `✓ যাচাই করা তালিকা (${bnNum(data?.facilities.length ?? 0)})` },
-            { id: 'registry' as const, label: `🗂️ DGHS রেজিস্ট্রি (${bnNum(data?.registry_total ?? 0)}, যাচাই করা হয়নি)` },
-          ].map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={fSource === t.id}
-              onClick={() => {
-                setFSource(t.id);
-                setFArea('all');
-                setMsg(null);
-              }}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-bold transition ${fSource === t.id ? 'bg-brand text-white' : 'bg-overlay text-ink-soft hover:text-ink'}`}
-            >
-              {t.label}
-            </button>
-          ))}
-          {regMode && (
-            <p className="w-full text-xs leading-relaxed text-ink-soft">
-              সরকারি রেজিস্ট্রি থেকে আনা, যাচাই করা হয়নি। কোনোটা ফোন করে মিলিয়ে “✓ আজ যাচাই” চাপলে বা এডিট করে সংরক্ষণ করলে সেটা যাচাই করা তালিকায় চলে যাবে, আর পাবলিক পেজে “শেষ যাচাই” তারিখসহ দেখাবে।
-            </p>
-          )}
-        </div>
+      {regMode && !editing && (
+        <p className="rounded-2xl border border-line bg-surface p-3 text-xs leading-relaxed text-ink-soft" data-testid="admin-health-merged-note">
+          ✓ যাচাই করা {bnNum(data?.facilities.length ?? 0)}টি আগে, তারপর সরকারি DGHS রেজিস্ট্রির {bnNum(data?.registry_total ?? 0)}টি (🗂️ চিহ্ন, যাচাই হয়নি)। রেজিস্ট্রির কোনোটা ফোন করে মিলিয়ে “✓ আজ যাচাই” চাপলে বা এডিট করে সংরক্ষণ করলে সেটা যাচাই করা হয়ে যাবে।
+        </p>
       )}
       {data?.needs_sql && (
         <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm font-semibold text-ink">
@@ -506,11 +494,11 @@ export default function AdminHealth() {
               label="এরিয়া"
               className="col-span-2 min-w-0 sm:col-span-1 sm:w-56"
               value={fArea}
-              disabled={regMode ? regAreas.length === 0 : areaOptions.length === 0}
+              disabled={regMode ? regAreas.length === 0 && areaOptions.length === 0 : areaOptions.length === 0}
               onChange={setFArea}
               options={
                 regMode
-                  ? [{ value: 'all', label: regAreas.length ? 'সব এরিয়া' : fDist === 'all' ? 'আগে জেলা বাছুন' : 'এরিয়া দেওয়া নেই' }, ...regAreas.map((a) => ({ value: a, label: a }))]
+                  ? [{ value: 'all', label: regAreas.length || areaOptions.length ? 'সব এরিয়া' : fDist === 'all' ? 'আগে জেলা বাছুন' : 'এরিয়া দেওয়া নেই' }, ...[...new Set([...areaOptions.map(([a]) => a), ...regAreas])].sort((x, y) => x.localeCompare(y, 'bn')).map((a) => ({ value: a, label: a }))]
                   : [{ value: 'all', label: areaOptions.length ? 'সব এরিয়া' : 'এরিয়া দেওয়া নেই' }, ...areaOptions.map(([a, n]) => ({ value: a, label: `${a} (${bnNum(n)})` }))]
               }
             />
@@ -605,24 +593,24 @@ export default function AdminHealth() {
           <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>
         ) : (
           <AdminList
-            per={15}
+            per={MERGED_PER}
             resetKey="registry"
             server={{
-              page: reg.page,
-              pages: reg.pages,
-              total: reg.total,
+              page: regPage,
+              pages: Math.ceil((vCount + reg.total) / MERGED_PER),
+              total: vCount + reg.total,
               onPage: (p) => {
                 setRegPage(p);
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               },
             }}
-            rows={reg.rows as unknown as Row[]}
+            rows={[...vSlice, ...(regNeed > 0 ? reg.rows.slice(0, regNeed) : [])] as unknown as Row[]}
             title={(r) => `${kindOf(String(r.kind)).emoji} ${r.name}`}
             sub={(r) =>
-              [registryTypeBn(String(r.registry_type ?? '')), r.govt ? 'সরকারি' : 'বেসরকারি', r.phone, [r.address || (r.approx_area ? `${String(r.approx_area)} (আনুমানিক)` : ''), r.area, r.district_name].filter(Boolean).join(', ')].filter(Boolean).join(' · ')
+              [r.source === 'dghs_registry' ? '🗂️ রেজিস্ট্রি · যাচাই হয়নি' : '✓ যাচাই করা', registryTypeBn(String(r.registry_type ?? '')), r.govt ? 'সরকারি' : 'বেসরকারি', r.phone, [r.address || (r.approx_area ? `${String(r.approx_area)} (আনুমানিক)` : ''), r.area, r.district_name].filter(Boolean).join(', ')].filter(Boolean).join(' · ')
             }
             onView={(r) => setViewing(r)}
-            onVerify={(r) => run({ action: 'verify', entity: 'facility', id: r.id }, 'যাচাই করা হিসেবে চিহ্নিত হয়েছে — এটি এখন যাচাই করা তালিকায়')}
+            onVerify={(r) => run({ action: 'verify', entity: 'facility', id: r.id }, r.source === 'dghs_registry' ? 'যাচাই করা হয়েছে — এটি এখন তালিকার শুরুতে, যাচাই করা অংশে' : 'আজ যাচাই করা হিসেবে চিহ্নিত হয়েছে')}
             onEdit={(r) => {
               const e: Row = { ...EMPTY.facility, ...r };
               for (const k of Object.keys(e)) if (e[k] === null) e[k] = '';

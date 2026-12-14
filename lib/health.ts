@@ -172,6 +172,10 @@ export interface RegistryQuery {
   page?: number;
   /** Admin: the registry's own phone text, not the cleaned one. */
   raw?: boolean;
+  /** Admin merged list: rows from this offset (instead of `page`). */
+  offset?: number;
+  /** with `offset`: how many rows (1–50). */
+  limit?: number;
 }
 
 /** Characters that would break a PostgREST or() filter are dropped from the search text. */
@@ -200,14 +204,15 @@ export async function getRegistryPage(p: RegistryQuery): Promise<RegistryPage> {
     return qb;
   };
 
-  const from = (page - 1) * REGISTRY_PER_PAGE;
+  const size = p.offset != null ? Math.min(50, Math.max(1, Math.floor(p.limit ?? REGISTRY_PER_PAGE))) : REGISTRY_PER_PAGE;
+  const from = p.offset != null ? Math.max(0, Math.floor(p.offset)) : (page - 1) * REGISTRY_PER_PAGE;
   const types: FacilityType[] = ['govt', 'private', 'clinic', 'diagnostic'];
   const [list, ...counts] = await Promise.all([
     filtered(sb.from('health_facilities').select(REGISTRY_COLS, { count: 'exact' }), p.type)
       .order('sort_order')
       .order('name')
       .order('id')
-      .range(from, from + REGISTRY_PER_PAGE - 1),
+      .range(from, from + size - 1),
     ...types.map((t) => filtered(sb.from('health_facilities').select('id', { count: 'exact', head: true }), t)),
   ]);
   if (list.error) return { rows: [], total: 0, page: 1, pages: 0 };
