@@ -284,7 +284,7 @@ export default function HealthClient() {
                 <span className="w-full break-words sm:hidden">{t.short}</span>
                 <span className="hidden whitespace-nowrap sm:inline">{t.label}</span>
                 {data && (
-                  <span title={bnNum(counts[t.id])} className={`max-w-full truncate rounded-full px-1.5 text-[10px] sm:text-[11px] ${on ? 'bg-white/25' : 'bg-overlay'}`}>
+                  <span title={bnNum(counts[t.id])} className={`max-w-full whitespace-nowrap rounded-full px-1 text-[10px] tracking-tight sm:px-1.5 sm:text-[11px] sm:tracking-normal ${on ? 'bg-white/25' : 'bg-overlay'}`}>
                     <span className="sm:hidden">{shortCount(counts[t.id])}</span>
                     <span className="hidden sm:inline">{bnNum(counts[t.id])}</span>
                   </span>
@@ -498,10 +498,10 @@ function List<T>({ items, render, page, onPage }: { items: T[]; render: (x: T) =
   );
 }
 
-/** 35550 → "৩৬হা" on phones, so the tab tile never overflows. */
+/** 35550 → "৩৬ হাজার" on phones, so the tab tile never overflows. */
 function shortCount(n: number): string {
   if (n < 1000) return bnNum(n);
-  return `${bnNum(n < 10000 ? (Math.round(n / 100) / 10).toString() : Math.round(n / 1000))}হা`;
+  return `${bnNum(n < 10000 ? (Math.round(n / 100) / 10).toString() : Math.round(n / 1000))} হাজার`;
 }
 
 /**
