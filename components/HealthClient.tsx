@@ -629,7 +629,12 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
             {f.is_24h && <Badge tone="bg-red-500/15 text-red-600">২৪ ঘণ্টা</Badge>}
             {f.open_night && !f.is_24h && <Badge tone="bg-indigo-500/15 text-indigo-600">🌙 রাতে খোলা</Badge>}
             {f.is_demo && <Badge tone="bg-amber-500/15 text-amber-600">নমুনা</Badge>}
-            {fromRegistry && <Badge tone="bg-amber-500/15 text-amber-600">যাচাই করা হয়নি</Badge>}
+            {fromRegistry &&
+              (f.phone ? (
+                <Badge tone="bg-sky-500/15 text-sky-600">সরকারি রেজিস্ট্রি থেকে · ফোন নম্বর আছে</Badge>
+              ) : (
+                <Badge tone="bg-amber-500/15 text-amber-600">যাচাই করা হয়নি</Badge>
+              ))}
           </div>
         </div>
       </div>

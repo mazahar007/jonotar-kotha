@@ -12,6 +12,7 @@ import {
   type FacilityType,
   type RegistryPage,
   REGISTRY_SOURCE,
+  cleanRegistryPhone,
 } from './health-types';
 
 /**
@@ -213,6 +214,7 @@ export async function getRegistryPage(p: RegistryQuery): Promise<RegistryPage> {
     const di = x.district_id ? geo.district.get(x.district_id) : undefined;
     return {
       ...x,
+      phone: cleanRegistryPhone(x.phone),
       area: (x.area ?? '').trim(),
       district_name: di?.name ?? null,
       division_id: di?.division_id ?? null,
