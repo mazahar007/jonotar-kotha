@@ -12,9 +12,8 @@ import type { Report } from '@/lib/types';
  *  - guest            → no area: the latest reports from everywhere;
  *  - either can pick another বিভাগ / জেলা / উপজেলা / থানা / ইউনিয়ন, or "সব এলাকা".
  */
-const SCOPE_KEY = 'jk_report_area';
-
-export function useAreaScope() {
+/** `storageKey` keeps each list's choice apart (reports, roads, admin roads). */
+export function useAreaScope(SCOPE_KEY = 'jk_report_area') {
   const { member } = useMember();
   const [custom, setCustom] = useState<LocationSelection | null>(null);
   const [everywhere, setEverywhere] = useState(false);
@@ -99,13 +98,13 @@ export function useAreaScope() {
     pick,
     showAll,
     reset,
-    matches: (r: Report) => inArea(r, sel),
+    matches: (r: Pick<Report, 'division_id' | 'district_id' | 'upazila_id' | 'thana_id' | 'union_id'>) => inArea(r, sel),
   };
 }
 export type AreaScope = ReturnType<typeof useAreaScope>;
 
 /** Compact "📍 area · বদলান" bar with an expandable বিভাগ→ইউনিয়ন picker. */
-export default function AreaScopeBar({ scope, compact = false }: { scope: AreaScope; compact?: boolean }) {
+export default function AreaScopeBar({ scope, compact = false, noun = 'রিপোর্ট' }: { scope: AreaScope; compact?: boolean; noun?: string }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<LocationSelection>(EMPTY_LOCATION);
   if (scope.loading) return <div className="h-14 animate-pulse rounded-2xl bg-overlay" aria-hidden />;
@@ -157,7 +156,7 @@ export default function AreaScopeBar({ scope, compact = false }: { scope: AreaSc
               }}
               className="btn-gradient min-h-11 flex-1 rounded-xl px-4 text-sm font-bold text-white disabled:opacity-50"
             >
-              এই এলাকার রিপোর্ট দেখুন
+              এই এলাকার {noun} দেখুন
             </button>
             <button
               type="button"

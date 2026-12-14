@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import CardSlider from '@/components/CardSlider';
-import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
+import { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
 import QuickPostStrip from '@/components/QuickPostStrip';
-import { hasArea } from '@/lib/area-scope';
+import AreaScopeBar, { useAreaScope } from '@/components/AreaScope';
 import RoadCard from '@/components/RoadCard';
 import RoadPager from '@/components/RoadPager';
 import SampleSectionHead from '@/components/SampleSectionHead';
@@ -48,21 +48,17 @@ async function fetchAll(area: LocationSelection): Promise<Road[]> {
  * (the /roads page): the whole combined list as a grid.
  */
 export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' | 'full' }) {
-  const [area, setArea] = useState<LocationSelection>(EMPTY_LOCATION);
   const [items, setItems] = useState<Road[] | null>(null);
   const [filter, setFilter] = useState<StatusFilter>(null);
   // Phase 26 — "এক ট্যাপে জানান" is for logged-in members only (user:
   // "পাবলিক ভিউ এ দরকার নাই"); hidden while the session is loading too.
   const { member } = useMember();
   const canPost = Boolean(member);
-  // A member starts on the area they registered with; guests see the latest
-  // from everywhere. Changing the picker (or "সব এলাকা") overrides it.
-  const touched = useRef(false);
-  useEffect(() => {
-    if (touched.current || !member || !hasArea(member.home)) return;
-    touched.current = true;
-    setArea({ ...EMPTY_LOCATION, ...member.home });
-  }, [member]);
+  // Same as the reports: a member starts on their registered area, a guest on
+  // the latest from everywhere; any other choice is remembered across reloads.
+  const scope = useAreaScope('jk_road_area');
+  const area: LocationSelection = scope.sel ? { ...EMPTY_LOCATION, ...scope.sel } : EMPTY_LOCATION;
+  const areaKey = JSON.stringify(area);
   // Phase 24 — desktop home uses the paged 2-up grid; phones keep the swipe slider.
   const [isLg, setIsLg] = useState(false);
 
@@ -80,6 +76,7 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
 
   useEffect(() => {
     let alive = true;
+    if (scope.loading) return;
     (async () => {
       const list = await fetchAll(area);
       if (alive) {
@@ -90,11 +87,13 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
     return () => {
       alive = false;
     };
-  }, [area]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [areaKey, scope.loading]);
 
   const refetch = useCallback(() => {
     void load(area);
-  }, [load, area]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load, areaKey]);
 
   const counts = useMemo(() => {
     // Phase 18 — a road counts toward EVERY status in its current_statuses.
@@ -149,20 +148,8 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
 
   const filters = (
     <>
-      {/* Shared area filter */}
-      <div className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
-        <div className="mb-3 flex items-center justify-between gap-2">
-          <p className="text-xs font-semibold text-ink-soft">
-            📍 এলাকা অনুযায়ী দেখুন{member && hasArea(area) ? '' : !member ? ' — এখন সব এলাকার সর্বশেষ' : ''}
-          </p>
-          {hasArea(area) && (
-            <button type="button" onClick={() => { touched.current = true; setArea(EMPTY_LOCATION); }} className="shrink-0 text-xs font-bold text-brand underline underline-offset-2">
-              সব এলাকা
-            </button>
-          )}
-        </div>
-        <LocationPicker compact value={area} onChange={(v) => { touched.current = true; setArea(v); }} />
-      </div>
+      {/* Shared area filter (same bar as the reports) */}
+      <AreaScopeBar scope={scope} compact={isHome} noun="রাস্তার অবস্থা" />
 
       {/* One status-filter chip row for the merged list */}
       {items !== null && items.length > 0 && (

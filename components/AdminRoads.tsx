@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { bnNum } from '@/lib/time';
+import AreaScopeBar, { useAreaScope } from '@/components/AreaScope';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
 import RoadStatusBadge from '@/components/RoadStatusBadge';
 import type { Road, RoadDetail } from '@/lib/types';
@@ -54,6 +56,9 @@ export default function AdminRoads() {
   const [saving, setSaving] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
   const [detail, setDetail] = useState<RoadDetail | null>(null);
+  // area filter like the public pages; the choice survives a reload
+  const scope = useAreaScope('jk_admin_road_area');
+  const shownRoads = roads.filter((r) => scope.matches(r));
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -241,8 +246,17 @@ export default function AdminRoads() {
 
       {loading && <p className="py-10 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>}
 
+      <div className="mb-3">
+        <AreaScopeBar scope={scope} noun="রোড/স্থান" />
+        {!loading && (
+          <p className="mt-2 text-xs font-semibold text-ink-soft">
+            {scope.active ? `${scope.label} · ` : 'সব এলাকা · '}মোট {bnNum(shownRoads.length)}টি
+          </p>
+        )}
+      </div>
+
       <div className="grid gap-2 lg:grid-cols-2">
-        {roads.map((r) => (
+        {shownRoads.map((r) => (
           <div key={r.id} className="rounded-2xl bg-surface border border-line p-4 shadow-sm">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
