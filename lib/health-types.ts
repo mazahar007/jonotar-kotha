@@ -47,10 +47,62 @@ export interface HealthFacility {
   verified_at: string | null;
   sort_order: number;
   created_at: string;
+  /** 'admin' (added/checked by the admin) or 'dghs_registry' (imported, not checked) — schema-v29. */
+  source?: string;
+  /** Registry facility type, e.g. "Upazila Health Complex" (registry rows only). */
+  registry_type?: string;
+  name_en?: string;
+  upazila?: string;
   district_name?: string | null;
   division_id?: number | null;
   division_name?: string | null;
   is_demo?: boolean;
+}
+
+export const REGISTRY_SOURCE = 'dghs_registry';
+
+/** Bangla names for the registry's facility types (others are shown as written). */
+const REGISTRY_TYPE_BN: Record<string, string> = {
+  'Community Clinic': 'কমিউনিটি ক্লিনিক',
+  'Consultancy & Diagnostic Center': 'ডায়াগনস্টিক সেন্টার',
+  'Private Hospital / Clinic': 'বেসরকারি হাসপাতাল / ক্লিনিক',
+  'NGO Hospital/Clinic': 'এনজিও হাসপাতাল / ক্লিনিক',
+  'Union Health Center': 'ইউনিয়ন স্বাস্থ্য কেন্দ্র',
+  'Union Health Sub Center': 'ইউনিয়ন উপস্বাস্থ্য কেন্দ্র',
+  'Union Health & Family Welfare Center (UH&FWC)': 'ইউনিয়ন স্বাস্থ্য ও পরিবার কল্যাণ কেন্দ্র',
+  'Upazila Health Complex': 'উপজেলা স্বাস্থ্য কমপ্লেক্স',
+  'District/General Hospital': 'জেলা / জেনারেল হাসপাতাল',
+  'Medical College Hospital': 'মেডিকেল কলেজ হাসপাতাল',
+  'Maternal & Child Welfare Centre (MCWC)': 'মা ও শিশু কল্যাণ কেন্দ্র',
+  'Blood Bank': 'ব্লাড ব্যাংক',
+  'Specialized Hospital': 'বিশেষায়িত হাসপাতাল',
+  'Postgraduate Institute & Hospital': 'স্নাতকোত্তর ইনস্টিটিউট ও হাসপাতাল',
+  'Combined Military Hospital': 'সম্মিলিত সামরিক হাসপাতাল (সিএমএইচ)',
+  'Chest Disease Hospital': 'বক্ষব্যাধি হাসপাতাল',
+  'Chest Disease Clinic': 'বক্ষব্যাধি ক্লিনিক',
+  'Jail Hospital': 'কারা হাসপাতাল',
+  'Trauma Center': 'ট্রমা সেন্টার',
+  'Urban Dispensary': 'নগর ডিসপেনসারি',
+  'Urban Primary Health Care Center': 'নগর প্রাথমিক স্বাস্থ্য কেন্দ্র',
+  'Infectious Disease Hospital': 'সংক্রামক ব্যাধি হাসপাতাল',
+  'School Health Clinic': 'স্কুল হেলথ ক্লিনিক',
+  'Family Planning Clinic': 'পরিবার পরিকল্পনা ক্লিনিক',
+  '10-bed Hospital': '১০ শয্যার হাসপাতাল',
+  '20-bed Hospital': '২০ শয্যার হাসপাতাল',
+  '31-bed Hospital': '৩১ শয্যার হাসপাতাল',
+  '50-bed Hospital': '৫০ শয্যার হাসপাতাল',
+};
+export const registryTypeBn = (t?: string) => (t ? REGISTRY_TYPE_BN[t] ?? t : '');
+export const isRegistry = (f: { source?: string }) => f.source === REGISTRY_SOURCE;
+
+/** One page of DGHS registry facilities (server-side paging). */
+export interface RegistryPage {
+  rows: HealthFacility[];
+  total: number;
+  page: number;
+  pages: number;
+  /** Count per hospital filter group for the same place + search. */
+  type_counts?: Partial<Record<FacilityType, number>>;
 }
 
 export interface HealthDoctor {
@@ -121,6 +173,10 @@ export interface HealthData {
   needs_area_sql?: boolean;
   /** The map link / doctor photo columns (schema-v28) are not there yet. */
   needs_v28_sql?: boolean;
+  /** How many DGHS registry facilities exist (paged separately via /api/health-services/registry). */
+  registry_total?: number;
+  /** Every বিভাগ / জেলা, sent when registry rows exist so all places can be picked. */
+  geo?: { divisions: { id: number; name: string }[]; districts: { id: number; name: string; division_id: number }[] };
 }
 
 /** Suggestions for the admin form and the public filter chips. */

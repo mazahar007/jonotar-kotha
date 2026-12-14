@@ -5,6 +5,7 @@ import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 import Pager, { paginate } from './Pager';
 import Dropdown, { SuggestInput } from './Dropdown';
+import AdminRegistryImport from './AdminRegistryImport';
 import { makeMatcher } from '@/lib/search-match';
 import {
   COMMON_TESTS,
@@ -175,6 +176,7 @@ export default function AdminHealth() {
         🩺 এখানে যা যোগ করবেন তা <b>/health</b> পেজে সবাই দেখবে। সংরক্ষণ করলে বা “✓ আজ যাচাই” চাপলে “শেষ যাচাই” আজকের তারিখ হয় — ৩০ দিনের পুরনো তথ্য হলুদ দেখায়, ফোন করে মিলিয়ে নিন।
         শুধু নিজে যাচাই করা তথ্য দিন।
       </p>
+      {view === 'facility' && !editing && !data?.needs_sql && <AdminRegistryImport />}
       {data?.needs_sql && (
         <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm font-semibold text-ink">
           ⚠️ ডাটাবেসে স্বাস্থ্য সেবার টেবিল নেই — Supabase SQL Editor-এ <b>supabase/schema-v25-health.sql</b> চালান, তারপর এই পেজ রিফ্রেশ করুন।

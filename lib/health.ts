@@ -9,6 +9,9 @@ import {
   type HealthFeedback,
   type HealthTarget,
   type HealthTest,
+  type FacilityType,
+  type RegistryPage,
+  REGISTRY_SOURCE,
 } from './health-types';
 
 /**
@@ -120,10 +123,19 @@ export async function getHealthData(): Promise<HealthData> {
     const db = demo();
     return decorate(db.facilities, db.doctors, db.tests, names);
   }
-  const [f, d, t] = await Promise.all([
-    sb.from('health_facilities').select('*').order('sort_order').order('id'),
+  // The ~38k DGHS registry rows are paged separately (getRegistryPage); this
+  // list is only what the admin added. Before schema-v29 there is no `source`
+  // column, so fall back to every row.
+  const curated = async () => {
+    const r = await sb.from('health_facilities').select('*').neq('source', REGISTRY_SOURCE).order('sort_order').order('id');
+    if (r.error && /source/.test(r.error.message ?? '')) return sb.from('health_facilities').select('*').order('sort_order').order('id');
+    return r;
+  };
+  const [f, d, t, reg] = await Promise.all([
+    curated(),
     sb.from('health_doctors').select('*').order('id'),
     sb.from('health_tests').select('*').order('test_name').order('price_min'),
+    sb.from('health_facilities').select('id', { count: 'exact', head: true }).eq('source', REGISTRY_SOURCE),
   ]);
   if (missingTable(f.error) || missingTable(d.error) || missingTable(t.error)) {
     return { facilities: [], doctors: [], tests: [], needs_sql: true };
@@ -133,7 +145,92 @@ export async function getHealthData(): Promise<HealthData> {
   if (rows.length > 0 && !('area' in rows[0])) out.needs_area_sql = true;
   const docs = (d.data ?? []) as HealthDoctor[];
   if ((rows.length > 0 && !('map_url' in rows[0])) || (docs.length > 0 && !('photo_url' in docs[0]))) out.needs_v28_sql = true;
+  const registryTotal = reg.error ? 0 : (reg.count ?? 0);
+  if (registryTotal > 0) {
+    out.registry_total = registryTotal;
+    out.geo = {
+      divisions: [...names.division.entries()].map(([id, name]) => ({ id, name })),
+      districts: [...names.district.entries()].map(([id, v]) => ({ id, name: v.name, division_id: v.division_id })),
+    };
+  }
   return out;
+}
+
+/* ---------- DGHS registry (server-side paging) ---------- */
+
+export const REGISTRY_PER_PAGE = 15;
+const REGISTRY_COLS =
+  'id,kind,name,name_en,address,phone,district_id,area,upazila,map_url,is_24h,open_night,govt,departments,notes,verified_at,sort_order,created_at,source,registry_type';
+
+export interface RegistryQuery {
+  division?: number | null;
+  district?: number | null;
+  area?: string;
+  type?: FacilityType | null;
+  q?: string;
+  page?: number;
+}
+
+/** Characters that would break a PostgREST or() filter are dropped from the search text. */
+const cleanSearch = (q?: string) => (q ?? '').replace(/[,()"'\\%*:.]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+
+export async function getRegistryPage(p: RegistryQuery): Promise<RegistryPage> {
+  const sb = getSupabase();
+  const page = Math.max(1, Math.floor(p.page ?? 1));
+  if (!sb) return { rows: [], total: 0, page: 1, pages: 0 };
+  const geo = await districtNames();
+  let districtIds: number[] | null = null;
+  if (p.district) districtIds = [p.district];
+  else if (p.division) districtIds = [...geo.district.entries()].filter(([, v]) => v.division_id === p.division).map(([id]) => id);
+  const term = cleanSearch(p.q);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const filtered = (qb: any, type: FacilityType | null | undefined) => {
+    qb = qb.eq('source', REGISTRY_SOURCE);
+    if (districtIds) qb = qb.in('district_id', districtIds.length ? districtIds : [-1]);
+    if (p.area) qb = qb.eq('area', p.area);
+    if (term) qb = qb.or(['name', 'name_en', 'area', 'upazila'].map((c) => `${c}.ilike.%${term}%`).join(','));
+    if (type === 'govt') qb = qb.eq('govt', true);
+    else if (type === 'private') qb = qb.eq('govt', false).eq('kind', 'hospital');
+    else if (type === 'clinic') qb = qb.eq('govt', false).eq('kind', 'clinic');
+    else if (type === 'diagnostic') qb = qb.eq('govt', false).eq('kind', 'diagnostic');
+    return qb;
+  };
+
+  const from = (page - 1) * REGISTRY_PER_PAGE;
+  const types: FacilityType[] = ['govt', 'private', 'clinic', 'diagnostic'];
+  const [list, ...counts] = await Promise.all([
+    filtered(sb.from('health_facilities').select(REGISTRY_COLS, { count: 'exact' }), p.type)
+      .order('sort_order')
+      .order('name')
+      .order('id')
+      .range(from, from + REGISTRY_PER_PAGE - 1),
+    ...types.map((t) => filtered(sb.from('health_facilities').select('id', { count: 'exact', head: true }), t)),
+  ]);
+  if (list.error) return { rows: [], total: 0, page: 1, pages: 0 };
+  const total = list.count ?? 0;
+  const rows = ((list.data ?? []) as HealthFacility[]).map((x) => {
+    const di = x.district_id ? geo.district.get(x.district_id) : undefined;
+    return {
+      ...x,
+      area: (x.area ?? '').trim(),
+      district_name: di?.name ?? null,
+      division_id: di?.division_id ?? null,
+      division_name: di ? (geo.division.get(di.division_id) ?? null) : null,
+    };
+  });
+  const type_counts: Partial<Record<FacilityType, number>> = {};
+  types.forEach((t, i) => (type_counts[t] = counts[i].error ? 0 : (counts[i].count ?? 0)));
+  return { rows, total, page, pages: Math.ceil(total / REGISTRY_PER_PAGE), type_counts };
+}
+
+/** এরিয়া names (উপজেলা / থানা) of one district, from every facility there. */
+export async function getFacilityAreas(districtId: number): Promise<string[]> {
+  const sb = getSupabase();
+  if (!sb) return [];
+  const { data, error } = await sb.from('health_facility_areas').select('area').eq('district_id', districtId).limit(1000);
+  if (error) return [];
+  return [...new Set((data ?? []).map((r: { area: string }) => r.area.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'bn'));
 }
 
 /* ---------- admin write ---------- */
@@ -302,8 +399,16 @@ export async function listHealthFeedback(): Promise<HealthFeedback[]> {
     rows = (data ?? []) as HealthFeedback[];
   }
   const data = await getHealthData();
+  // registry facilities are not in that list: look their names up by id
+  const known = new Set(data.facilities.map((x) => x.id));
+  const missing = [...new Set(rows.filter((r) => r.target_type === 'facility' && !known.has(r.target_id)).map((r) => r.target_id))];
+  const extra = new Map<number, string>();
+  if (sb && missing.length) {
+    const { data: found } = await sb.from('health_facilities').select('id,name').in('id', missing.slice(0, 300));
+    for (const x of (found ?? []) as { id: number; name: string }[]) extra.set(x.id, `${x.name} (DGHS রেজিস্ট্রি)`);
+  }
   const label = (r: HealthFeedback) => {
-    if (r.target_type === 'facility') return data.facilities.find((x) => x.id === r.target_id)?.name;
+    if (r.target_type === 'facility') return data.facilities.find((x) => x.id === r.target_id)?.name ?? extra.get(r.target_id);
     if (r.target_type === 'doctor') return data.doctors.find((x) => x.id === r.target_id)?.name;
     const t = data.tests.find((x) => x.id === r.target_id);
     return t ? `${t.test_name} — ${t.facility_name}` : undefined;

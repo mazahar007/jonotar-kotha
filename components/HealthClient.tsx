@@ -17,7 +17,8 @@ import {
   type HealthDoctor,
   type HealthFacility,
   type HealthTarget,
-  type HealthTest, FACILITY_TYPES, mapEmbedUrl, mapOpenUrl, facilityType, type FacilityType } from '@/lib/health-types';
+  type HealthTest, FACILITY_TYPES, mapEmbedUrl, mapOpenUrl, facilityType, type FacilityType,
+  type RegistryPage, isRegistry, registryTypeBn } from '@/lib/health-types';
 
 type Tab = 'hospitals' | 'doctors' | 'tests' | 'pharmacy' | 'ambulance';
 const TABS: { id: Tab; label: string; short: string; emoji: string }[] = [
@@ -91,6 +92,9 @@ export default function HealthClient() {
     };
     for (const f of data?.facilities ?? []) add(f.district_id, f.district_name, f.division_id, f.division_name);
     for (const d of data?.doctors ?? []) add(d.effective_district_id, d.district_name, d.division_id, d.division_name);
+    // the DGHS registry covers the whole country: every বিভাগ / জেলা can be picked
+    for (const v of data?.geo?.divisions ?? []) divs.set(v.id, v.name);
+    for (const d of data?.geo?.districts ?? []) dists.set(d.id, { name: d.name, division_id: d.division_id });
     return {
       divisions: [...divs.entries()].sort((a, b) => a[1].localeCompare(b[1], 'bn')),
       districts: [...dists.entries()].map(([id, v]) => ({ id, ...v })).sort((a, b) => a.name.localeCompare(b.name, 'bn')),
@@ -100,13 +104,26 @@ export default function HealthClient() {
   const inDistrict = (divisionId?: number | null, districtId?: number | null) =>
     (division === 'all' || divisionId === division) && (district === 'all' || districtId === district);
   // এরিয়া options: areas of the entries inside the picked বিভাগ / জেলা
+  const hasRegistry = (data?.registry_total ?? 0) > 0;
+  const [regAreas, setRegAreas] = useState<string[]>([]);
+  useEffect(() => {
+    if (!hasRegistry || district === 'all') return setRegAreas([]);
+    let live = true;
+    fetch(`/api/health-services/registry?areas=1&district=${district}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && setRegAreas(Array.isArray(d?.areas) ? d.areas : []))
+      .catch(() => live && setRegAreas([]));
+    return () => {
+      live = false;
+    };
+  }, [hasRegistry, district]);
   const areaOptions = useMemo(() => {
-    const s = new Set<string>();
+    const s = new Set<string>(regAreas);
     for (const f of data?.facilities ?? []) if (f.area && inDistrict(f.division_id, f.district_id)) s.add(f.area);
     for (const d of data?.doctors ?? []) if (d.area && inDistrict(d.division_id, d.effective_district_id)) s.add(d.area);
     return [...s].sort((a, b) => a.localeCompare(b, 'bn'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data, division, district]);
+  }, [data, division, district, regAreas]);
   const areaActive = division !== 'all' || district !== 'all' || area !== 'all';
   const inArea = (divisionId?: number | null, districtId?: number | null, rowArea?: string) =>
     inDistrict(divisionId, districtId) && (area === 'all' || (rowArea ?? '') === area);
@@ -138,7 +155,7 @@ export default function HealthClient() {
     if (!data || data.needs_sql) return;
     if (division !== 'all' && !places.divisions.some(([id]) => id === division)) pickArea('all', 'all');
     else if (district !== 'all' && !places.districts.some((d) => d.id === district)) pickArea(division, 'all');
-    else if (area !== 'all' && !areaOptions.includes(area)) pickArea(division, district);
+    else if (area !== 'all' && !hasRegistry && !areaOptions.includes(area)) pickArea(division, district);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, places]);
 
@@ -177,7 +194,7 @@ export default function HealthClient() {
   }, [data, testName, query, division, district, area]);
 
   const counts: Record<Tab, number> = {
-    hospitals: (data?.facilities ?? []).filter((f) => ['hospital', 'clinic', 'diagnostic'].includes(f.kind)).length,
+    hospitals: (data?.facilities ?? []).filter((f) => ['hospital', 'clinic', 'diagnostic'].includes(f.kind)).length + (data?.registry_total ?? 0),
     doctors: data?.doctors.length ?? 0,
     tests: data?.tests.length ?? 0,
     pharmacy: (data?.facilities ?? []).filter((f) => f.kind === 'pharmacy').length,
@@ -186,6 +203,40 @@ export default function HealthClient() {
 
   const onReport = (type: HealthTarget, id: number, label: string) => setReport({ type, id, label });
   useEffect(() => setPage(1), [tab, q, division, district, area, specialty, testName, nightOnly, ftype]);
+
+  // DGHS registry: paged on the server (≈৩৮ হাজার) with the same filters
+  const [reg, setReg] = useState<RegistryPage | null>(null);
+  const [rpage, setRpage] = useState(1);
+  const regTop = useRef<HTMLDivElement | null>(null);
+  useEffect(() => setRpage(1), [q, division, district, area, ftype]);
+  useEffect(() => {
+    if (!hasRegistry || tab !== 'hospitals') return;
+    const u = new URLSearchParams({ page: String(rpage) });
+    if (division !== 'all') u.set('division', String(division));
+    if (district !== 'all') u.set('district', String(district));
+    if (area !== 'all') u.set('area', area);
+    if (ftype !== 'all') u.set('type', ftype);
+    if (q.trim()) u.set('q', q.trim());
+    let live = true;
+    const t = setTimeout(() => {
+      fetch(`/api/health-services/registry?${u}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => live && setReg(d))
+        .catch(() => live && setReg(null));
+    }, q.trim() ? 300 : 0);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [hasRegistry, tab, rpage, q, division, district, area, ftype]);
+  function turnRegPage(p: number) {
+    setRpage(p);
+    requestAnimationFrame(() => {
+      const el = regTop.current;
+      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 110, behavior: 'smooth' });
+    });
+  }
+  const regTypeCount = (t: FacilityType) => reg?.type_counts?.[t] ?? 0;
 
   return (
     <>
@@ -311,13 +362,17 @@ export default function HealthClient() {
           </div>
         )}
 
-        {tab === 'hospitals' && data && hospitalsAll.length > 0 && (
+        {tab === 'hospitals' && data && (hospitalsAll.length > 0 || hasRegistry) && (
           <div data-testid="health-type">
             <Chips
               value={ftype}
               onChange={(v) => setFtype(v as 'all' | FacilityType)}
-              options={['all', ...FACILITY_TYPES.filter((t) => typeCount(t.key) > 0 || ftype === t.key).map((t) => t.key)]}
-              labelOf={(s) => (s === 'all' ? `সব (${bnNum(hospitalsAll.length)})` : `${FACILITY_TYPES.find((t) => t.key === s)?.label} (${bnNum(typeCount(s as FacilityType))})`)}
+              options={['all', ...FACILITY_TYPES.filter((t) => typeCount(t.key) + regTypeCount(t.key) > 0 || ftype === t.key || hasRegistry).map((t) => t.key)]}
+              labelOf={(s) => {
+                if (s === 'all') return hasRegistry ? 'সব' : `সব (${bnNum(hospitalsAll.length)})`;
+                const n = typeCount(s as FacilityType) + regTypeCount(s as FacilityType);
+                return `${FACILITY_TYPES.find((t) => t.key === s)?.label}${reg || !hasRegistry ? ` (${bnNum(n)})` : ''}`;
+              }}
             />
           </div>
         )}
@@ -351,7 +406,23 @@ export default function HealthClient() {
           ) : data.needs_sql || counts[tab] === 0 ? (
             <Empty soon={!!data.needs_sql} />
           ) : tab === 'hospitals' ? (
-            <List items={hospitals} page={page} onPage={turnPage} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
+            hasRegistry ? (
+              <>
+                {hospitals.length > 0 && (
+                  <section className="mb-8" data-testid="health-verified">
+                    <h2 className="mb-3 flex items-center gap-1.5 text-base font-bold text-ink">
+                      <IconCheck className="h-4 w-4 text-emerald-500" /> যাচাই করা তথ্য
+                    </h2>
+                    <List items={hospitals} page={page} onPage={turnPage} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
+                  </section>
+                )}
+                <div ref={regTop}>
+                  <RegistrySection reg={reg} onPage={turnRegPage} onReport={onReport} />
+                </div>
+              </>
+            ) : (
+              <List items={hospitals} page={page} onPage={turnPage} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
+            )
           ) : tab === 'pharmacy' ? (
             <List items={pharmacies} page={page} onPage={turnPage} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
           ) : tab === 'ambulance' ? (
@@ -432,6 +503,42 @@ function List<T>({ items, render, page, onPage }: { items: T[]; render: (x: T) =
   );
 }
 
+/** DGHS registry list: one server page at a time, clearly marked as not checked. */
+function RegistrySection({ reg, onPage, onReport }: { reg: RegistryPage | null; onPage: (p: number) => void; onReport: (t: HealthTarget, id: number, label: string) => void }) {
+  return (
+    <section data-testid="health-registry">
+      <h2 className="text-base font-bold text-ink">🗂️ সরকারি রেজিস্ট্রির তালিকা</h2>
+      <p className="mb-3 mt-1 flex items-start gap-1.5 text-xs leading-relaxed text-ink-soft">
+        <IconAlert className="mt-px h-3.5 w-3.5 shrink-0 text-amber-500" />
+        <span>
+          স্বাস্থ্য অধিদপ্তরের (DGHS) ফ্যাসিলিটি রেজিস্ট্রি থেকে নেওয়া। আমরা এগুলো <b className="text-ink">যাচাই করিনি</b> — ফোন নম্বর বা ঠিকানা পুরনো হতে পারে।
+        </span>
+      </p>
+      {reg === null ? (
+        <div className="grid gap-3 md:grid-cols-2">
+          {[0, 1].map((i) => (
+            <div key={i} className="h-36 animate-pulse rounded-3xl bg-overlay" />
+          ))}
+        </div>
+      ) : reg.total === 0 ? (
+        <NoMatch />
+      ) : (
+        <>
+          <p className="mb-3 text-xs font-semibold text-ink-soft">
+            মোট {bnNum(reg.total)}টি · দেখানো হচ্ছে {bnNum((reg.page - 1) * PER_PAGE + 1)}–{bnNum(Math.min(reg.page * PER_PAGE, reg.total))}
+          </p>
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
+            {reg.rows.map((f) => (
+              <FacilityCard key={f.id} f={f} onReport={onReport} />
+            ))}
+          </div>
+          <Pager page={reg.page} pages={reg.pages} onPage={onPage} testId="health-registry-pager" />
+        </>
+      )}
+    </section>
+  );
+}
+
 function Empty({ soon }: { soon: boolean }) {
   return (
     <div className="rounded-3xl border border-dashed border-line p-8 text-center">
@@ -500,8 +607,10 @@ function ReportButton({ onClick }: { onClick: () => void }) {
 
 function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: HealthTarget, id: number, label: string) => void }) {
   const k = kindOf(f.kind);
+  const fromRegistry = isRegistry(f);
   const [mapOpen, setMapOpen] = useState(false);
-  const hasMap = f.kind !== 'ambulance' && Boolean(f.address || f.map_url);
+  const hasMap = f.kind !== 'ambulance' && Boolean(f.address || f.map_url || fromRegistry);
+  const place = fromRegistry ? [f.area, f.district_name] : [f.address, f.district_name];
   return (
     <article className="flex min-w-0 flex-col rounded-3xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-start gap-3">
@@ -511,7 +620,7 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
         <div className="min-w-0 flex-1">
           <h3 className="font-bold leading-snug text-ink">{f.name}</h3>
           <div className="mt-1 flex flex-wrap gap-1.5">
-            <Badge tone="bg-overlay text-ink-soft">{k.label}</Badge>
+            <Badge tone="bg-overlay text-ink-soft">{fromRegistry && f.registry_type ? registryTypeBn(f.registry_type) : k.label}</Badge>
             {f.govt ? (
               <Badge tone="bg-emerald-500/15 text-emerald-600">সরকারি</Badge>
             ) : (
@@ -520,13 +629,14 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
             {f.is_24h && <Badge tone="bg-red-500/15 text-red-600">২৪ ঘণ্টা</Badge>}
             {f.open_night && !f.is_24h && <Badge tone="bg-indigo-500/15 text-indigo-600">🌙 রাতে খোলা</Badge>}
             {f.is_demo && <Badge tone="bg-amber-500/15 text-amber-600">নমুনা</Badge>}
+            {fromRegistry && <Badge tone="bg-amber-500/15 text-amber-600">যাচাই করা হয়নি</Badge>}
           </div>
         </div>
       </div>
-      {(f.address || f.district_name) && (
+      {place.some(Boolean) && (
         <p className="mt-3 flex items-start gap-1.5 text-sm text-ink-soft">
           <IconPin className="mt-0.5 h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1">{[f.address, f.district_name].filter(Boolean).join(', ')}</span>
+          <span className="min-w-0 flex-1">{place.filter(Boolean).join(', ')}</span>
         </p>
       )}
       {mapOpen && <MapModal f={f} onClose={() => setMapOpen(false)} />}
@@ -539,7 +649,7 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
       {f.notes && <Notes text={f.notes} />}
       <div className="mt-auto pt-4">
         <div className="flex items-center justify-between gap-2">
-          <Verified at={f.verified_at} />
+          {fromRegistry ? <span className="text-xs text-ink-soft">উৎস: DGHS রেজিস্ট্রি</span> : <Verified at={f.verified_at} />}
           <ReportButton onClick={() => onReport('facility', f.id, f.name)} />
         </div>
         <div className="mt-2 flex gap-2">
