@@ -324,7 +324,7 @@ export default function AdminHealth() {
                   onArea={(v) => set('area', v)}
                   areaSuggestions={areasIn(val('district_id'))}
                 />
-                <Field label="ঠিকানা" wide>
+                <Field label="ঠিকানা (রাস্তা, মোড় বা বাজার — লিখলে আনুমানিক এলাকার আগে এটাই দেখাবে)" wide>
                   <input className={inputCls} value={val('address')} onChange={(e) => set('address', e.target.value)} maxLength={250} />
                 </Field>
                 <Field label="গুগল ম্যাপ লিংক (ঐচ্ছিক — সঠিক লোকেশনের জন্য)" wide>
@@ -619,7 +619,7 @@ export default function AdminHealth() {
             rows={reg.rows as unknown as Row[]}
             title={(r) => `${kindOf(String(r.kind)).emoji} ${r.name}`}
             sub={(r) =>
-              [registryTypeBn(String(r.registry_type ?? '')), r.govt ? 'সরকারি' : 'বেসরকারি', r.phone, [r.area, r.district_name].filter(Boolean).join(', ')].filter(Boolean).join(' · ')
+              [registryTypeBn(String(r.registry_type ?? '')), r.govt ? 'সরকারি' : 'বেসরকারি', r.phone, [r.address || (r.approx_area ? `${String(r.approx_area)} (আনুমানিক)` : ''), r.area, r.district_name].filter(Boolean).join(', ')].filter(Boolean).join(' · ')
             }
             onView={(r) => setViewing(r)}
             onVerify={(r) => run({ action: 'verify', entity: 'facility', id: r.id }, 'যাচাই করা হিসেবে চিহ্নিত হয়েছে — এটি এখন যাচাই করা তালিকায়')}
@@ -875,6 +875,7 @@ function detailRows(view: Entity, r: Row, facilityName: Map<number, string>): [s
           ['জেলা', t(r.district_name)],
           ['এরিয়া', t(r.area)],
           ['ঠিকানা', t(r.address)],
+          ['আনুমানিক এলাকা (OpenStreetMap)', t(r.approx_area)],
           ['গুগল ম্যাপ লিংক', t(r.map_url)],
           ['বিভাগ / সেবা', t(r.departments)],
           ['অন্যান্য তথ্য', t(r.notes)],

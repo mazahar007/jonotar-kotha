@@ -161,7 +161,7 @@ export async function getHealthData(): Promise<HealthData> {
 
 export const REGISTRY_PER_PAGE = 15;
 const REGISTRY_COLS =
-  'id,kind,name,name_en,address,phone,district_id,area,upazila,map_url,is_24h,open_night,govt,departments,notes,verified_at,sort_order,created_at,source,registry_type';
+  'id,kind,name,name_en,address,phone,district_id,area,upazila,map_url,is_24h,open_night,govt,departments,notes,verified_at,sort_order,created_at,source,registry_type,approx_area';
 
 export interface RegistryQuery {
   division?: number | null;
@@ -192,7 +192,7 @@ export async function getRegistryPage(p: RegistryQuery): Promise<RegistryPage> {
     qb = qb.eq('source', REGISTRY_SOURCE);
     if (districtIds) qb = qb.in('district_id', districtIds.length ? districtIds : [-1]);
     if (p.area) qb = qb.eq('area', p.area);
-    if (term) qb = qb.or(['name', 'name_en', 'area', 'upazila'].map((c) => `${c}.ilike.%${term}%`).join(','));
+    if (term) qb = qb.or(['name', 'name_en', 'area', 'upazila', 'approx_area', 'address'].map((c) => `${c}.ilike.%${term}%`).join(','));
     if (type === 'govt') qb = qb.eq('govt', true);
     else if (type === 'private') qb = qb.eq('govt', false).eq('kind', 'hospital');
     else if (type === 'clinic') qb = qb.eq('govt', false).eq('kind', 'clinic');
