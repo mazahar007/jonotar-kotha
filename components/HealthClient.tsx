@@ -366,20 +366,25 @@ export default function HealthClient() {
               <Dropdown
                 label="এরিয়া"
                 testId="health-area-pick"
-                className="col-span-2 min-w-0 sm:col-span-1 sm:w-52"
+                className={`${tab === 'hospitals' ? '' : 'col-span-2 '}min-w-0 sm:col-span-1 sm:w-52`}
                 value={area}
                 onChange={(v) => pickArea(division, district, v)}
                 options={[{ value: 'all', label: 'সব এরিয়া' }, ...areaOptions.map((a) => ({ value: a, label: a }))]}
               />
             )}
-            {tab === 'hospitals' && area !== 'all' && unionOptions.length > 0 && (
+            {/* ইউনিয়ন sits beside এরিয়া (উপজেলা) on one row, on phones too */}
+            {tab === 'hospitals' && areaOptions.length > 0 && (
               <Dropdown
                 label="ইউনিয়ন"
                 testId="health-union-pick"
-                className="col-span-2 min-w-0 sm:col-span-1 sm:w-52"
+                className="min-w-0 sm:w-52"
                 value={union}
+                disabled={area === 'all' || unionOptions.length === 0}
                 onChange={(v) => pickArea(division, district, area, v)}
-                options={[{ value: 'all', label: 'সব ইউনিয়ন' }, ...unionOptions.map((u) => ({ value: u, label: u }))]}
+                options={[
+                  { value: 'all', label: area === 'all' ? 'আগে এরিয়া বাছুন' : unionOptions.length ? 'সব ইউনিয়ন' : 'ইউনিয়ন দেওয়া নেই' },
+                  ...unionOptions.map((u) => ({ value: u, label: u })),
+                ]}
               />
             )}
             {areaActive && (
