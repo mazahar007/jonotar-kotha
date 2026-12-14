@@ -55,6 +55,8 @@ export interface HealthFacility {
   upazila?: string;
   /** Approximate neighbourhood from OpenStreetMap place names (registry rows; schema-v30). */
   approx_area?: string | null;
+  /** ইউনিয়ন name (Bangla where matched; schema-v31). */
+  union_bn?: string;
   district_name?: string | null;
   division_id?: number | null;
   division_name?: string | null;
@@ -233,10 +235,10 @@ export function priceLabel(min: number | null, max: number | null, bn: (n: numbe
 
 /** The place line on a facility card: a typed address comes first, then the
  *  approximate OpenStreetMap area, the registry area and the district. */
-export function facilityPlace(f: { address?: string; approx_area?: string | null; area?: string; district_name?: string | null }): { text: string; approx: boolean } {
+export function facilityPlace(f: { address?: string; approx_area?: string | null; union_bn?: string; area?: string; district_name?: string | null }): { text: string; approx: boolean } {
   const addr = (f.address ?? '').trim();
   const approx = !addr && Boolean(f.approx_area && f.approx_area.trim());
-  const parts = addr ? [addr, f.district_name] : [approx ? f.approx_area : null, f.area, f.district_name];
+  const parts = addr ? [addr, f.district_name] : [approx ? f.approx_area : null, f.union_bn ? `${f.union_bn} ইউনিয়ন` : null, f.area, f.district_name];
   const seen = new Set<string>();
   const text = parts
     .map((x) => (x ?? '').trim())

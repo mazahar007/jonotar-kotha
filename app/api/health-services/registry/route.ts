@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { ok } from '@/lib/api';
-import { getFacilityAreas, getRegistryPage } from '@/lib/health';
+import { getFacilityAreas, getFacilityUnions, getRegistryPage } from '@/lib/health';
 import { FACILITY_TYPES, type FacilityType } from '@/lib/health-types';
 
 export const dynamic = 'force-dynamic';
@@ -12,9 +12,15 @@ const id = (v: string | null) => (v && /^\d+$/.test(v) ? Number(v) : null);
  * the admin), filtered by বিভাগ / জেলা / এরিয়া / ধরন / search.
  *   ?division=&district=&area=&type=govt|private|clinic|diagnostic&q=&page=
  *   ?areas=1&district=   → the এরিয়া names of that district
+ *   ?unions=1&district=&area= → the ইউনিয়ন names inside that এরিয়া
+ *   (&union= filters the list to one ইউনিয়ন)
  */
 export async function GET(req: NextRequest) {
   const s = req.nextUrl.searchParams;
+  if (s.get('unions')) {
+    const district = id(s.get('district'));
+    return ok({ unions: district ? await getFacilityUnions(district, (s.get('area') ?? '').slice(0, 80)) : [] });
+  }
   if (s.get('areas')) {
     const district = id(s.get('district'));
     return ok({ areas: district ? await getFacilityAreas(district) : [] });
@@ -25,6 +31,7 @@ export async function GET(req: NextRequest) {
       division: id(s.get('division')),
       district: id(s.get('district')),
       area: (s.get('area') ?? '').slice(0, 80),
+      union: (s.get('union') ?? '').slice(0, 80),
       type: FACILITY_TYPES.some((t) => t.key === type) ? (type as FacilityType) : null,
       q: s.get('q') ?? '',
       page: id(s.get('page')) ?? 1,

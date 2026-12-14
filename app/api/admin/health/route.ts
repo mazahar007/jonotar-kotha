@@ -24,7 +24,7 @@ const ENTITIES: HealthEntity[] = ['facility', 'doctor', 'test'];
 export async function GET(req: NextRequest) {
   if (!(await requireAdmin())) return err('অনুমতি নেই', 401);
   const sp = req.nextUrl.searchParams;
-  // ?registry=1&division=&district=&area=&type=&q=&page= → one page of DGHS registry places
+  // ?registry=1&division=&district=&area=&union=&type=&q=&page= → one page of DGHS registry places
   if (sp.get('registry')) {
     const type = sp.get('type');
     return ok(
@@ -32,6 +32,7 @@ export async function GET(req: NextRequest) {
         division: numId(sp.get('division')),
         district: numId(sp.get('district')),
         area: (sp.get('area') ?? '').slice(0, 80),
+        union: (sp.get('union') ?? '').slice(0, 80),
         type: FACILITY_TYPES.some((t) => t.key === type) ? (type as FacilityType) : null,
         q: sp.get('q') ?? '',
         page: numId(sp.get('page')) ?? 1,

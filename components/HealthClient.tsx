@@ -48,6 +48,7 @@ export default function HealthClient() {
   const [division, setDivision] = useState<'all' | number>('all');
   const [district, setDistrict] = useState<'all' | number>('all');
   const [area, setArea] = useState<string>('all');
+  const [union, setUnion] = useState<string>('all');
   const [specialty, setSpecialty] = useState('all');
   const [testName, setTestName] = useState('');
   const [nightOnly, setNightOnly] = useState(false);
@@ -125,7 +126,25 @@ export default function HealthClient() {
     return [...s].sort((a, b) => a.localeCompare(b, 'bn'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, division, district, regAreas]);
-  const areaActive = division !== 'all' || district !== 'all' || area !== 'all';
+  // ইউনিয়ন options: unions inside the picked এরিয়া (registry places carry them)
+  const [regUnions, setRegUnions] = useState<string[]>([]);
+  useEffect(() => {
+    if (!hasRegistry || district === 'all' || area === 'all') return setRegUnions([]);
+    let live = true;
+    fetch(`/api/health-services/registry?unions=1&district=${district}&area=${encodeURIComponent(area)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && setRegUnions(Array.isArray(d?.unions) ? d.unions : []))
+      .catch(() => live && setRegUnions([]));
+    return () => {
+      live = false;
+    };
+  }, [hasRegistry, district, area]);
+  const unionOptions = useMemo(() => {
+    const s = new Set<string>(regUnions);
+    for (const f of data?.facilities ?? []) if (f.union_bn && f.district_id === district && f.area === area) s.add(f.union_bn);
+    return [...s].sort((a, b) => a.localeCompare(b, 'bn'));
+  }, [data, district, area, regUnions]);
+  const areaActive = division !== 'all' || district !== 'all' || area !== 'all' || union !== 'all';
   const inArea = (divisionId?: number | null, districtId?: number | null, rowArea?: string) =>
     inDistrict(divisionId, districtId) && (area === 'all' || (rowArea ?? '') === area);
 
@@ -136,17 +155,19 @@ export default function HealthClient() {
         if (typeof saved.division === 'number') setDivision(saved.division);
         if (typeof saved.district === 'number') setDistrict(saved.district);
         if (typeof saved.area === 'string' && saved.area) setArea(saved.area);
+        if (typeof saved.union === 'string' && saved.union) setUnion(saved.union);
       }
     } catch {
       /* ignore */
     }
   }, []);
-  function pickArea(v: 'all' | number, d: 'all' | number, a: string = 'all') {
+  function pickArea(v: 'all' | number, d: 'all' | number, a: string = 'all', u: string = 'all') {
     setDivision(v);
     setDistrict(d);
     setArea(a);
+    setUnion(u);
     try {
-      localStorage.setItem('jk_health_area', JSON.stringify({ division: v, district: d, area: a }));
+      localStorage.setItem('jk_health_area', JSON.stringify({ division: v, district: d, area: a, union: u }));
     } catch {
       /* ignore */
     }
@@ -162,7 +183,7 @@ export default function HealthClient() {
 
   const facilities = (kinds: string[]) =>
     (data?.facilities ?? []).filter(
-      (f) => kinds.includes(f.kind) && inArea(f.division_id, f.district_id, f.area) && has([f.name, f.address, f.area, f.district_name, f.division_name, f.departments, f.notes, kindOf(f.kind).label, f.govt ? 'সরকারি' : 'বেসরকারি'])
+      (f) => kinds.includes(f.kind) && inArea(f.division_id, f.district_id, f.area) && (union === 'all' || (f.union_bn ?? '') === union) && has([f.name, f.address, f.area, f.district_name, f.division_name, f.departments, f.notes, kindOf(f.kind).label, f.govt ? 'সরকারি' : 'বেসরকারি'])
     );
   const hospitalsAll = facilities(['hospital', 'clinic', 'diagnostic']);
   const typeCount = (t: FacilityType) => hospitalsAll.filter((f) => facilityType(f) === t).length;
@@ -203,7 +224,7 @@ export default function HealthClient() {
   };
 
   const onReport = (type: HealthTarget, id: number, label: string) => setReport({ type, id, label });
-  useEffect(() => setPage(1), [tab, q, division, district, area, specialty, testName, nightOnly, ftype]);
+  useEffect(() => setPage(1), [tab, q, division, district, area, union, specialty, testName, nightOnly, ftype]);
 
   // DGHS registry: paged on the server (≈৩৮ হাজার) with the same filters
   const [reg, setReg] = useState<RegistryPage | null>(null);
@@ -218,6 +239,7 @@ export default function HealthClient() {
     if (division !== 'all') u.set('division', String(division));
     if (district !== 'all') u.set('district', String(district));
     if (area !== 'all') u.set('area', area);
+    if (union !== 'all') u.set('union', union);
     if (ftype !== 'all') u.set('type', ftype);
     if (q.trim()) u.set('q', q.trim());
     let live = true;
@@ -231,7 +253,7 @@ export default function HealthClient() {
       live = false;
       clearTimeout(t);
     };
-  }, [hasRegistry, tab, regOffset, regNeed, q, division, district, area, ftype]);
+  }, [hasRegistry, tab, regOffset, regNeed, q, division, district, area, union, ftype]);
   const regTypeCount = (t: FacilityType) => reg?.type_counts?.[t] ?? 0;
 
   return (
@@ -348,6 +370,16 @@ export default function HealthClient() {
                 value={area}
                 onChange={(v) => pickArea(division, district, v)}
                 options={[{ value: 'all', label: 'সব এরিয়া' }, ...areaOptions.map((a) => ({ value: a, label: a }))]}
+              />
+            )}
+            {tab === 'hospitals' && area !== 'all' && unionOptions.length > 0 && (
+              <Dropdown
+                label="ইউনিয়ন"
+                testId="health-union-pick"
+                className="col-span-2 min-w-0 sm:col-span-1 sm:w-52"
+                value={union}
+                onChange={(v) => pickArea(division, district, area, v)}
+                options={[{ value: 'all', label: 'সব ইউনিয়ন' }, ...unionOptions.map((u) => ({ value: u, label: u }))]}
               />
             )}
             {areaActive && (
