@@ -1,0 +1,33 @@
+import { NextRequest } from 'next/server';
+import { ok } from '@/lib/api';
+import { getFacilityAreas, getRegistryPage } from '@/lib/health';
+import { FACILITY_TYPES, type FacilityType } from '@/lib/health-types';
+
+export const dynamic = 'force-dynamic';
+
+const id = (v: string | null) => (v && /^\d+$/.test(v) ? Number(v) : null);
+
+/**
+ * Public, read-only: one page of the DGHS registry facilities (not checked by
+ * the admin), filtered by বিভাগ / জেলা / এরিয়া / ধরন / search.
+ *   ?division=&district=&area=&type=govt|private|clinic|diagnostic&q=&page=
+ *   ?areas=1&district=   → the এরিয়া names of that district
+ */
+export async function GET(req: NextRequest) {
+  const s = req.nextUrl.searchParams;
+  if (s.get('areas')) {
+    const district = id(s.get('district'));
+    return ok({ areas: district ? await getFacilityAreas(district) : [] });
+  }
+  const type = s.get('type');
+  return ok(
+    await getRegistryPage({
+      division: id(s.get('division')),
+      district: id(s.get('district')),
+      area: (s.get('area') ?? '').slice(0, 80),
+      type: FACILITY_TYPES.some((t) => t.key === type) ? (type as FacilityType) : null,
+      q: s.get('q') ?? '',
+      page: id(s.get('page')) ?? 1,
+    })
+  );
+}
