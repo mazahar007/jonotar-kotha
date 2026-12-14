@@ -570,7 +570,7 @@ export default function AdminHealth() {
             <Dropdown
               compact
               label="এরিয়া"
-              className="col-span-2 min-w-0 sm:col-span-1 sm:w-56"
+              className={`${view === 'facility' ? '' : 'col-span-2 '}min-w-0 sm:col-span-1 sm:w-56`}
               value={fArea}
               disabled={regMode ? regAreas.length === 0 && areaOptions.length === 0 : areaOptions.length === 0}
               onChange={(v) => {
@@ -583,14 +583,19 @@ export default function AdminHealth() {
                   : [{ value: 'all', label: areaOptions.length ? 'সব এরিয়া' : 'এরিয়া দেওয়া নেই' }, ...areaOptions.map(([a, n]) => ({ value: a, label: `${a} (${bnNum(n)})` }))]
               }
             />
-            {view === 'facility' && fArea !== 'all' && unionOptions.length > 0 && (
+            {/* ইউনিয়ন sits beside এরিয়া (উপজেলা) on one row */}
+            {view === 'facility' && (
               <Dropdown
                 compact
                 label="ইউনিয়ন"
-                className="col-span-2 min-w-0 sm:col-span-1 sm:w-56"
+                className="min-w-0 sm:w-56"
                 value={fUnion}
+                disabled={fArea === 'all' || unionOptions.length === 0}
                 onChange={setFUnion}
-                options={[{ value: 'all', label: 'সব ইউনিয়ন' }, ...unionOptions.map((u) => ({ value: u, label: u }))]}
+                options={[
+                  { value: 'all', label: fArea === 'all' ? 'আগে এরিয়া বাছুন' : unionOptions.length ? 'সব ইউনিয়ন' : 'ইউনিয়ন দেওয়া নেই' },
+                  ...unionOptions.map((u) => ({ value: u, label: u })),
+                ]}
               />
             )}
             {view === 'facility' && (
