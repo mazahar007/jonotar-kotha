@@ -467,10 +467,9 @@ function CallButton({ phone, label = 'কল করুন', wide = false }: { ph
   return (
     <a
       href={`tel:${first}`}
-      className={`btn-gradient inline-flex items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white transition active:scale-[0.98] ${wide ? 'min-h-11 flex-[2]' : 'min-h-10'}`}
+      className={`btn-gradient inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-sm font-bold text-white transition active:scale-[0.98] ${wide ? 'min-h-11 flex-[2]' : 'min-h-10'}`}
     >
-      <IconPhone className="h-4 w-4" /> {label}
-      {wide && <span className="hidden font-semibold opacity-80 min-[380px]:inline" dir="ltr">· {first}</span>}
+      <IconPhone className="h-4 w-4 shrink-0" /> {label}
     </a>
   );
 }

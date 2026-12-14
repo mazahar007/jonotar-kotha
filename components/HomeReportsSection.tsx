@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import type { Category, Report } from '@/lib/types';
+import AreaScopeBar, { useAreaScope } from './AreaScope';
 import ReportSpotlight from './ReportSpotlight';
 import SampleSectionHead from './SampleSectionHead';
 import { IconChevronRight } from './icons';
@@ -20,13 +21,17 @@ export default function HomeReportsSection({
   reports: Report[];
 }) {
   const [active, setActive] = useState('সব');
+  const scope = useAreaScope();
 
   const items = useMemo(() => {
-    const filtered = active === 'সব' ? reports : reports.filter((r) => r.category === active);
+    // a member sees their registered area first; guests see the latest everywhere
+    const inScope = reports.filter((r) => scope.matches(r));
+    const filtered = active === 'সব' ? inScope : inScope.filter((r) => r.category === active);
     return [...filtered]
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
       .slice(0, 10);
-  }, [active, reports]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [active, reports, scope.sel]);
 
   return (
     <section className="relative w-full">
@@ -51,6 +56,13 @@ export default function HomeReportsSection({
           }
         />
 
+        {/* members: their area (changeable); guests: latest everywhere */}
+        {scope.isMember ? (
+          <AreaScopeBar scope={scope} compact />
+        ) : (
+          !scope.loading && <p className="text-sm font-semibold text-ink-soft">🕒 সব এলাকার সর্বশেষ রিপোর্ট</p>
+        )}
+
         {/* Category chips (working filters) */}
         <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
           {categories.map((c) => (
@@ -69,10 +81,24 @@ export default function HomeReportsSection({
           ))}
         </div>
 
-        {items.length === 0 ? (
-          <p className="rounded-3xl border border-line bg-surface p-8 text-center text-sm text-ink-soft">
-            এই ক্যাটাগরিতে এখনো কোনো রিপোর্ট নেই।
-          </p>
+        {scope.loading ? (
+          <div className="h-72 animate-pulse rounded-3xl bg-overlay" aria-hidden />
+        ) : items.length === 0 ? (
+          <div className="rounded-3xl border border-dashed border-line bg-surface p-8 text-center">
+            <p className="font-bold text-ink">
+              {scope.active ? 'এই এলাকায় এখনো কোনো রিপোর্ট নেই' : 'এই ক্যাটাগরিতে এখনো কোনো রিপোর্ট নেই'}
+            </p>
+            <div className="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
+              {scope.active && (
+                <button type="button" onClick={scope.showAll} className="min-h-11 rounded-xl border border-line px-5 text-sm font-bold text-ink">
+                  সব এলাকার রিপোর্ট দেখুন
+                </button>
+              )}
+              <Link href="/report" className="btn-gradient flex min-h-11 items-center justify-center rounded-xl px-5 text-sm font-bold text-white">
+                ✍️ রিপোর্ট করুন
+              </Link>
+            </div>
+          </div>
         ) : (
           <ReportSpotlight items={items} />
         )}

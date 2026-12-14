@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import BottomNav from '@/components/BottomNav';
 import ReportsGrid from '@/components/ReportsGrid';
 import SectionHeader from '@/components/SectionHeader';
@@ -19,7 +20,12 @@ export default async function ReportsPage() {
           icon={<IconMegaphone className="h-6 w-6" />}
           tileClassName="bg-red-500/15 text-red-300"
           title="সব রিপোর্ট"
-          subtitle="সব এলাকার সব রিপোর্ট — নতুন থেকে পুরনো ক্রমে"
+          subtitle="আপনার এলাকার সমস্যা ও সমাধান — চাইলে অন্য এলাকাও দেখুন। নতুন থেকে পুরনো ক্রমে।"
+          action={
+            <Link href="/report" className="btn-gradient hidden min-h-11 items-center rounded-xl px-5 text-sm font-bold text-white sm:inline-flex">
+              ✍️ রিপোর্ট করুন
+            </Link>
+          }
         />
         <div className="mt-5">
           <ReportsGrid categories={categories} reports={reports} />

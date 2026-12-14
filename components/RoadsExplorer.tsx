@@ -1,10 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import CardSlider from '@/components/CardSlider';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
 import QuickPostStrip from '@/components/QuickPostStrip';
+import { hasArea } from '@/lib/area-scope';
 import RoadCard from '@/components/RoadCard';
 import RoadPager from '@/components/RoadPager';
 import SampleSectionHead from '@/components/SampleSectionHead';
@@ -54,6 +55,14 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
   // "পাবলিক ভিউ এ দরকার নাই"); hidden while the session is loading too.
   const { member } = useMember();
   const canPost = Boolean(member);
+  // A member starts on the area they registered with; guests see the latest
+  // from everywhere. Changing the picker (or "সব এলাকা") overrides it.
+  const touched = useRef(false);
+  useEffect(() => {
+    if (touched.current || !member || !hasArea(member.home)) return;
+    touched.current = true;
+    setArea({ ...EMPTY_LOCATION, ...member.home });
+  }, [member]);
   // Phase 24 — desktop home uses the paged 2-up grid; phones keep the swipe slider.
   const [isLg, setIsLg] = useState(false);
 
@@ -142,8 +151,17 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
     <>
       {/* Shared area filter */}
       <div className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
-        <p className="mb-3 text-xs font-semibold text-ink-soft">এলাকা অনুযায়ী দেখুন</p>
-        <LocationPicker compact value={area} onChange={setArea} />
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <p className="text-xs font-semibold text-ink-soft">
+            📍 এলাকা অনুযায়ী দেখুন{member && hasArea(area) ? '' : !member ? ' — এখন সব এলাকার সর্বশেষ' : ''}
+          </p>
+          {hasArea(area) && (
+            <button type="button" onClick={() => { touched.current = true; setArea(EMPTY_LOCATION); }} className="shrink-0 text-xs font-bold text-brand underline underline-offset-2">
+              সব এলাকা
+            </button>
+          )}
+        </div>
+        <LocationPicker compact value={area} onChange={(v) => { touched.current = true; setArea(v); }} />
       </div>
 
       {/* One status-filter chip row for the merged list */}
