@@ -161,12 +161,14 @@ export async function getHealthData(): Promise<HealthData> {
 
 export const REGISTRY_PER_PAGE = 15;
 const REGISTRY_COLS =
-  'id,kind,name,name_en,address,phone,district_id,area,upazila,map_url,is_24h,open_night,govt,departments,notes,verified_at,sort_order,created_at,source,registry_type,approx_area';
+  'id,kind,name,name_en,address,phone,district_id,area,upazila,map_url,is_24h,open_night,govt,departments,notes,verified_at,sort_order,created_at,source,registry_type,approx_area,union_bn';
 
 export interface RegistryQuery {
   division?: number | null;
   district?: number | null;
   area?: string;
+  /** ইউনিয়ন (Bangla name, or the registry's spelling when no match). */
+  union?: string;
   type?: FacilityType | null;
   q?: string;
   page?: number;
@@ -196,7 +198,8 @@ export async function getRegistryPage(p: RegistryQuery): Promise<RegistryPage> {
     qb = qb.eq('source', REGISTRY_SOURCE);
     if (districtIds) qb = qb.in('district_id', districtIds.length ? districtIds : [-1]);
     if (p.area) qb = qb.eq('area', p.area);
-    if (term) qb = qb.or(['name', 'name_en', 'area', 'upazila', 'approx_area', 'address'].map((c) => `${c}.ilike.%${term}%`).join(','));
+    if (p.union) qb = qb.eq('union_bn', p.union);
+    if (term) qb = qb.or(['name', 'name_en', 'area', 'upazila', 'union_bn', 'union_name', 'approx_area', 'address'].map((c) => `${c}.ilike.%${term}%`).join(','));
     if (type === 'govt') qb = qb.eq('govt', true);
     else if (type === 'private') qb = qb.eq('govt', false).eq('kind', 'hospital');
     else if (type === 'clinic') qb = qb.eq('govt', false).eq('kind', 'clinic');
@@ -240,6 +243,15 @@ export async function getFacilityAreas(districtId: number): Promise<string[]> {
   const { data, error } = await sb.from('health_facility_areas').select('area').eq('district_id', districtId).limit(1000);
   if (error) return [];
   return [...new Set((data ?? []).map((r: { area: string }) => r.area.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'bn'));
+}
+
+/** ইউনিয়ন names inside one এরিয়া (উপজেলা) of a district. */
+export async function getFacilityUnions(districtId: number, area: string): Promise<string[]> {
+  const sb = getSupabase();
+  if (!sb || !area) return [];
+  const { data, error } = await sb.from('health_facility_unions').select('union_bn').eq('district_id', districtId).eq('area', area).limit(1000);
+  if (error) return [];
+  return [...new Set((data ?? []).map((r: { union_bn: string }) => r.union_bn.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'bn'));
 }
 
 /* ---------- admin write ---------- */

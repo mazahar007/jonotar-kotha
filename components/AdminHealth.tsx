@@ -73,6 +73,7 @@ export default function AdminHealth() {
   const [fDiv, setFDiv] = useState<'all' | number>('all');
   const [fDist, setFDist] = useState<'all' | number>('all');
   const [fArea, setFArea] = useState<string>('all');
+  const [fUnion, setFUnion] = useState<string>('all');
   const [fType, setFType] = useState<'all' | FacilityType>('all');
   const [editing, setEditing] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
@@ -85,6 +86,7 @@ export default function AdminHealth() {
   const [regPage, setRegPage] = useState(1);
   const [regTick, setRegTick] = useState(0);
   const [regAreas, setRegAreas] = useState<string[]>([]);
+  const [regUnions, setRegUnions] = useState<string[]>([]);
 
   const load = useCallback(async () => {
     const d = await fetch('/api/admin/health', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -164,8 +166,8 @@ export default function AdminHealth() {
     for (const r of geoRows) if (inDistrict(r) && r.area) m.set(r.area, (m.get(r.area) ?? 0) + 1);
     return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0], 'bn'));
   })();
-  const areaActive = fDiv !== 'all' || fDist !== 'all' || fArea !== 'all';
-  const filterCount = [fDiv !== 'all', fDist !== 'all', fArea !== 'all', view === 'facility' && fType !== 'all'].filter(Boolean).length;
+  const areaActive = fDiv !== 'all' || fDist !== 'all' || fArea !== 'all' || fUnion !== 'all';
+  const filterCount = [fDiv !== 'all', fDist !== 'all', fArea !== 'all', view === 'facility' && fUnion !== 'all', view === 'facility' && fType !== 'all'].filter(Boolean).length;
   // এরিয়া suggestions for the form: what other entries in that জেলা already use
   const areasIn = (districtId: unknown) =>
     [...new Set((data?.facilities ?? []).filter((f) => String(f.district_id) === String(districtId) && f.area).map((f) => f.area as string))].sort((a, b) => a.localeCompare(b, 'bn'));
@@ -176,20 +178,21 @@ export default function AdminHealth() {
   const regMode = view === 'facility' && (data?.registry_total ?? 0) > 0;
   const MERGED_PER = 15;
   const verifiedRows = view === 'facility' && data
-    ? data.facilities.filter((f) => inArea(f) && (fType === 'all' || facilityType(f) === fType) && match(f.name, f.address, f.area, f.district_name, f.departments, f.notes, f.phone))
+    ? data.facilities.filter((f) => inArea(f) && (fUnion === 'all' || (f.union_bn ?? '') === fUnion) && (fType === 'all' || facilityType(f) === fType) && match(f.name, f.address, f.area, f.district_name, f.departments, f.notes, f.phone))
     : [];
   const vCount = verifiedRows.length;
   const mStart = (regPage - 1) * MERGED_PER;
   const vSlice = verifiedRows.slice(mStart, mStart + MERGED_PER);
   const regNeed = MERGED_PER - vSlice.length;
   const regOffset = Math.max(0, mStart - vCount);
-  useEffect(() => setRegPage(1), [q, fDiv, fDist, fArea, fType]);
+  useEffect(() => setRegPage(1), [q, fDiv, fDist, fArea, fUnion, fType]);
   useEffect(() => {
     if (!regMode) return;
     const u = new URLSearchParams({ registry: '1', offset: String(regOffset), limit: String(Math.max(1, regNeed)) });
     if (fDiv !== 'all') u.set('division', String(fDiv));
     if (fDist !== 'all') u.set('district', String(fDist));
     if (fArea !== 'all') u.set('area', fArea);
+    if (fUnion !== 'all') u.set('union', fUnion);
     if (fType !== 'all') u.set('type', fType);
     if (q.trim()) u.set('q', q.trim());
     let live = true;
@@ -203,7 +206,24 @@ export default function AdminHealth() {
       live = false;
       clearTimeout(t);
     };
-  }, [regMode, regPage, regTick, q, fDiv, fDist, fArea, fType, regOffset, regNeed]);
+  }, [regMode, regPage, regTick, q, fDiv, fDist, fArea, fUnion, fType, regOffset, regNeed]);
+  useEffect(() => {
+    if (!regMode || fDist === 'all' || fArea === 'all') return setRegUnions([]);
+    let live = true;
+    fetch(`/api/health-services/registry?unions=1&district=${fDist}&area=${encodeURIComponent(fArea)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && setRegUnions(Array.isArray(d?.unions) ? d.unions : []))
+      .catch(() => live && setRegUnions([]));
+    return () => {
+      live = false;
+    };
+  }, [regMode, fDist, fArea]);
+  const unionOptions = [
+    ...new Set([
+      ...regUnions,
+      ...(data?.facilities ?? []).filter((f) => f.union_bn && f.district_id === fDist && f.area === fArea).map((f) => f.union_bn as string),
+    ]),
+  ].sort((a, b) => a.localeCompare(b, 'bn'));
   useEffect(() => {
     if (!regMode || fDist === 'all') return setRegAreas([]);
     let live = true;
@@ -521,6 +541,7 @@ export default function AdminHealth() {
                 setFDiv(v === 'all' ? 'all' : Number(v));
                 setFDist('all');
                 setFArea('all');
+                setFUnion('all');
               }}
               options={[
                 { value: 'all', label: regMode ? 'সব বিভাগ' : `সব বিভাগ (${bnNum(geoRows.length)})` },
@@ -537,6 +558,7 @@ export default function AdminHealth() {
               onChange={(v) => {
                 setFDist(v === 'all' ? 'all' : Number(v));
                 setFArea('all');
+                setFUnion('all');
               }}
               options={[
                 { value: 'all', label: 'সব জেলা' },
@@ -551,13 +573,26 @@ export default function AdminHealth() {
               className="col-span-2 min-w-0 sm:col-span-1 sm:w-56"
               value={fArea}
               disabled={regMode ? regAreas.length === 0 && areaOptions.length === 0 : areaOptions.length === 0}
-              onChange={setFArea}
+              onChange={(v) => {
+                setFArea(v);
+                setFUnion('all');
+              }}
               options={
                 regMode
                   ? [{ value: 'all', label: regAreas.length || areaOptions.length ? 'সব এরিয়া' : fDist === 'all' ? 'আগে জেলা বাছুন' : 'এরিয়া দেওয়া নেই' }, ...[...new Set([...areaOptions.map(([a]) => a), ...regAreas])].sort((x, y) => x.localeCompare(y, 'bn')).map((a) => ({ value: a, label: a }))]
                   : [{ value: 'all', label: areaOptions.length ? 'সব এরিয়া' : 'এরিয়া দেওয়া নেই' }, ...areaOptions.map(([a, n]) => ({ value: a, label: `${a} (${bnNum(n)})` }))]
               }
             />
+            {view === 'facility' && fArea !== 'all' && unionOptions.length > 0 && (
+              <Dropdown
+                compact
+                label="ইউনিয়ন"
+                className="col-span-2 min-w-0 sm:col-span-1 sm:w-56"
+                value={fUnion}
+                onChange={setFUnion}
+                options={[{ value: 'all', label: 'সব ইউনিয়ন' }, ...unionOptions.map((u) => ({ value: u, label: u }))]}
+              />
+            )}
             {view === 'facility' && (
               <Dropdown
                 compact
@@ -580,6 +615,7 @@ export default function AdminHealth() {
                   setFDiv('all');
                   setFDist('all');
                   setFArea('all');
+                  setFUnion('all');
                   setFType('all');
                 }}
                 className="col-span-2 min-h-10 rounded-xl px-3 text-sm font-bold text-brand underline underline-offset-2 sm:col-span-1"
@@ -664,7 +700,7 @@ export default function AdminHealth() {
             rows={[...vSlice, ...(regNeed > 0 ? reg.rows.slice(0, regNeed) : [])] as unknown as Row[]}
             title={(r) => `${kindOf(String(r.kind)).emoji} ${r.name}`}
             sub={(r) =>
-              [registryTypeBn(String(r.registry_type ?? '')), r.govt ? 'সরকারি' : 'বেসরকারি', r.phone, [r.address || (r.approx_area ? `${String(r.approx_area)} (আনুমানিক)` : ''), r.area, r.district_name].filter(Boolean).join(', ')].filter(Boolean).join(' · ')
+              [registryTypeBn(String(r.registry_type ?? '')), r.govt ? 'সরকারি' : 'বেসরকারি', r.phone, [r.address || (r.approx_area ? `${String(r.approx_area)} (আনুমানিক)` : ''), r.union_bn ? `${String(r.union_bn)} ইউনিয়ন` : '', r.area, r.district_name].filter(Boolean).join(', ')].filter(Boolean).join(' · ')
             }
             onView={(r) => setViewing(r)}
             onVerify={(r) => run({ action: 'verify', entity: 'facility', id: r.id }, r.source === 'dghs_registry' ? 'যাচাই করা হয়েছে — এটি এখন তালিকার শুরুতে, যাচাই করা অংশে' : 'আজ যাচাই করা হিসেবে চিহ্নিত হয়েছে')}
@@ -683,10 +719,10 @@ export default function AdminHealth() {
         <AdminList
           // 20 per page across all divisions, 15 once a বিভাগ or জেলা is picked
           per={areaActive ? 15 : 20}
-          resetKey={`${view}|${q}|${fDiv}|${fDist}|${fArea}|${fType}`}
+          resetKey={`${view}|${q}|${fDiv}|${fDist}|${fArea}|${fUnion}|${fType}`}
           rows={
             (view === 'facility'
-              ? data.facilities.filter((f) => inArea(f) && (fType === 'all' || facilityType(f) === fType) && match(f.name, f.address, f.area, f.district_name, f.departments, f.notes, f.phone))
+              ? data.facilities.filter((f) => inArea(f) && (fUnion === 'all' || (f.union_bn ?? '') === fUnion) && (fType === 'all' || facilityType(f) === fType) && match(f.name, f.address, f.area, f.district_name, f.departments, f.notes, f.phone))
               : view === 'doctor'
                 ? data.doctors.filter((d) => inArea({ division_id: d.division_id, district_id: d.effective_district_id, area: d.area }) && match(d.name, d.specialty, d.degrees, d.facility_name, d.chamber))
                 : data.tests.filter((t) => inArea(t) && match(t.test_name, t.facility_name))) as unknown as Row[]
@@ -925,6 +961,7 @@ function detailRows(view: Entity, r: Row, facilityName: Map<number, string>): [s
           ['বিভাগ', t(r.division_name)],
           ['জেলা', t(r.district_name)],
           ['এরিয়া', t(r.area)],
+          ['ইউনিয়ন', t(r.union_bn)],
           ['ঠিকানা', t(r.address)],
           ['আনুমানিক এলাকা (OpenStreetMap)', t(r.approx_area)],
           ['গুগল ম্যাপ লিংক', t(r.map_url)],

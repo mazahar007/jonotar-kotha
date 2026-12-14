@@ -26,6 +26,26 @@ const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
 interface Lookup {
   district: Map<string, number>;
   upazila: Map<string, string>; // `${district_id}:${norm(name_en)}` → name_bn
+  /** `${district_id}:${skel(upazila)}:${skel(union)}` → union; null when two unions share the key */
+  union: Map<string, { id: number; bn: string } | null>;
+  /** `${district_id}:${skel(union)}` → union (district-wide fallback) */
+  unionInDistrict: Map<string, { id: number; bn: string } | null>;
+}
+
+/** Spelling-tolerant key for English place names (Gulisakhali = Gulishakhali,
+ *  Bhaitkandi = Vaitkandi): consonants only, aspirates folded. Same rule as the
+ *  SQL that filled union_bn for the first import (schema v31). */
+export function skel(t: string): string {
+  return (t ?? '')
+    .replace(/\s*\(.*\)|\s+(sadar|union|pourashava|paurashava|municipality)$/gi, '')
+    .toLowerCase()
+    .replace(/[^a-z]/g, '')
+    .replace(/x/g, 'ks')
+    .replace(/([kgcjtdbpsr])h/g, '$1')
+    .replace(/z/g, 'j')
+    .replace(/v/g, 'b')
+    .replace(/(.)[aeiouwy]+/g, '$1')
+    .replace(/(.)\1+/g, '$1');
 }
 let cache: { at: number; v: Lookup } | null = null;
 
@@ -34,18 +54,48 @@ async function lookup(): Promise<Lookup> {
   const sb = getSupabase();
   const district = new Map<string, number>();
   const upazila = new Map<string, string>();
+  const union = new Map<string, { id: number; bn: string } | null>();
+  const unionInDistrict = new Map<string, { id: number; bn: string } | null>();
+  const put = (m: Map<string, { id: number; bn: string } | null>, k: string, v: { id: number; bn: string }) =>
+    m.set(k, m.has(k) && m.get(k)?.id !== v.id ? null : v);
   if (sb) {
-    const [d, u] = await Promise.all([
+    const [d, u, n] = await Promise.all([
       sb.from('districts').select('id,name_en'),
-      sb.from('upazilas').select('district_id,name_en,name_bn').limit(2000),
+      sb.from('upazilas').select('id,district_id,name_en,name_bn').limit(2000),
+      sb.from('unions').select('id,upazila_id,name_en,name_bn').limit(10000),
     ]);
     for (const x of (d.data ?? []) as { id: number; name_en: string }[]) district.set(norm(x.name_en), x.id);
-    for (const x of (u.data ?? []) as { district_id: number; name_en: string; name_bn: string }[]) {
+    const upz = new Map<number, { district_id: number; name_en: string }>();
+    for (const x of (u.data ?? []) as { id: number; district_id: number; name_en: string; name_bn: string }[]) {
       upazila.set(`${x.district_id}:${norm(x.name_en)}`, x.name_bn.trim());
+      upz.set(x.id, x);
+    }
+    for (const x of (n.data ?? []) as { id: number; upazila_id: number; name_en: string; name_bn: string }[]) {
+      const z = upz.get(x.upazila_id);
+      if (!z) continue;
+      const v = { id: x.id, bn: x.name_bn.trim() };
+      put(union, `${z.district_id}:${skel(z.name_en)}:${skel(x.name_en)}`, v);
+      put(unionInDistrict, `${z.district_id}:${skel(x.name_en)}`, v);
     }
   }
-  cache = { at: Date.now(), v: { district, upazila } };
+  cache = { at: Date.now(), v: { district, upazila, union, unionInDistrict } };
   return cache.v;
+}
+
+/** ইউনিয়ন for a registry row: the Bangla name and id where the English
+ *  spelling matches one union in that upazila (or, failing that, one in the
+ *  district); otherwise the registry's own spelling. */
+function unionOf(
+  en: string,
+  districtId: number | null,
+  upz: string,
+  inUpz: Lookup['union'],
+  inDistrict: Lookup['unionInDistrict']
+): { union_bn: string; union_id: number | null } {
+  const name = en.replace(/\s+/g, ' ').trim().replace(/\s+union$/i, '');
+  if (!name) return { union_bn: '', union_id: null };
+  const hit = districtId ? (inUpz.get(`${districtId}:${skel(upz)}:${skel(name)}`) ?? inDistrict.get(`${districtId}:${skel(name)}`)) : null;
+  return hit ? { union_bn: hit.bn, union_id: hit.id } : { union_bn: name.slice(0, 80), union_id: null };
 }
 
 const HOSPITAL_RE = /hospital|হাসপাতাল|medical college/i;
@@ -75,7 +125,7 @@ const coord = (v: string | undefined, lo: number, hi: number) => {
 export async function importRegistryRows(rows: RegistryCsvRow[]) {
   const sb = getSupabase();
   if (!sb) throw new Error('ডাটাবেস সংযুক্ত নেই');
-  const { district, upazila } = await lookup();
+  const { district, upazila, union, unionInDistrict } = await lookup();
   const out: Record<string, unknown>[] = [];
   let skipped = 0;
   let matchedVerified = 0;
@@ -95,6 +145,7 @@ export async function importRegistryRows(rows: RegistryCsvRow[]) {
     const districtId = district.get(DISTRICT_ALIAS[dKey] ?? dKey) ?? null;
     const upz = cut(r['Upazila'], 80);
     const area = (districtId && upazila.get(`${districtId}:${norm(upz)}`)) || areaBn(upz) || upz;
+    const unionEn = cut(r['Union'], 80);
     const category = cut(r['Category'], 80);
     const type = cut(r['Type'], 120);
     const lat = coord(r['Latitude'], 20, 27);
@@ -113,7 +164,8 @@ export async function importRegistryRows(rows: RegistryCsvRow[]) {
       district_id: districtId,
       area: area.slice(0, 80),
       upazila: upz,
-      union_name: cut(r['Union'], 80),
+      union_name: unionEn,
+      ...unionOf(unionEn, districtId, upz, union, unionInDistrict),
       govt: (r['Govt/Private'] ?? '').trim() === 'Government',
       lat,
       lng,
