@@ -37,6 +37,8 @@ export interface HealthFacility {
   district_id: number | null;
   /** এরিয়া inside the district (e.g. ধানমন্ডি, চরপাড়া); '' when unknown. */
   area?: string;
+  /** Optional Google Maps link for the exact spot (schema-v28). */
+  map_url?: string;
   is_24h: boolean;
   open_night: boolean;
   govt: boolean;
@@ -64,6 +66,8 @@ export interface HealthDoctor {
   fee_max: number | null;
   serial_phone: string;
   district_id: number | null;
+  /** Optional photo (schema-v28). */
+  photo_url?: string;
   verified_at: string | null;
   created_at: string;
   facility_name?: string | null;
@@ -115,6 +119,8 @@ export interface HealthData {
   needs_sql?: boolean;
   /** The এরিয়া column (schema-v27) is not in the live database yet. */
   needs_area_sql?: boolean;
+  /** The map link / doctor photo columns (schema-v28) are not there yet. */
+  needs_v28_sql?: boolean;
 }
 
 /** Suggestions for the admin form and the public filter chips. */
@@ -134,4 +140,27 @@ export function priceLabel(min: number | null, max: number | null, bn: (n: numbe
   if (min != null && max != null && max !== min) return `${f(min)}–${f(max)} টাকা`;
   const one = min ?? max;
   return one != null ? `${f(one)} টাকা` : '';
+}
+
+/** Text Google Maps searches for when no exact link is saved. */
+export function mapQueryOf(f: { name: string; address?: string; area?: string; district_name?: string | null }): string {
+  return [f.name, f.address, f.area, f.district_name, 'Bangladesh'].filter(Boolean).join(', ');
+}
+
+/** "lat,lng" inside a Google Maps link (…/@23.73,90.39,17z or ?q=23.73,90.39), if any. */
+function coordsOf(url: string): string | null {
+  const m = url.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || url.match(/[?&](?:q|query|ll)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/) || url.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/);
+  return m ? `${m[1]},${m[2]}` : null;
+}
+
+/** Link that opens Google Maps (app or site) at the place. */
+export function mapOpenUrl(f: { name: string; address?: string; area?: string; district_name?: string | null; map_url?: string }): string {
+  if (f.map_url && /^https?:\/\//.test(f.map_url)) return f.map_url;
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQueryOf(f))}`;
+}
+
+/** Embeddable map (no API key needed). */
+export function mapEmbedUrl(f: { name: string; address?: string; area?: string; district_name?: string | null; map_url?: string }): string {
+  const c = f.map_url ? coordsOf(f.map_url) : null;
+  return `https://maps.google.com/maps?q=${encodeURIComponent(c ?? mapQueryOf(f))}&z=16&output=embed`;
 }

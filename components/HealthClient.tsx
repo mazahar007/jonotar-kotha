@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Dropdown from './Dropdown';
+import { makeMatcher } from '@/lib/search-match';
 import Pager, { paginate } from '@/components/Pager';
 import { useRouter, useSearchParams } from 'next/navigation';
 import BottomNav from '@/components/BottomNav';
@@ -16,7 +17,7 @@ import {
   type HealthDoctor,
   type HealthFacility,
   type HealthTarget,
-  type HealthTest, FACILITY_TYPES, facilityType, type FacilityType } from '@/lib/health-types';
+  type HealthTest, FACILITY_TYPES, mapEmbedUrl, mapOpenUrl, facilityType, type FacilityType } from '@/lib/health-types';
 
 type Tab = 'hospitals' | 'doctors' | 'tests' | 'pharmacy' | 'ambulance';
 const TABS: { id: Tab; label: string; emoji: string }[] = [
@@ -28,7 +29,6 @@ const TABS: { id: Tab; label: string; emoji: string }[] = [
 ];
 
 const STALE_DAYS = 30;
-const has = (hay: (string | null | undefined)[], q: string) => !q || hay.some((h) => (h ?? '').toLowerCase().includes(q));
 
 /**
  * স্বাস্থ্য সেবা — hospitals & clinics, doctors' chambers, test prices
@@ -78,6 +78,9 @@ export default function HealthClient() {
   }
 
   const query = q.trim().toLowerCase();
+  // Bangla, English or Banglish keywords ("dhaka medical" → ঢাকা মেডিকেল)
+  const matches = useMemo(() => makeMatcher(q), [q]);
+  const has = (hay: (string | null | undefined)[], _q?: string) => matches(hay);
   // Options come only from places that actually have entries.
   const places = useMemo(() => {
     const divs = new Map<number, string>();
@@ -141,7 +144,7 @@ export default function HealthClient() {
 
   const facilities = (kinds: string[]) =>
     (data?.facilities ?? []).filter(
-      (f) => kinds.includes(f.kind) && inArea(f.division_id, f.district_id, f.area) && has([f.name, f.address, f.departments, f.notes], query)
+      (f) => kinds.includes(f.kind) && inArea(f.division_id, f.district_id, f.area) && has([f.name, f.address, f.area, f.district_name, f.division_name, f.departments, f.notes, kindOf(f.kind).label, f.govt ? 'সরকারি' : 'বেসরকারি'])
     );
   const hospitalsAll = facilities(['hospital', 'clinic', 'diagnostic']);
   const typeCount = (t: FacilityType) => hospitalsAll.filter((f) => facilityType(f) === t).length;
@@ -153,18 +156,19 @@ export default function HealthClient() {
     (d) =>
       (specialty === 'all' || d.specialty === specialty) &&
       inArea(d.division_id, d.effective_district_id, d.area) &&
-      has([d.name, d.specialty, d.degrees, d.facility_name, d.chamber], query)
+      has([d.name, d.specialty, d.degrees, d.facility_name, d.chamber, d.area, d.district_name])
   );
   const testNames = useMemo(() => {
     const present = new Set((data?.tests ?? []).map((t) => t.test_name));
     return [...COMMON_TESTS.filter((n) => present.has(n)), ...[...present].filter((n) => !COMMON_TESTS.includes(n)).sort()];
   }, [data]);
   const testGroups = useMemo(() => {
-    const tq = (testName || query).toLowerCase();
+    const tq = testName.toLowerCase();
     const m = new Map<string, HealthTest[]>();
     for (const t of data?.tests ?? []) {
       if (!inArea(t.division_id, t.district_id, t.area)) continue;
-      if (tq && !t.test_name.toLowerCase().includes(tq) && !(t.facility_name ?? '').toLowerCase().includes(tq)) continue;
+      if (tq && !t.test_name.toLowerCase().includes(tq)) continue;
+      if (!tq && query && !matches([t.test_name, t.facility_name, t.area])) continue;
       m.set(t.test_name, [...(m.get(t.test_name) ?? []), t]);
     }
     const low = (t: HealthTest) => t.price_min ?? t.price_max ?? Infinity;
@@ -442,6 +446,8 @@ function ReportButton({ onClick }: { onClick: () => void }) {
 
 function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: HealthTarget, id: number, label: string) => void }) {
   const k = kindOf(f.kind);
+  const [mapOpen, setMapOpen] = useState(false);
+  const hasMap = f.kind !== 'ambulance' && Boolean(f.address || f.map_url);
   return (
     <article className="flex min-w-0 flex-col rounded-3xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-start gap-3">
@@ -466,9 +472,20 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
       {(f.address || f.district_name) && (
         <p className="mt-3 flex items-start gap-1.5 text-sm text-ink-soft">
           <IconPin className="mt-0.5 h-4 w-4 shrink-0" />
-          {[f.address, f.district_name].filter(Boolean).join(', ')}
+          <span className="min-w-0 flex-1">{[f.address, f.district_name].filter(Boolean).join(', ')}</span>
         </p>
       )}
+      {hasMap && (
+        <button
+          type="button"
+          onClick={() => setMapOpen(true)}
+          data-testid="health-map-btn"
+          className="mt-2 inline-flex min-h-10 w-fit items-center gap-1.5 rounded-full bg-emerald-500/10 px-3.5 text-sm font-bold text-emerald-700 ring-1 ring-inset ring-emerald-500/25 transition hover:bg-emerald-500/15 dark:text-emerald-300"
+        >
+          🗺️ ম্যাপে দেখুন
+        </button>
+      )}
+      {mapOpen && <MapModal f={f} onClose={() => setMapOpen(false)} />}
       {f.departments && (
         <p className="mt-1.5 text-sm text-ink">
           <span className="font-semibold text-ink-soft">বিভাগ: </span>
@@ -493,9 +510,14 @@ function DoctorCard({ d, onReport }: { d: HealthDoctor; onReport: (t: HealthTarg
   return (
     <article className="flex min-w-0 flex-col rounded-3xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-start gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-xl font-bold text-sky-600" aria-hidden>
-          {d.name.replace(/^ডা\.?\s*/, '').charAt(0)}
-        </span>
+        {d.photo_url ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={d.photo_url} alt={d.name} loading="lazy" className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-line" data-testid="doctor-photo" />
+        ) : (
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-xl font-bold text-sky-600" aria-hidden>
+            {d.name.replace(/^(ডা\.?|Dr\.?|Prof\.?|Professor|\(Dr\.\)|\s)+/i, '').charAt(0)}
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <h3 className="font-bold leading-snug text-ink">{d.name}</h3>
           {d.degrees && <p className="text-xs text-ink-soft">{d.degrees}</p>}
@@ -654,6 +676,40 @@ function ReportModal({ target, onClose }: { target: { type: HealthTarget; id: nu
             </button>
           </>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Map of the place inside the page; tapping "Google Maps-এ খুলুন" opens the app / site. */
+function MapModal({ f, onClose }: { f: HealthFacility; onClose: () => void }) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  const open = mapOpenUrl(f);
+  return (
+    <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={`${f.name} — ম্যাপ`}>
+      <button type="button" aria-label="বন্ধ করুন" onClick={onClose} className="absolute inset-0 bg-black/55" />
+      <div className="relative w-full max-w-2xl overflow-hidden rounded-t-3xl bg-surface shadow-2xl sm:rounded-3xl">
+        <div className="flex items-start justify-between gap-3 p-4">
+          <div className="min-w-0">
+            <p className="font-bold leading-snug text-ink">{f.name}</p>
+            <p className="mt-0.5 text-xs text-ink-soft">{[f.address, f.area, f.district_name].filter(Boolean).join(', ')}</p>
+          </div>
+          <button type="button" onClick={onClose} aria-label="বন্ধ করুন" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-overlay text-ink">✕</button>
+        </div>
+        <a href={open} target="_blank" rel="noopener noreferrer" className="relative block" aria-label="Google Maps-এ খুলুন">
+          <iframe title={`${f.name} ম্যাপ`} src={mapEmbedUrl(f)} className="pointer-events-none h-72 w-full border-0 sm:h-96" loading="lazy" referrerPolicy="no-referrer-when-downgrade" />
+          <span className="absolute inset-0" aria-hidden />
+        </a>
+        <div className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center">
+          <a href={open} target="_blank" rel="noopener noreferrer" data-testid="health-map-open" className="btn-gradient flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-4 font-bold text-white">
+            📍 Google Maps-এ খুলুন
+          </a>
+          {!f.map_url && <p className="text-xs text-ink-soft sm:max-w-[14rem]">নাম ও ঠিকানা দিয়ে খোঁজা হয়েছে — যাওয়ার আগে জায়গাটা মিলিয়ে নিন।</p>}
+        </div>
       </div>
     </div>
   );

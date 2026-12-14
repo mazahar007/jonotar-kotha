@@ -5,11 +5,13 @@ import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 import Pager, { paginate } from './Pager';
 import Dropdown, { SuggestInput } from './Dropdown';
+import { makeMatcher } from '@/lib/search-match';
 import {
   COMMON_TESTS,
   FACILITY_KINDS,
   FACILITY_TYPES,
   facilityType,
+  mapOpenUrl,
   type FacilityType,
   kindOf,
   priceLabel,
@@ -35,6 +37,7 @@ interface AdminData {
   feedback: HealthFeedback[];
   needs_sql?: boolean;
   needs_area_sql?: boolean;
+  needs_v28_sql?: boolean;
 }
 
 async function post(body: unknown) {
@@ -45,8 +48,8 @@ async function post(body: unknown) {
 }
 
 const EMPTY: Record<Entity, Row> = {
-  facility: { id: 0, kind: 'hospital', name: '', phone: '', address: '', district_id: '', area: '', departments: '', notes: '', is_24h: false, open_night: false, govt: false, sort_order: 100 },
-  doctor: { id: 0, name: '', specialty: '', degrees: '', facility_id: '', chamber: '', days: '', time_text: '', fee_min: '', fee_max: '', serial_phone: '', district_id: '' },
+  facility: { id: 0, kind: 'hospital', name: '', phone: '', address: '', district_id: '', area: '', map_url: '', departments: '', notes: '', is_24h: false, open_night: false, govt: false, sort_order: 100 },
+  doctor: { id: 0, photo_url: '', name: '', specialty: '', degrees: '', facility_id: '', chamber: '', days: '', time_text: '', fee_min: '', fee_max: '', serial_phone: '', district_id: '' },
   test: { id: 0, facility_id: '', test_name: '', price_min: '', price_max: '' },
 };
 
@@ -71,6 +74,7 @@ export default function AdminHealth() {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [q, setQ] = useState('');
+  const [viewing, setViewing] = useState<Row | null>(null);
 
   const load = useCallback(async () => {
     const d = await fetch('/api/admin/health', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
@@ -126,7 +130,8 @@ export default function AdminHealth() {
   }
 
   const query = q.trim().toLowerCase();
-  const match = (...xs: (string | null | undefined)[]) => !query || xs.some((x) => (x ?? '').toLowerCase().includes(query));
+  const matcher = useMemo(() => makeMatcher(q), [q]);
+  const match = (...xs: (string | null | undefined)[]) => !query || matcher(xs);
 
   // What the current list is made of → options (with counts) and the filter.
   const geoOf = (view0: View) => {
@@ -176,6 +181,11 @@ export default function AdminHealth() {
         </p>
       )}
 
+      {data?.needs_v28_sql && (
+        <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm font-semibold text-ink">
+          ⚠️ ম্যাপের লিংক ও ডাক্তারের ছবি সংরক্ষণ করতে Supabase SQL Editor-এ <b>supabase/schema-v28-health-map-photo.sql</b> চালান। তার আগ পর্যন্ত বাকি তথ্য ঠিকমতো সংরক্ষণ হবে।
+        </p>
+      )}
       {data?.needs_area_sql && (
         <p className="rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm font-semibold text-ink">
           ⚠️ এরিয়া সংরক্ষণ করতে Supabase SQL Editor-এ <b>supabase/schema-v27-health-area.sql</b> চালান। তার আগ পর্যন্ত বাকি সব তথ্য ঠিকমতো সংরক্ষণ হবে, শুধু এরিয়া বাদ যাবে।
@@ -244,6 +254,30 @@ export default function AdminHealth() {
                 <Field label="ঠিকানা" wide>
                   <input className={inputCls} value={val('address')} onChange={(e) => set('address', e.target.value)} maxLength={250} />
                 </Field>
+                <Field label="গুগল ম্যাপ লিংক (ঐচ্ছিক — সঠিক লোকেশনের জন্য)" wide>
+                  <input
+                    className={inputCls}
+                    aria-label="গুগল ম্যাপ লিংক"
+                    value={val('map_url')}
+                    onChange={(e) => set('map_url', e.target.value.trim())}
+                    maxLength={500}
+                    inputMode="url"
+                    placeholder="https://maps.app.goo.gl/…"
+                  />
+                  <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">
+                    Google Maps-এ জায়গাটা খুলে <b>Share → Copy link</b> করে এখানে পেস্ট করুন। না দিলে নাম ও ঠিকানা দিয়ে খোঁজা হবে।{' '}
+                    {String(val('name')).trim() && (
+                      <a
+                        href={mapOpenUrl({ name: String(val('name')), address: String(val('address')), area: String(val('area')), district_name: districts.find((d) => String(d.id) === String(val('district_id')))?.name_bn, map_url: String(val('map_url')) })}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-bold text-brand underline underline-offset-2"
+                      >
+                        🗺️ ম্যাপে দেখে নিন
+                      </a>
+                    )}
+                  </p>
+                </Field>
                 <Field label="বিভাগ / সেবা (কমা দিয়ে)" wide>
                   <input className={inputCls} value={val('departments')} onChange={(e) => set('departments', e.target.value)} maxLength={400} placeholder="জরুরি বিভাগ, মেডিসিন, শিশু, গাইনি…" />
                 </Field>
@@ -281,6 +315,7 @@ export default function AdminHealth() {
             )}
             {view === 'doctor' && (
               <>
+                <PhotoField value={String(val('photo_url'))} onChange={(v) => set('photo_url', v)} />
                 <Field label="ডাক্তারের নাম *">
                   <input className={inputCls} value={val('name')} onChange={(e) => set('name', e.target.value)} maxLength={120} placeholder="ডা. …" />
                 </Field>
@@ -425,6 +460,24 @@ export default function AdminHealth() {
         </div>
       )}
 
+      {viewing && view !== 'feedback' && (
+        <DetailModal
+          title={view === 'facility' ? `${kindOf(String(viewing.kind)).emoji} ${viewing.name}` : view === 'doctor' ? String(viewing.name) : `${viewing.test_name}`}
+          photo={view === 'doctor' ? String(viewing.photo_url || '') : ''}
+          mapUrl={view === 'facility' && viewing.kind !== 'ambulance' ? mapOpenUrl(viewing as unknown as HealthFacility) : ''}
+          rows={detailRows(view, viewing, facilityName)}
+          onClose={() => setViewing(null)}
+          onEdit={() => {
+            const e: Row = { ...EMPTY[view], ...viewing };
+            for (const k of Object.keys(e)) if (e[k] === null) e[k] = '';
+            setViewing(null);
+            setEditing(e);
+            setMsg(null);
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
+        />
+      )}
+
       {/* ---------- lists ---------- */}
       {data === null ? (
         <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>
@@ -467,9 +520,9 @@ export default function AdminHealth() {
           resetKey={`${view}|${q}|${fDiv}|${fDist}|${fArea}|${fType}`}
           rows={
             (view === 'facility'
-              ? data.facilities.filter((f) => inArea(f) && (fType === 'all' || facilityType(f) === fType) && match(f.name, f.address, f.departments))
+              ? data.facilities.filter((f) => inArea(f) && (fType === 'all' || facilityType(f) === fType) && match(f.name, f.address, f.area, f.district_name, f.departments, f.notes, f.phone))
               : view === 'doctor'
-                ? data.doctors.filter((d) => inArea({ division_id: d.division_id, district_id: d.effective_district_id, area: d.area }) && match(d.name, d.specialty, d.facility_name))
+                ? data.doctors.filter((d) => inArea({ division_id: d.division_id, district_id: d.effective_district_id, area: d.area }) && match(d.name, d.specialty, d.degrees, d.facility_name, d.chamber))
                 : data.tests.filter((t) => inArea(t) && match(t.test_name, t.facility_name))) as unknown as Row[]
           }
           title={(r) =>
@@ -486,6 +539,7 @@ export default function AdminHealth() {
                 ? [r.specialty, r.facility_name || r.chamber, priceLabel(r.fee_min as number | null, r.fee_max as number | null, bnNum)].filter(Boolean).join(' · ')
                 : priceLabel(r.price_min as number | null, r.price_max as number | null, bnNum)
           }
+          onView={(r) => setViewing(r)}
           onVerify={(r) => run({ action: 'verify', entity: view, id: r.id }, 'আজ যাচাই করা হিসেবে চিহ্নিত হয়েছে')}
           onEdit={(r) => {
             const e: Row = { ...EMPTY[view], ...r };
@@ -617,11 +671,13 @@ function AdminList({
   resetKey,
   title,
   sub,
+  onView,
   onVerify,
   onEdit,
   onDelete,
   busy,
 }: {
+  onView: (r: Row) => void;
   rows: Row[];
   per: number;
   resetKey: string;
@@ -646,7 +702,7 @@ function AdminList({
         const stale = !at || Date.now() - new Date(at).getTime() > STALE;
         return (
           <div key={r.id} className="flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-3.5">
-            <div className="min-w-0 flex-1">
+            <button type="button" onClick={() => onView(r)} className="min-w-0 flex-1 text-left" aria-label="বিস্তারিত দেখুন" data-testid="admin-health-row">
               <p className="truncate text-sm font-bold text-ink">
                 {title(r)}
                 {r.is_demo ? <span className="ml-1.5 text-xs font-semibold text-amber-300">(নমুনা)</span> : null}
@@ -655,8 +711,9 @@ function AdminList({
               <p className={`text-xs ${stale ? 'font-semibold text-amber-300' : 'text-ink-soft'}`}>
                 {at ? `শেষ যাচাই: ${timeAgoBn(at)}` : 'যাচাই করা হয়নি'}
                 {stale && at ? ' — আবার মিলিয়ে নিন' : ''}
+                <span className="ml-1.5 font-bold text-brand">· বিস্তারিত ›</span>
               </p>
-            </div>
+            </button>
             <div className="flex shrink-0 flex-wrap gap-1.5">
               <button onClick={() => onVerify(r)} disabled={busy} className="rounded-full bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-300 ring-1 ring-inset ring-sky-500/25 disabled:opacity-50">
                 ✓ আজ যাচাই
@@ -672,6 +729,186 @@ function AdminList({
         );
       })}
       <Pager page={pg.page} pages={pg.pages} onPage={(p) => { setPage(p); window.scrollTo({ top: 0, behavior: 'smooth' }); }} testId="admin-health-pager" />
+    </div>
+  );
+}
+
+/** Every field of a row, labelled, for the "বিস্তারিত" popup. */
+function detailRows(view: Entity, r: Row, facilityName: Map<number, string>): [string, string][] {
+  const t = (v: unknown) => (v == null ? '' : String(v)).trim();
+  const yes = (v: unknown) => (v ? 'হ্যাঁ' : 'না');
+  const at = r.verified_at ? `${new Date(String(r.verified_at)).toLocaleDateString('bn-BD')} (${timeAgoBn(String(r.verified_at))})` : 'যাচাই করা হয়নি';
+  const list: [string, string][] =
+    view === 'facility'
+      ? [
+          ['ধরন', kindOf(String(r.kind)).label],
+          ['মালিকানা', r.govt ? 'সরকারি' : 'বেসরকারি'],
+          ['ফোন', t(r.phone)],
+          ['বিভাগ', t(r.division_name)],
+          ['জেলা', t(r.district_name)],
+          ['এরিয়া', t(r.area)],
+          ['ঠিকানা', t(r.address)],
+          ['গুগল ম্যাপ লিংক', t(r.map_url)],
+          ['বিভাগ / সেবা', t(r.departments)],
+          ['অন্যান্য তথ্য', t(r.notes)],
+          ['২৪ ঘণ্টা খোলা', yes(r.is_24h)],
+          ['রাতে খোলা', yes(r.open_night)],
+          ['শেষ যাচাই', at],
+        ]
+      : view === 'doctor'
+        ? [
+            ['বিশেষজ্ঞতা', t(r.specialty)],
+            ['ডিগ্রি', t(r.degrees)],
+            ['চেম্বার', t(r.facility_name) || t(r.chamber)],
+            ['চেম্বারের ঠিকানা', r.facility_name ? t(r.chamber) : ''],
+            ['বিভাগ', t(r.division_name)],
+            ['জেলা', t(r.district_name)],
+            ['এরিয়া', t(r.area)],
+            ['কোন দিন', t(r.days)],
+            ['সময়', t(r.time_text)],
+            ['ফি', priceLabel(r.fee_min as number | null, r.fee_max as number | null, bnNum)],
+            ['সিরিয়ালের নম্বর', t(r.serial_phone)],
+            ['শেষ যাচাই', at],
+          ]
+        : [
+            ['সেন্টার / হাসপাতাল', facilityName.get(Number(r.facility_id)) ?? ''],
+            ['দাম', priceLabel(r.price_min as number | null, r.price_max as number | null, bnNum)],
+            ['এরিয়া', t(r.area)],
+            ['শেষ যাচাই', at],
+          ];
+  return list.map(([k, v]) => [k, v || '—']);
+}
+
+function DetailModal({
+  title,
+  rows,
+  photo,
+  mapUrl,
+  onClose,
+  onEdit,
+}: {
+  title: string;
+  rows: [string, string][];
+  photo: string;
+  mapUrl: string;
+  onClose: () => void;
+  onEdit: () => void;
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
+  return (
+    <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={title} data-testid="admin-health-detail">
+      <button type="button" aria-label="বন্ধ করুন" onClick={onClose} className="absolute inset-0 bg-black/55" />
+      <div className="relative flex max-h-[88dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl bg-surface shadow-2xl sm:rounded-3xl">
+        <div className="flex items-start gap-3 border-b border-line p-4">
+          {photo && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={photo} alt="" className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-line" />
+          )}
+          <p className="min-w-0 flex-1 break-words font-bold leading-snug text-ink">{title}</p>
+          <button type="button" onClick={onClose} aria-label="বন্ধ করুন" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-overlay text-ink">✕</button>
+        </div>
+        <dl className="flex-1 divide-y divide-line overflow-y-auto px-4">
+          {rows.map(([k, v]) => (
+            <div key={k} className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)] gap-3 py-2.5 text-sm">
+              <dt className="font-semibold text-ink-soft">{k}</dt>
+              <dd className="min-w-0 whitespace-pre-wrap break-words text-ink">
+                {/^https?:\/\//.test(v) ? (
+                  <a href={v} target="_blank" rel="noopener noreferrer" className="break-all text-brand underline">
+                    {v}
+                  </a>
+                ) : (
+                  v
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <div className="flex gap-2 border-t border-line p-4">
+          {mapUrl && (
+            <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-emerald-500/15 px-3 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+              🗺️ ম্যাপে দেখুন
+            </a>
+          )}
+          <button type="button" onClick={onEdit} className={`${BTN_EDIT} min-h-11 flex-1 rounded-xl text-sm`}>
+            এডিট করুন
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** Square-crop and shrink a doctor photo in the browser (400px JPEG). */
+async function squarePhoto(file: File): Promise<string> {
+  const bmp = await createImageBitmap(file);
+  const side = Math.min(bmp.width, bmp.height);
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 400;
+  canvas.getContext('2d')!.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, 400, 400);
+  let q = 0.85;
+  let url = canvas.toDataURL('image/jpeg', q);
+  while (url.length > 150_000 && q > 0.4) {
+    q -= 0.1;
+    url = canvas.toDataURL('image/jpeg', q);
+  }
+  return url;
+}
+
+function PhotoField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  async function pick(f: File | undefined) {
+    if (!f) return;
+    if (!f.type.startsWith('image/')) {
+      setErr('শুধু ছবি দেওয়া যাবে');
+      return;
+    }
+    setBusy(true);
+    setErr('');
+    try {
+      const small = await squarePhoto(f);
+      // file storage first (a short link); otherwise keep the small copy itself
+      const blob = await (await fetch(small)).blob();
+      const fd = new FormData();
+      fd.append('files', new File([blob], 'doctor.jpg', { type: 'image/jpeg' }));
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      const d = await res.json().catch(() => ({}));
+      const url: string | undefined = res.ok && Array.isArray(d.urls) ? d.urls[0] : undefined;
+      onChange(url && url.startsWith('https://') ? url : small);
+    } catch {
+      setErr('ছবিটি পড়া যায়নি');
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <div className="sm:col-span-2">
+      <span className={labelCls}>ডাক্তারের ছবি (ঐচ্ছিক)</span>
+      <div className="flex items-center gap-3">
+        {value ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={value} alt="" className="h-20 w-20 shrink-0 rounded-2xl object-cover ring-1 ring-line" data-testid="admin-doctor-photo" />
+        ) : (
+          <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl bg-overlay text-2xl" aria-hidden>👨‍⚕️</span>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <label className={`${BTN_EDIT} inline-flex min-h-10 cursor-pointer items-center rounded-xl px-4 text-sm ${busy ? 'opacity-60' : ''}`}>
+            {busy ? 'আপলোড হচ্ছে…' : value ? 'ছবি বদলান' : '📷 ছবি দিন'}
+            <input type="file" accept="image/*" className="sr-only" disabled={busy} onChange={(e) => pick(e.target.files?.[0])} data-testid="admin-doctor-photo-input" />
+          </label>
+          {value && (
+            <button type="button" onClick={() => onChange('')} className={`${BTN_DELETE} min-h-10 rounded-xl px-4 text-sm`}>
+              ছবি সরান
+            </button>
+          )}
+        </div>
+      </div>
+      <p className="mt-1.5 text-xs text-ink-soft">শুধু অনুমতি আছে বা প্রকাশ্যে পাওয়া ছবি দিন। ছবিটি চারকোনা করে ছোট করা হবে।</p>
+      {err && <p className="mt-1 text-xs font-semibold text-red-300">{err}</p>}
     </div>
   );
 }

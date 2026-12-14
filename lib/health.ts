@@ -131,6 +131,8 @@ export async function getHealthData(): Promise<HealthData> {
   const rows = (f.data ?? []) as HealthFacility[];
   const out = decorate(rows, (d.data ?? []) as HealthDoctor[], (t.data ?? []) as HealthTest[], names);
   if (rows.length > 0 && !('area' in rows[0])) out.needs_area_sql = true;
+  const docs = (d.data ?? []) as HealthDoctor[];
+  if ((rows.length > 0 && !('map_url' in rows[0])) || (docs.length > 0 && !('photo_url' in docs[0]))) out.needs_v28_sql = true;
   return out;
 }
 
@@ -146,11 +148,12 @@ function cleanFacility(b: Record<string, unknown>, partial: boolean) {
     if (!FACILITY_KINDS.some((k) => k.key === b.kind)) throw new HealthError('ভুল ধরন');
     o.kind = b.kind;
   }
-  for (const [k, max] of [['name', 150], ['address', 250], ['phone', 60], ['departments', 400], ['notes', 400], ['area', 80]] as const) {
+  for (const [k, max] of [['name', 150], ['address', 250], ['phone', 60], ['departments', 400], ['notes', 400], ['area', 80], ['map_url', 500]] as const) {
     const v = str(b[k], max);
     if (v !== undefined) o[k] = v;
   }
   if (o.phone && !PHONE_RE.test(o.phone as string)) throw new HealthError('ফোন নম্বরে শুধু সংখ্যা, +, -, কমা থাকতে পারে');
+  if (o.map_url && !/^https:\/\/[^\s]+$/.test(o.map_url as string)) throw new HealthError('ম্যাপের লিংক https:// দিয়ে শুরু হতে হবে');
   if ('district_id' in b) o.district_id = num(b.district_id);
   for (const k of ['is_24h', 'open_night', 'govt'] as const) if (typeof b[k] === 'boolean') o[k] = b[k];
   if (b.sort_order !== undefined && num(b.sort_order) != null) o.sort_order = num(b.sort_order);
@@ -172,6 +175,12 @@ function cleanDoctor(b: Record<string, unknown>, partial: boolean) {
   if ('district_id' in b) o.district_id = num(b.district_id);
   if ('fee_min' in b) o.fee_min = num(b.fee_min);
   if ('fee_max' in b) o.fee_max = num(b.fee_max);
+  if (typeof b.photo_url === 'string') {
+    const u = b.photo_url.trim();
+    if (u && !/^https:\/\/\S+$/.test(u) && !/^data:image\/(jpeg|png|webp);base64,/.test(u)) throw new HealthError('ছবির লিংক ঠিক নেই');
+    if (u.length > 400_000) throw new HealthError('ছবিটি অনেক বড় — ছোট ছবি দিন');
+    o.photo_url = u;
+  }
   if (!partial && !o.name) throw new HealthError('ডাক্তারের নাম দিন');
   if (partial && o.name === '') throw new HealthError('নাম খালি রাখা যাবে না');
   return o;
@@ -217,8 +226,8 @@ export async function saveHealthRow(entity: HealthEntity, id: number | null, bod
       const db = demo();
       // same defaults the database columns have
       const defaults: Record<HealthEntity, Record<string, unknown>> = {
-        facility: { address: '', phone: '', area: '', departments: '', notes: '', is_24h: false, open_night: false, govt: false, sort_order: 100, district_id: null },
-        doctor: { specialty: '', degrees: '', chamber: '', days: '', time_text: '', serial_phone: '', facility_id: null, district_id: null, fee_min: null, fee_max: null },
+        facility: { address: '', phone: '', area: '', map_url: '', departments: '', notes: '', is_24h: false, open_night: false, govt: false, sort_order: 100, district_id: null },
+        doctor: { photo_url: '', specialty: '', degrees: '', chamber: '', days: '', time_text: '', serial_phone: '', facility_id: null, district_id: null, fee_min: null, fee_max: null },
         test: { price_min: null, price_max: null },
       };
       const created = { ...defaults[entity], ...row, id: ++db.seq, created_at: new Date().toISOString() };
@@ -233,9 +242,12 @@ export async function saveHealthRow(entity: HealthEntity, id: number | null, bod
   const write = (r: Record<string, unknown>) =>
     (id == null ? sb.from(TABLE[entity]).insert(r) : sb.from(TABLE[entity]).update(r).eq('id', id)).select().single();
   let { data, error } = await write(row);
-  // The এরিয়া column comes with schema-v27; until it is run, save the rest.
-  if (error && 'area' in row && /area/.test(error.message ?? '')) {
-    const { area: _a, ...rest } = row;
+  // Newer columns (area: v27, map_url / photo_url: v28) may not exist yet:
+  // save the rest instead of failing.
+  const optional = ['area', 'map_url', 'photo_url'].filter((c) => c in row && new RegExp(c).test(error?.message ?? ''));
+  if (error && optional.length) {
+    const rest = { ...row };
+    for (const c of ['area', 'map_url', 'photo_url']) delete rest[c];
     ({ data, error } = await write(rest));
   }
   if (missingTable(error)) throw NEED_SQL;
