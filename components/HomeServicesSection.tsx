@@ -104,8 +104,7 @@ export default function HomeServicesSection() {
         <div className="lg:w-[26rem] lg:shrink-0">
           <DistrictPicker value={area} onChange={pickArea} allLabel={{ division: 'সব বিভাগ', district: 'সব জেলা' }} />
         </div>
-        {/* phones: 3×2 tiles (all six visible, no sideways scroll); wider screens: pills */}
-        <div className="grid grid-cols-3 gap-2 sm:flex sm:flex-wrap" role="tablist" aria-label="সেবার ধরন">
+        <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:pb-0" role="tablist" aria-label="সেবার ধরন">
           {[{ key: '', label: 'সব', emoji: '✨' }, ...SERVICE_CATEGORIES].map((c) => {
             const n = c.key ? count(c.key) : (rows?.length ?? 0);
             return (
@@ -117,13 +116,12 @@ export default function HomeServicesSection() {
                   setCat(c.key);
                   setAll(false);
                 }}
-                className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl px-1.5 py-2 text-center text-[11px] font-bold leading-tight transition sm:flex-row sm:gap-1.5 sm:rounded-full sm:px-3.5 sm:text-xs ${
-                  cat === c.key ? 'btn-gradient text-white shadow-md' : 'bg-surface text-ink-soft ring-1 ring-inset ring-line hover:text-ink'
+                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold transition ${
+                  cat === c.key ? 'btn-gradient text-white' : 'bg-surface text-ink-soft ring-1 ring-inset ring-line hover:text-ink'
                 }`}
               >
-                <span aria-hidden className="text-lg leading-none sm:text-sm">{c.emoji}</span>
-                <span className="w-full break-words sm:w-auto sm:whitespace-nowrap">{c.key === 'other' ? 'হেল্পলাইন' : c.label}</span>
-                {rows && <span className={`text-[10px] sm:text-xs ${cat === c.key ? 'text-white/80' : 'text-ink-soft/70'}`}>{bnNum(n)}</span>}
+                <span aria-hidden>{c.emoji}</span> {c.label}
+                {rows && <span className={cat === c.key ? 'text-white/80' : 'text-ink-soft/70'}>{bnNum(n)}</span>}
               </button>
             );
           })}
