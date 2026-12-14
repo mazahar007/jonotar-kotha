@@ -20,12 +20,12 @@ import {
   type HealthTest, FACILITY_TYPES, mapEmbedUrl, mapOpenUrl, facilityType, type FacilityType } from '@/lib/health-types';
 
 type Tab = 'hospitals' | 'doctors' | 'tests' | 'pharmacy' | 'ambulance';
-const TABS: { id: Tab; label: string; emoji: string }[] = [
-  { id: 'hospitals', label: 'হাসপাতাল ও ক্লিনিক', emoji: '🏥' },
-  { id: 'doctors', label: 'ডাক্তারের চেম্বার', emoji: '👨‍⚕️' },
-  { id: 'tests', label: 'টেস্টের খরচ', emoji: '🧪' },
-  { id: 'pharmacy', label: 'ফার্মেসি', emoji: '💊' },
-  { id: 'ambulance', label: 'অ্যাম্বুলেন্স', emoji: '🚑' },
+const TABS: { id: Tab; label: string; short: string; emoji: string }[] = [
+  { id: 'hospitals', label: 'হাসপাতাল ও ক্লিনিক', short: 'হাসপাতাল', emoji: '🏥' },
+  { id: 'doctors', label: 'ডাক্তারের চেম্বার', short: 'ডাক্তার', emoji: '👨‍⚕️' },
+  { id: 'tests', label: 'টেস্টের খরচ', short: 'টেস্টের দাম', emoji: '🧪' },
+  { id: 'pharmacy', label: 'ফার্মেসি', short: 'ফার্মেসি', emoji: '💊' },
+  { id: 'ambulance', label: 'অ্যাম্বুলেন্স', short: 'অ্যাম্বুলেন্স', emoji: '🚑' },
 ];
 
 const STALE_DAYS = 30;
@@ -199,43 +199,78 @@ export default function HealthClient() {
           subtitle="হাসপাতাল, ডাক্তারের চেম্বার, টেস্টের খরচ, রাতে খোলা ফার্মেসি আর অ্যাম্বুলেন্স — এক জায়গায়।"
         />
 
-        <div className="mt-4 flex items-start gap-3 rounded-2xl bg-amber-500/10 p-3.5 ring-1 ring-amber-500/25" data-testid="health-disclaimer">
-          <IconAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-500" />
-          <p className="text-sm leading-relaxed text-ink">
-            খরচ ও সময়সূচি <b>আনুমানিক</b> এবং বদলাতে পারে — যাওয়ার আগে প্রতিষ্ঠানে ফোন করে নিশ্চিত হোন। জরুরি অবস্থায় সরাসরি{' '}
-            <a href="tel:999" className="font-bold text-red-600 underline">৯৯৯</a>-এ কল করুন।
-          </p>
+        {/* emergency first: one tap to 999 or the ambulance list */}
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:max-w-md" data-testid="health-emergency">
+          <a href="tel:999" className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-red-600 px-3 text-sm font-bold text-white shadow-lg shadow-red-600/25 transition active:scale-[0.98]">
+            <IconPhone className="h-4 w-4" /> ৯৯৯ জরুরি কল
+          </a>
+          <button
+            type="button"
+            onClick={() => go('ambulance')}
+            className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-red-500/30 bg-red-500/10 px-3 text-sm font-bold text-red-300 transition active:scale-[0.98]"
+          >
+            🚑 অ্যাম্বুলেন্স
+          </button>
         </div>
+        <p className="mt-2.5 flex items-start gap-1.5 text-xs leading-relaxed text-ink-soft" data-testid="health-disclaimer">
+          <IconAlert className="mt-px h-3.5 w-3.5 shrink-0 text-amber-500" />
+          <span>
+            খরচ ও সময় <b className="text-ink">আনুমানিক</b> — যাওয়ার আগে ফোন করে নিশ্চিত হোন।
+          </span>
+        </p>
 
-        {/* tabs */}
-        <div className="no-scrollbar -mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="স্বাস্থ্য সেবার ধরন">
-          {TABS.map((t) => (
-            <button
-              key={t.id}
-              role="tab"
-              aria-selected={tab === t.id}
-              onClick={() => go(t.id)}
-              className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-4 py-2 text-sm font-bold transition ${
-                tab === t.id ? 'border-transparent btn-gradient text-white' : 'border-line bg-surface text-ink-soft hover:text-ink'
-              }`}
-            >
-              <span aria-hidden>{t.emoji}</span> {t.label}
-              {data && <span className={`rounded-full px-1.5 text-[11px] ${tab === t.id ? 'bg-white/25' : 'bg-overlay'}`}>{bnNum(counts[t.id])}</span>}
-            </button>
-          ))}
+        {/* tabs: a 5-tile grid on phones (nothing hidden off-screen), pills from sm */}
+        <div className="mt-4 grid grid-cols-5 gap-1.5 sm:mt-6 sm:flex sm:flex-wrap sm:gap-2" role="tablist" aria-label="স্বাস্থ্য সেবার ধরন">
+          {TABS.map((t) => {
+            const on = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                role="tab"
+                aria-selected={on}
+                onClick={() => go(t.id)}
+                className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl border px-1 py-2 text-center text-[11px] font-bold leading-tight transition sm:flex-row sm:gap-1.5 sm:rounded-full sm:px-4 sm:py-2 sm:text-sm ${
+                  on ? 'border-transparent btn-gradient text-white shadow-md' : 'border-line bg-surface text-ink-soft hover:text-ink'
+                }`}
+              >
+                <span aria-hidden className="text-xl leading-none sm:text-base">{t.emoji}</span>
+                <span className="w-full break-words sm:hidden">{t.short}</span>
+                <span className="hidden whitespace-nowrap sm:inline">{t.label}</span>
+                {data && (
+                  <span className={`rounded-full px-1.5 text-[10px] sm:text-[11px] ${on ? 'bg-white/25' : 'bg-overlay'}`}>{bnNum(counts[t.id])}</span>
+                )}
+              </button>
+            );
+          })}
         </div>
 
         {/* search + filters */}
-        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+        <div className="relative mt-4">
+          <svg className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>
+            <circle cx="11" cy="11" r="7" />
+            <path strokeLinecap="round" d="m20 20-3.5-3.5" />
+          </svg>
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
+            type="search"
+            enterKeyHint="search"
             placeholder={
-              tab === 'doctors' ? 'ডাক্তার, বিশেষজ্ঞতা বা চেম্বার খুঁজুন…' : tab === 'tests' ? 'টেস্ট বা সেন্টারের নাম খুঁজুন…' : 'নাম, এলাকা বা বিভাগ খুঁজুন…'
+              tab === 'doctors' ? 'ডাক্তার, বিশেষজ্ঞতা বা হাসপাতাল…' : tab === 'tests' ? 'টেস্ট বা সেন্টারের নাম…' : 'নাম বা এলাকা — বাংলা / English'
             }
-            className="min-h-12 min-w-0 flex-1 rounded-2xl border border-line bg-surface px-4 text-[15px] text-ink outline-none focus:border-brand"
+            className="min-h-12 w-full rounded-2xl border border-line bg-surface pl-12 pr-12 text-[15px] text-ink outline-none transition focus:border-brand [&::-webkit-search-cancel-button]:hidden"
             aria-label="খুঁজুন"
           />
+          {q && (
+            <button
+              type="button"
+              onClick={() => setQ('')}
+              aria-label="খোঁজা মুছুন"
+              className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-overlay text-sm text-ink-soft"
+            >
+              ✕
+            </button>
+          )}
         </div>
 
         {/* বিভাগ → জেলা */}
@@ -426,20 +461,40 @@ function Badge({ tone, children }: { tone: string; children: React.ReactNode }) 
   return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}>{children}</span>;
 }
 
-function CallButton({ phone, label = 'কল করুন' }: { phone?: string | null; label?: string }) {
+function CallButton({ phone, label = 'কল করুন', wide = false }: { phone?: string | null; label?: string; wide?: boolean }) {
   const first = (phone || '').split(/[,/]/)[0].replace(/[^0-9+]/g, '');
   if (!first) return null;
   return (
-    <a href={`tel:${first}`} className="btn-gradient inline-flex min-h-10 items-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white">
+    <a
+      href={`tel:${first}`}
+      className={`btn-gradient inline-flex items-center justify-center gap-1.5 rounded-xl px-4 text-sm font-bold text-white transition active:scale-[0.98] ${wide ? 'min-h-11 flex-[2]' : 'min-h-10'}`}
+    >
       <IconPhone className="h-4 w-4" /> {label}
+      {wide && <span className="hidden font-semibold opacity-80 min-[380px]:inline" dir="ltr">· {first}</span>}
     </a>
+  );
+}
+
+/** Long notes fold to two lines with "আরও দেখুন". */
+function Notes({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > 120;
+  return (
+    <div className="mt-1.5 text-sm text-ink-soft">
+      <p className={open || !long ? '' : 'line-clamp-2'}>{text}</p>
+      {long && (
+        <button type="button" onClick={() => setOpen((v) => !v)} className="mt-0.5 text-xs font-bold text-brand">
+          {open ? 'কম দেখুন' : 'আরও দেখুন'}
+        </button>
+      )}
+    </div>
   );
 }
 
 function ReportButton({ onClick }: { onClick: () => void }) {
   return (
-    <button onClick={onClick} className="inline-flex min-h-10 items-center rounded-xl px-3 text-xs font-bold text-ink-soft underline underline-offset-2 hover:text-ink">
-      তথ্য ভুল?
+    <button onClick={onClick} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl px-2 text-xs font-bold text-ink-soft hover:text-ink">
+      ⚠️ তথ্য ভুল?
     </button>
   );
 }
@@ -475,16 +530,6 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
           <span className="min-w-0 flex-1">{[f.address, f.district_name].filter(Boolean).join(', ')}</span>
         </p>
       )}
-      {hasMap && (
-        <button
-          type="button"
-          onClick={() => setMapOpen(true)}
-          data-testid="health-map-btn"
-          className="mt-2 inline-flex min-h-10 w-fit items-center gap-1.5 rounded-full bg-emerald-500/10 px-3.5 text-sm font-bold text-emerald-700 ring-1 ring-inset ring-emerald-500/25 transition hover:bg-emerald-500/15 dark:text-emerald-300"
-        >
-          🗺️ ম্যাপে দেখুন
-        </button>
-      )}
       {mapOpen && <MapModal f={f} onClose={() => setMapOpen(false)} />}
       {f.departments && (
         <p className="mt-1.5 text-sm text-ink">
@@ -492,12 +537,24 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
           {f.departments}
         </p>
       )}
-      {f.notes && <p className="mt-1.5 text-sm text-ink-soft">{f.notes}</p>}
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
-        <Verified at={f.verified_at} />
-        <div className="flex items-center gap-1">
+      {f.notes && <Notes text={f.notes} />}
+      <div className="mt-auto pt-4">
+        <div className="flex items-center justify-between gap-2">
+          <Verified at={f.verified_at} />
           <ReportButton onClick={() => onReport('facility', f.id, f.name)} />
-          <CallButton phone={f.phone} />
+        </div>
+        <div className="mt-2 flex gap-2">
+          <CallButton phone={f.phone} wide />
+          {hasMap && (
+            <button
+              type="button"
+              onClick={() => setMapOpen(true)}
+              data-testid="health-map-btn"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-500/10 px-3 text-sm font-bold text-emerald-300 ring-1 ring-inset ring-emerald-500/25 transition hover:bg-emerald-500/15"
+            >
+              🗺️ ম্যাপ
+            </button>
+          )}
         </div>
       </div>
     </article>
@@ -547,12 +604,16 @@ function DoctorCard({ d, onReport }: { d: HealthDoctor; onReport: (t: HealthTarg
           </div>
         )}
       </dl>
-      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
-        <Verified at={d.verified_at} />
-        <div className="flex items-center gap-1">
+      <div className="mt-auto pt-4">
+        <div className="flex items-center justify-between gap-2">
+          <Verified at={d.verified_at} />
           <ReportButton onClick={() => onReport('doctor', d.id, d.name)} />
-          <CallButton phone={d.serial_phone} label="সিরিয়াল" />
         </div>
+        {d.serial_phone && (
+          <div className="mt-2 flex">
+            <CallButton phone={d.serial_phone} label="সিরিয়াল নিন" wide />
+          </div>
+        )}
       </div>
     </article>
   );

@@ -41,21 +41,24 @@ export default function SectionHeader({
     const head = words.join(' ');
     const long = title.length > 34;
     return (
-      <div className={`pb-2 pt-4 lg:pt-8 ${className}`}>
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+      <div className={`pb-1 pt-2 sm:pb-2 sm:pt-4 lg:pt-8 ${className}`}>
+        <div className="flex flex-col gap-4 sm:gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="min-w-0">
-            <span className={`mb-5 inline-flex h-12 w-12 items-center justify-center rounded-2xl ${tileClassName}`}>
-              {icon}
-            </span>
-            <h1
-              className={`font-bold tracking-tight text-ink ${
-                long ? 'text-2xl leading-snug sm:text-4xl' : 'text-3xl leading-tight sm:text-5xl'
-              }`}
-            >
-              {head ? `${head} ` : null}
-              <span className="text-gradient">{tail}</span>
-            </h1>
-            {subtitle ? <p className="mt-4 max-w-2xl text-base leading-relaxed text-ink-soft">{subtitle}</p> : null}
+            {/* phones: icon beside a smaller title, so the content starts higher */}
+            <div className="flex items-center gap-3 sm:block">
+              <span className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl sm:mb-5 sm:h-12 sm:w-12 ${tileClassName}`}>
+                {icon}
+              </span>
+              <h1
+                className={`min-w-0 font-bold tracking-tight text-ink ${
+                  long ? 'text-xl leading-snug sm:text-4xl' : 'text-[1.75rem] leading-tight sm:text-5xl'
+                }`}
+              >
+                {head ? `${head} ` : null}
+                <span className="text-gradient">{tail}</span>
+              </h1>
+            </div>
+            {subtitle ? <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-ink-soft sm:mt-4 sm:text-base">{subtitle}</p> : null}
           </div>
           {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
         </div>

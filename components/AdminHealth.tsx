@@ -829,7 +829,7 @@ function DetailModal({
         </dl>
         <div className="flex gap-2 border-t border-line p-4">
           {mapUrl && (
-            <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-emerald-500/15 px-3 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+            <a href={mapUrl} target="_blank" rel="noopener noreferrer" className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-emerald-500/15 px-3 text-sm font-bold text-emerald-300">
               🗺️ ম্যাপে দেখুন
             </a>
           )}
