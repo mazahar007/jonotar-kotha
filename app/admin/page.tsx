@@ -271,9 +271,28 @@ function AdminPageInner() {
     return String(r.title ?? r.name ?? r.label ?? r.area ?? `#${r.id}`);
   }
 
+  // Reload keeps the admin on the same page: the open section lives in the
+  // URL (?tab=…) and is restored on load.
+  useEffect(() => {
+    const t = new URLSearchParams(window.location.search).get('tab');
+    if (t && t !== 'dashboard' && TABS.some((x) => x.id === t)) {
+      setTab(t as Tab);
+      const group = NAV_GROUPS.find((g) => g.tabs.includes(t as Tab));
+      if (group) setOpenGroups(new Set([group.title]));
+    }
+  }, []);
+
   /** Open a section from the sidebar or a dashboard shortcut. */
   function go(t: string, add = false) {
     setTab(t as Tab);
+    try {
+      const url = new URL(window.location.href);
+      if (t === 'dashboard') url.searchParams.delete('tab');
+      else url.searchParams.set('tab', t);
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    } catch {
+      /* ignore */
+    }
     setAddNext(add);
     setNavOpen(false);
     // Arriving from a dashboard shortcut: open the group that holds the page
