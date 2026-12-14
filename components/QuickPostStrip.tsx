@@ -1,10 +1,9 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
+import { useEffect, useRef, useState } from 'react';
+import { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
 import LoginPromptModal from '@/components/LoginPromptModal';
-import { IconPin } from '@/components/icons';
 import { useMember } from '@/lib/member';
 import { announceBadges } from '@/lib/badges-client';
 import { PRESETS, type Preset } from '@/lib/presets';
@@ -51,13 +50,23 @@ function areaQuery(sel: LocationSelection): string {
   return p.toString();
 }
 
-export default function QuickPostStrip({ onPosted }: { onPosted?: () => void }) {
+/**
+ * Where a tap posts: the area the list is showing (the page's এলাকা-বার),
+ * or — when that is "সব এলাকা" — the member's own current area. One area
+ * control on the page, not two.
+ */
+export default function QuickPostStrip({
+  onPosted,
+  area,
+  areaLabel,
+}: {
+  onPosted?: () => void;
+  area?: LocationSelection | null;
+  areaLabel?: string;
+}) {
   const { member } = useMember();
-
-  const [customArea, setCustomArea] = useState<LocationSelection | null>(null);
-  const [customLabel, setCustomLabel] = useState<string | null>(null);
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [pickerSel, setPickerSel] = useState<LocationSelection>(EMPTY_LOCATION);
+  const customArea = area && Object.values(area).some((v) => v != null) ? area : null;
+  const customLabel = customArea ? areaLabel || null : null;
 
   const [showLogin, setShowLogin] = useState(false);
   const [pendingPreset, setPendingPreset] = useState<Preset | null>(null);
@@ -80,28 +89,6 @@ export default function QuickPostStrip({ onPosted }: { onPosted?: () => void }) 
   const targetLabel = customArea
     ? (customLabel ?? 'নির্বাচিত এলাকা')
     : (member?.current_breadcrumb || 'এলাকা');
-
-  const resolveLabel = useCallback(async (sel: LocationSelection) => {
-    try {
-      const res = await fetch(`/api/roads/quick-post?${areaQuery(sel)}`);
-      const data = await res.json().catch(() => null);
-      setCustomLabel(data && typeof data.label === 'string' ? data.label : 'নির্বাচিত এলাকা');
-    } catch {
-      setCustomLabel('নির্বাচিত এলাকা');
-    }
-  }, []);
-
-  function openPicker() {
-    setPickerSel(customArea ?? (member ? member.current : EMPTY_LOCATION));
-    setPickerOpen(true);
-  }
-
-  function confirmPicker() {
-    setCustomArea(pickerSel);
-    setCustomLabel(null);
-    setPickerOpen(false);
-    void resolveLabel(pickerSel);
-  }
 
   async function post(preset: Preset) {
     if (member === undefined) return; // still resolving session
@@ -170,18 +157,6 @@ export default function QuickPostStrip({ onPosted }: { onPosted?: () => void }) 
           ✍️ বিস্তারিত পোস্ট
         </Link>
       </div>
-      <div className="mt-2 flex min-w-0 items-center gap-1.5 rounded-xl bg-overlay px-3 text-xs font-semibold text-ink-soft">
-        <IconPin className="h-3.5 w-3.5 shrink-0 text-brand" />
-        <span className="block w-0 min-w-0 flex-1 truncate whitespace-nowrap">{targetLabel}-এ পোস্ট হবে</span>
-        <button
-          type="button"
-          onClick={openPicker}
-          className="min-h-10 shrink-0 whitespace-nowrap px-1 font-bold text-brand underline underline-offset-2 transition active:scale-95"
-        >
-          বদলাও
-        </button>
-      </div>
-
       <div className="mt-3 grid grid-cols-3 gap-2">
         {STRIP_PRESETS.map((p) => {
           const meta = ROAD_STATUS_META[p.status];
@@ -204,39 +179,17 @@ export default function QuickPostStrip({ onPosted }: { onPosted?: () => void }) 
         })}
       </div>
 
-      <p className="mt-2 text-[11px] text-ink-soft">
-        {member
-          ? 'ট্যাপ করলেই আপনার এলাকায় পোস্ট হয়ে যাবে — কোনো লেখা লাগবে না।'
-          : 'পোস্ট করতে প্রথমে লগিন করুন।'}
+      <p className="mt-2.5 text-xs leading-relaxed text-ink-soft">
+        {member ? (
+          <>
+            ট্যাপ করলেই <b className="text-ink" data-testid="quickpost-target">📍 {targetLabel}</b>-এ পোস্ট হবে — কোনো লেখা লাগবে না।
+            {!customArea && ' অন্য এলাকায় দিতে ওপরে এলাকা বদলান।'}
+          </>
+        ) : (
+          'পোস্ট করতে প্রথমে লগিন করুন।'
+        )}
       </p>
       {error && <p className="mt-1 text-xs font-bold text-brand">{error}</p>}
-
-      {/* Area picker */}
-      {pickerOpen && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label="এলাকা বেছে নিন">
-          <button type="button" aria-label="বন্ধ করুন" onClick={() => setPickerOpen(false)} className="absolute inset-0 bg-black/50" />
-          <div className="relative w-full max-w-md rounded-t-3xl bg-surface p-5 pb-8 shadow-2xl sm:rounded-3xl">
-            <h3 className="mb-3 font-bold text-ink">কোন এলাকায় পোস্ট করবেন?</h3>
-            <LocationPicker value={pickerSel} onChange={setPickerSel} />
-            <div className="mt-4 flex gap-2">
-              <button
-                type="button"
-                onClick={confirmPicker}
-                className="flex min-h-12 flex-1 items-center justify-center rounded-2xl btn-gradient font-bold text-white transition active:scale-[0.98]"
-              >
-                ঠিক আছে
-              </button>
-              <button
-                type="button"
-                onClick={() => setPickerOpen(false)}
-                className="min-h-12 rounded-2xl bg-cream px-5 font-bold text-ink transition active:scale-[0.98]"
-              >
-                বাতিল
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* Login prompt — Phase 17: after login, land on /roads/submit with
           the tapped preset + area prefilled. */}

@@ -144,12 +144,14 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
     }`;
 
   /* One-tap post strip at section top (members only) */
-  const quickPost = canPost ? <QuickPostStrip onPosted={refetch} /> : null;
+  // posts go to the area the list shows (or the member's own area for "সব এলাকা")
+  const quickPost = canPost ? <QuickPostStrip onPosted={refetch} area={scope.sel} areaLabel={scope.label} /> : null;
+  const areaBar = <AreaScopeBar scope={scope} compact={isHome} noun="রাস্তার অবস্থা" />;
 
   const filters = (
     <>
-      {/* Shared area filter (same bar as the reports) */}
-      <AreaScopeBar scope={scope} compact={isHome} noun="রাস্তার অবস্থা" />
+      {/* Shared area filter (same bar as the reports); on /roads it sits above the one-tap box */}
+      {isHome && areaBar}
 
       {/* One status-filter chip row for the merged list */}
       {items !== null && items.length > 0 && (
@@ -227,6 +229,7 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
   if (!isHome)
     return (
       <div className="space-y-6">
+        {areaBar}
         {quickPost}
         {filters}
         {list}
