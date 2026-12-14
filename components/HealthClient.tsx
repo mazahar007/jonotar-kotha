@@ -648,8 +648,8 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
         </div>
       </div>
       {place.text && (
-        <p className="mt-3 flex items-start gap-1.5 text-sm text-ink-soft">
-          <IconPin className="mt-0.5 h-4 w-4 shrink-0" />
+        <p className="mt-3 flex items-start gap-2 rounded-xl border border-sky-500/20 bg-sky-500/[0.07] px-3 py-2.5 text-sm leading-relaxed text-ink" data-testid="health-address">
+          <IconPin className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" />
           <span className="min-w-0 flex-1">
             {place.text}
             {place.approx && (
@@ -680,9 +680,9 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
               type="button"
               onClick={() => setMapOpen(true)}
               data-testid="health-map-btn"
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-500/10 px-3 text-sm font-bold text-emerald-300 ring-1 ring-inset ring-emerald-500/25 transition hover:bg-emerald-500/15"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-500/10 px-3 text-sm font-bold text-emerald-300 ring-1 ring-inset ring-emerald-500/25 transition hover:bg-emerald-500/15"
             >
-              🗺️ ম্যাপে দেখুন
+              <span aria-hidden>🗺️</span> ম্যাপ
             </button>
           )}
         </div>
