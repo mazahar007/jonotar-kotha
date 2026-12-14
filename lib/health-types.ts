@@ -53,6 +53,8 @@ export interface HealthFacility {
   registry_type?: string;
   name_en?: string;
   upazila?: string;
+  /** Approximate neighbourhood from OpenStreetMap place names (registry rows; schema-v30). */
+  approx_area?: string | null;
   district_name?: string | null;
   division_id?: number | null;
   division_name?: string | null;
@@ -227,6 +229,20 @@ export function priceLabel(min: number | null, max: number | null, bn: (n: numbe
   if (min != null && max != null && max !== min) return `${f(min)}–${f(max)} টাকা`;
   const one = min ?? max;
   return one != null ? `${f(one)} টাকা` : '';
+}
+
+/** The place line on a facility card: a typed address comes first, then the
+ *  approximate OpenStreetMap area, the registry area and the district. */
+export function facilityPlace(f: { address?: string; approx_area?: string | null; area?: string; district_name?: string | null }): { text: string; approx: boolean } {
+  const addr = (f.address ?? '').trim();
+  const approx = !addr && Boolean(f.approx_area && f.approx_area.trim());
+  const parts = addr ? [addr, f.district_name] : [approx ? f.approx_area : null, f.area, f.district_name];
+  const seen = new Set<string>();
+  const text = parts
+    .map((x) => (x ?? '').trim())
+    .filter((x) => x && !seen.has(x) && (seen.add(x), true))
+    .join(', ');
+  return { text, approx };
 }
 
 /** Text Google Maps searches for when no exact link is saved. */

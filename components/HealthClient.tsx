@@ -18,7 +18,8 @@ import {
   type HealthFacility,
   type HealthTarget,
   type HealthTest, FACILITY_TYPES, mapEmbedUrl, mapOpenUrl, facilityType, type FacilityType,
-  type RegistryPage, isRegistry, registryTypeBn } from '@/lib/health-types';
+  type RegistryPage, isRegistry, registryTypeBn, facilityPlace,
+} from '@/lib/health-types';
 
 type Tab = 'hospitals' | 'doctors' | 'tests' | 'pharmacy' | 'ambulance';
 const TABS: { id: Tab; label: string; short: string; emoji: string }[] = [
@@ -533,6 +534,14 @@ function RegistrySection({ reg, onPage, onReport }: { reg: RegistryPage | null; 
             ))}
           </div>
           <Pager page={reg.page} pages={reg.pages} onPage={onPage} testId="health-registry-pager" />
+          {reg.rows.some((f) => f.approx_area && !(f.address ?? '').trim()) && (
+            <p className="mt-3 text-[11px] text-ink-soft" data-testid="health-osm-credit">
+              আনুমানিক এলাকার নাম OpenStreetMap থেকে:{' '}
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">
+                © OpenStreetMap contributors
+              </a>
+            </p>
+          )}
         </>
       )}
     </section>
@@ -610,7 +619,7 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
   const fromRegistry = isRegistry(f);
   const [mapOpen, setMapOpen] = useState(false);
   const hasMap = f.kind !== 'ambulance' && Boolean(f.address || f.map_url || fromRegistry);
-  const place = fromRegistry ? [f.area, f.district_name] : [f.address, f.district_name];
+  const place = facilityPlace(f);
   return (
     <article className="flex min-w-0 flex-col rounded-3xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-start gap-3">
@@ -638,10 +647,17 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
           </div>
         </div>
       </div>
-      {place.some(Boolean) && (
+      {place.text && (
         <p className="mt-3 flex items-start gap-1.5 text-sm text-ink-soft">
           <IconPin className="mt-0.5 h-4 w-4 shrink-0" />
-          <span className="min-w-0 flex-1">{place.filter(Boolean).join(', ')}</span>
+          <span className="min-w-0 flex-1">
+            {place.text}
+            {place.approx && (
+              <span className="ml-1.5 inline-block rounded-md bg-overlay px-1.5 py-px align-middle text-[11px] font-semibold text-ink-soft" title="OpenStreetMap-এর ম্যাপ থেকে কাছের এলাকার নাম, ভুল হতে পারে">
+                আনুমানিক এলাকা
+              </span>
+            )}
+          </span>
         </p>
       )}
       {mapOpen && <MapModal f={f} onClose={() => setMapOpen(false)} />}
@@ -666,7 +682,7 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
               data-testid="health-map-btn"
               className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl bg-emerald-500/10 px-3 text-sm font-bold text-emerald-300 ring-1 ring-inset ring-emerald-500/25 transition hover:bg-emerald-500/15"
             >
-              🗺️ ম্যাপ
+              🗺️ ম্যাপে দেখুন
             </button>
           )}
         </div>
@@ -871,7 +887,7 @@ function MapModal({ f, onClose }: { f: HealthFacility; onClose: () => void }) {
         <div className="flex items-start justify-between gap-3 p-4">
           <div className="min-w-0">
             <p className="font-bold leading-snug text-ink">{f.name}</p>
-            <p className="mt-0.5 text-xs text-ink-soft">{[f.address, f.area, f.district_name].filter(Boolean).join(', ')}</p>
+            <p className="mt-0.5 text-xs text-ink-soft">{facilityPlace(f).text}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="বন্ধ করুন" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-overlay text-ink">✕</button>
         </div>
