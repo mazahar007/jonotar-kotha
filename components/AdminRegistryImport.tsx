@@ -45,7 +45,7 @@ const BATCH = 500;
 /**
  * Admin: import the DGHS Facility Registry CSV (bd-health-db *_facilities.csv).
  * Rows go in as "DGHS রেজিস্ট্রি — যাচাই করা হয়নি"; a row already imported is
- * skipped, and nothing the admin added is changed.
+ * replaced with the newer data, and nothing the admin added is changed.
  */
 export default function AdminRegistryImport({ onDone }: { onDone?: () => void }) {
   const [busy, setBusy] = useState(false);
@@ -57,8 +57,9 @@ export default function AdminRegistryImport({ onDone }: { onDone?: () => void })
     try {
       const rows = parseCsv(await file.text());
       if (!rows.length || !('Registry ID' in rows[0])) throw new Error('এই ফাইলে DGHS রেজিস্ট্রির কলাম (Registry ID) নেই');
-      let inserted = 0;
+      let saved = 0;
       let skipped = 0;
+      let matched = 0;
       for (let i = 0; i < rows.length; i += BATCH) {
         setStatus({ ok: true, text: `${bnNum(Math.min(i + BATCH, rows.length))} / ${bnNum(rows.length)} পাঠানো হচ্ছে…` });
         const res = await fetch('/api/admin/health/import', {
@@ -68,13 +69,13 @@ export default function AdminRegistryImport({ onDone }: { onDone?: () => void })
         });
         const d = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(`${bnNum(i)} সারির পরে থেমে গেছে: ${d.error || 'ইমপোর্ট করা যায়নি'}`);
-        inserted += d.inserted ?? 0;
+        saved += d.saved ?? 0;
         skipped += d.skipped ?? 0;
+        matched += d.matched_verified ?? 0;
       }
-      const dup = rows.length - inserted - skipped;
       setStatus({
         ok: true,
-        text: `শেষ: ${bnNum(rows.length)}টি সারির মধ্যে নতুন যোগ হয়েছে ${bnNum(inserted)}টি${dup > 0 ? `, আগে থেকেই ছিল ${bnNum(dup)}টি` : ''}${skipped ? `, নাম/আইডি না থাকায় বাদ ${bnNum(skipped)}টি` : ''}।`,
+        text: `শেষ: ${bnNum(rows.length)}টি সারির মধ্যে যোগ/হালনাগাদ হয়েছে ${bnNum(saved)}টি${matched ? `, আপনার যাচাই করা তালিকায় আগে থেকেই আছে বলে বাদ ${bnNum(matched)}টি` : ''}${skipped ? `, নাম/আইডি না থাকায় বাদ ${bnNum(skipped)}টি` : ''}।`,
       });
       onDone?.();
     } catch (e) {
@@ -87,7 +88,7 @@ export default function AdminRegistryImport({ onDone }: { onDone?: () => void })
   return (
     <div className="rounded-2xl border border-line bg-surface p-3.5 text-xs leading-relaxed text-ink-soft" data-testid="health-registry-import">
       <p>
-        🗂️ <b className="text-ink">DGHS রেজিস্ট্রি ইমপোর্ট (CSV)</b> — সরকারি ফ্যাসিলিটি রেজিস্ট্রির ফাইল থেকে প্রতিষ্ঠান যোগ হবে, পাবলিক পেজে “যাচাই করা হয়নি” লেবেলসহ। আগে যোগ হওয়া সারি আবার যোগ হবে না, আর আপনার নিজের যোগ করা তথ্য বদলাবে না।
+        🗂️ <b className="text-ink">DGHS রেজিস্ট্রি ইমপোর্ট (CSV)</b> — সরকারি ফ্যাসিলিটি রেজিস্ট্রির ফাইল থেকে প্রতিষ্ঠান যোগ হবে, পাবলিক পেজে “যাচাই করা হয়নি” লেবেলসহ। একই প্রতিষ্ঠান আবার এলে নতুন তথ্য দিয়ে বদলে যাবে, আর আপনার নিজের যোগ করা তথ্য বদলাবে না।
       </p>
       <label className={`mt-2 inline-flex min-h-10 cursor-pointer items-center rounded-xl bg-overlay px-4 text-sm font-bold text-ink ${busy ? 'pointer-events-none opacity-50' : ''}`}>
         {busy ? 'ইমপোর্ট চলছে…' : 'CSV ফাইল বেছে নিন'}

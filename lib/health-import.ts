@@ -1,11 +1,13 @@
 import { getSupabase } from './supabase';
 import { REGISTRY_SOURCE, type FacilityKind } from './health-types';
+import { REGISTRY_MATCHES_VERIFIED } from './health-registry-skip';
 
 /**
  * Import of the DGHS Facility Registry export (bd-health-db CSV columns) into
  * health_facilities as source = 'dghs_registry', verified_at = null.
- * Rows already there (same registry id) are skipped, never updated, and no
- * other row is touched.
+ * A registry id already imported is replaced with the newer data (upsert on
+ * dghs_registry_id). Places the admin already added and checked
+ * (REGISTRY_MATCHES_VERIFIED) are skipped, and no admin row is ever touched.
  */
 
 export type RegistryCsvRow = Record<string, string>;
@@ -75,8 +77,13 @@ export async function importRegistryRows(rows: RegistryCsvRow[]) {
   const { district, upazila } = await lookup();
   const out: Record<string, unknown>[] = [];
   let skipped = 0;
+  let matchedVerified = 0;
   for (const r of rows) {
     const regId = Number((r['Registry ID'] ?? '').trim());
+    if (REGISTRY_MATCHES_VERIFIED[regId]) {
+      matchedVerified++;
+      continue;
+    }
     const nameEn = cut(r['Name'], 150);
     const nameBn = cut(r['Name (Bangla)'], 150);
     if (!Number.isInteger(regId) || regId <= 0 || !(nameBn || nameEn)) {
@@ -113,11 +120,13 @@ export async function importRegistryRows(rows: RegistryCsvRow[]) {
       verified_at: null,
     });
   }
-  if (out.length === 0) return { received: rows.length, inserted: 0, skipped };
+  if (out.length === 0) return { received: rows.length, saved: 0, skipped, matched_verified: matchedVerified };
+  // the same registry id twice in one batch would make one upsert fail: keep the last
+  const unique = [...new Map(out.map((o) => [o.dghs_registry_id, o])).values()];
   const { data, error } = await sb
     .from('health_facilities')
-    .upsert(out, { onConflict: 'dghs_registry_id', ignoreDuplicates: true })
+    .upsert(unique, { onConflict: 'dghs_registry_id' })
     .select('id');
   if (error) throw new Error(`সংরক্ষণ করা যায়নি: ${error.message}`.slice(0, 300));
-  return { received: rows.length, inserted: data?.length ?? 0, skipped };
+  return { received: rows.length, saved: data?.length ?? 0, skipped, matched_verified: matchedVerified };
 }
