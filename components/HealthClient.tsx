@@ -25,7 +25,7 @@ type Tab = 'hospitals' | 'doctors' | 'tests' | 'pharmacy' | 'ambulance';
 const TABS: { id: Tab; label: string; short: string; emoji: string }[] = [
   { id: 'hospitals', label: 'হাসপাতাল ও ক্লিনিক', short: 'হাসপাতাল', emoji: '🏥' },
   { id: 'doctors', label: 'ডাক্তারের চেম্বার', short: 'ডাক্তার', emoji: '👨‍⚕️' },
-  { id: 'tests', label: 'টেস্টের খরচ', short: 'টেস্টের দাম', emoji: '🧪' },
+  { id: 'tests', label: 'টেস্টের খরচ', short: 'টেস্ট', emoji: '🧪' },
   { id: 'pharmacy', label: 'ফার্মেসি', short: 'ফার্মেসি', emoji: '💊' },
   { id: 'ambulance', label: 'অ্যাম্বুলেন্স', short: 'অ্যাম্বুলেন্স', emoji: '🚑' },
 ];
@@ -207,12 +207,14 @@ export default function HealthClient() {
 
   // DGHS registry: paged on the server (≈৩৮ হাজার) with the same filters
   const [reg, setReg] = useState<RegistryPage | null>(null);
-  const [rpage, setRpage] = useState(1);
-  const regTop = useRef<HTMLDivElement | null>(null);
-  useEffect(() => setRpage(1), [q, division, district, area, ftype]);
+  // One list: the checked places first, then the registry, one pager.
+  const mStart = (page - 1) * PER_PAGE;
+  const vPage = hospitals.slice(mStart, mStart + PER_PAGE);
+  const regNeed = PER_PAGE - vPage.length;
+  const regOffset = Math.max(0, mStart - hospitals.length);
   useEffect(() => {
     if (!hasRegistry || tab !== 'hospitals') return;
-    const u = new URLSearchParams({ page: String(rpage) });
+    const u = new URLSearchParams({ offset: String(regOffset), limit: String(Math.max(1, regNeed)) });
     if (division !== 'all') u.set('division', String(division));
     if (district !== 'all') u.set('district', String(district));
     if (area !== 'all') u.set('area', area);
@@ -229,14 +231,7 @@ export default function HealthClient() {
       live = false;
       clearTimeout(t);
     };
-  }, [hasRegistry, tab, rpage, q, division, district, area, ftype]);
-  function turnRegPage(p: number) {
-    setRpage(p);
-    requestAnimationFrame(() => {
-      const el = regTop.current;
-      if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 110, behavior: 'smooth' });
-    });
-  }
+  }, [hasRegistry, tab, regOffset, regNeed, q, division, district, area, ftype]);
   const regTypeCount = (t: FacilityType) => reg?.type_counts?.[t] ?? 0;
 
   return (
@@ -289,7 +284,10 @@ export default function HealthClient() {
                 <span className="w-full break-words sm:hidden">{t.short}</span>
                 <span className="hidden whitespace-nowrap sm:inline">{t.label}</span>
                 {data && (
-                  <span className={`rounded-full px-1.5 text-[10px] sm:text-[11px] ${on ? 'bg-white/25' : 'bg-overlay'}`}>{bnNum(counts[t.id])}</span>
+                  <span title={bnNum(counts[t.id])} className={`max-w-full truncate rounded-full px-1.5 text-[10px] sm:text-[11px] ${on ? 'bg-white/25' : 'bg-overlay'}`}>
+                    <span className="sm:hidden">{shortCount(counts[t.id])}</span>
+                    <span className="hidden sm:inline">{bnNum(counts[t.id])}</span>
+                  </span>
                 )}
               </button>
             );
@@ -408,19 +406,15 @@ export default function HealthClient() {
             <Empty soon={!!data.needs_sql} />
           ) : tab === 'hospitals' ? (
             hasRegistry ? (
-              <>
-                {hospitals.length > 0 && (
-                  <section className="mb-8" data-testid="health-verified">
-                    <h2 className="mb-3 flex items-center gap-1.5 text-base font-bold text-ink">
-                      <IconCheck className="h-4 w-4 text-emerald-500" /> যাচাই করা তথ্য
-                    </h2>
-                    <List items={hospitals} page={page} onPage={turnPage} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
-                  </section>
-                )}
-                <div ref={regTop}>
-                  <RegistrySection reg={reg} onPage={turnRegPage} onReport={onReport} />
-                </div>
-              </>
+              <MergedList
+                verified={vPage}
+                verifiedTotal={hospitals.length}
+                reg={reg}
+                regRows={regNeed > 0 && reg ? reg.rows.slice(0, regNeed) : []}
+                page={page}
+                onPage={turnPage}
+                onReport={onReport}
+              />
             ) : (
               <List items={hospitals} page={page} onPage={turnPage} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
             )
@@ -504,45 +498,77 @@ function List<T>({ items, render, page, onPage }: { items: T[]; render: (x: T) =
   );
 }
 
-/** DGHS registry list: one server page at a time, clearly marked as not checked. */
-function RegistrySection({ reg, onPage, onReport }: { reg: RegistryPage | null; onPage: (p: number) => void; onReport: (t: HealthTarget, id: number, label: string) => void }) {
+/** 35550 → "৩৬হা" on phones, so the tab tile never overflows. */
+function shortCount(n: number): string {
+  if (n < 1000) return bnNum(n);
+  return `${bnNum(n < 10000 ? (Math.round(n / 100) / 10).toString() : Math.round(n / 1000))}হা`;
+}
+
+/**
+ * Hospitals tab with the DGHS registry: ONE list and ONE pager — the places we
+ * checked first, then the registry's (marked "যাচাই করা হয়নি").
+ */
+function MergedList({
+  verified,
+  verifiedTotal,
+  reg,
+  regRows,
+  page,
+  onPage,
+  onReport,
+}: {
+  verified: HealthFacility[];
+  verifiedTotal: number;
+  reg: RegistryPage | null;
+  regRows: HealthFacility[];
+  page: number;
+  onPage: (p: number) => void;
+  onReport: (t: HealthTarget, id: number, label: string) => void;
+}) {
+  const regTotal = reg?.total ?? 0;
+  const total = verifiedTotal + regTotal;
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const from = (page - 1) * PER_PAGE + 1;
+  const to = from - 1 + verified.length + regRows.length;
+  if (reg && total === 0) return <NoMatch />;
   return (
-    <section data-testid="health-registry">
-      <h2 className="text-base font-bold text-ink">🗂️ সরকারি রেজিস্ট্রির তালিকা</h2>
-      <p className="mb-3 mt-1 flex items-start gap-1.5 text-xs leading-relaxed text-ink-soft">
-        <IconAlert className="mt-px h-3.5 w-3.5 shrink-0 text-amber-500" />
-        <span>
-          স্বাস্থ্য অধিদপ্তরের (DGHS) ফ্যাসিলিটি রেজিস্ট্রি থেকে নেওয়া। আমরা এগুলো <b className="text-ink">যাচাই করিনি</b> — ফোন নম্বর বা ঠিকানা পুরনো হতে পারে।
-        </span>
-      </p>
-      {reg === null ? (
-        <div className="grid gap-3 md:grid-cols-2">
-          {[0, 1].map((i) => (
-            <div key={i} className="h-36 animate-pulse rounded-3xl bg-overlay" />
-          ))}
-        </div>
-      ) : reg.total === 0 ? (
-        <NoMatch />
-      ) : (
-        <>
-          <p className="mb-3 text-xs font-semibold text-ink-soft">
-            মোট {bnNum(reg.total)}টি · দেখানো হচ্ছে {bnNum((reg.page - 1) * PER_PAGE + 1)}–{bnNum(Math.min(reg.page * PER_PAGE, reg.total))}
-          </p>
-          <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
-            {reg.rows.map((f) => (
-              <FacilityCard key={f.id} f={f} onReport={onReport} />
-            ))}
+    <section data-testid="health-merged">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <p className="text-xs font-semibold text-ink-soft" data-testid="health-merged-count">
+          মোট {bnNum(total)}টি{to >= from ? ` · দেখানো হচ্ছে ${bnNum(from)}–${bnNum(to)}` : ''}
+        </p>
+        <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-ink-soft">
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
+            <IconCheck className="h-3 w-3" /> যাচাই করা {bnNum(verifiedTotal)}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-amber-300">🗂️ রেজিস্ট্রি {bnNum(regTotal)}</span>
+        </p>
+      </div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
+        {verified.map((f) => (
+          <FacilityCard key={f.id} f={f} onReport={onReport} />
+        ))}
+        {regRows.length > 0 && (
+          <div className="flex items-start gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/[0.07] p-3 text-xs leading-relaxed text-ink md:col-span-2" data-testid="health-registry-note">
+            <IconAlert className="mt-px h-4 w-4 shrink-0 text-amber-500" />
+            <span>
+              <b>সরকারি রেজিস্ট্রির তালিকা</b> — স্বাস্থ্য অধিদপ্তরের (DGHS) ফ্যাসিলিটি রেজিস্ট্রি থেকে নেওয়া, আমরা <b>যাচাই করিনি</b>। ফোন নম্বর বা ঠিকানা পুরনো হতে পারে।
+            </span>
           </div>
-          <Pager page={reg.page} pages={reg.pages} onPage={onPage} testId="health-registry-pager" />
-          {reg.rows.some((f) => f.approx_area && !(f.address ?? '').trim()) && (
-            <p className="mt-3 text-[11px] text-ink-soft" data-testid="health-osm-credit">
-              আনুমানিক এলাকার নাম OpenStreetMap থেকে:{' '}
-              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">
-                © OpenStreetMap contributors
-              </a>
-            </p>
-          )}
-        </>
+        )}
+        {regRows.map((f) => (
+          <FacilityCard key={f.id} f={f} onReport={onReport} />
+        ))}
+        {reg === null && verified.length < PER_PAGE && [0, 1].map((i) => <div key={i} className="h-36 animate-pulse rounded-3xl bg-overlay" />)}
+      </div>
+      <Pager page={page} pages={pages} onPage={onPage} testId="health-pager" />
+      {regRows.some((f) => f.approx_area && !(f.address ?? '').trim()) && (
+        <p className="mt-3 text-[11px] text-ink-soft" data-testid="health-osm-credit">
+          আনুমানিক এলাকার নাম OpenStreetMap থেকে:{' '}
+          <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">
+            © OpenStreetMap contributors
+          </a>
+        </p>
       )}
     </section>
   );

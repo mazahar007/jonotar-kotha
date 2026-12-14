@@ -28,6 +28,8 @@ export async function GET(req: NextRequest) {
       type: FACILITY_TYPES.some((t) => t.key === type) ? (type as FacilityType) : null,
       q: s.get('q') ?? '',
       page: id(s.get('page')) ?? 1,
+      offset: s.get('offset') != null ? (id(s.get('offset')) ?? 0) : undefined,
+      limit: id(s.get('limit')) ?? undefined,
     })
   );
 }
