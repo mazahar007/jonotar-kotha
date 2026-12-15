@@ -228,6 +228,43 @@ const DOCTOR_LIST_COLS =
   'id,name,specialty,degrees,facility_id,chamber,days,time_text,fee_min,fee_max,serial_phone,district_id,verified_at,created_at,photo_url,source,designation,organization,workplace,branch_name,area,source_url';
 
 /** Doctors from published lists (not checked), filtered by place + search, a slice at a time. */
+/**
+ * How many listed doctors per বিশেষজ্ঞতা for the same place / kind / search
+ * (the specialty itself is not filtered). Reads only the specialty column.
+ */
+export async function getDoctorSpecialtyCounts(p: DoctorListQuery): Promise<{ specialty: string; n: number }[]> {
+  const sb = getSupabase();
+  if (!sb) return [];
+  const geo = await districtNames();
+  let districtIds: number[] | null = null;
+  if (p.district) districtIds = [p.district];
+  else if (p.division) districtIds = [...geo.district.entries()].filter(([, v]) => v.division_id === p.division).map(([id]) => id);
+  let facIds: number[] | null = null;
+  if (!p.facility && p.type) facIds = (await getDoctorFacilities({ division: p.division, district: p.district, area: p.area, type: p.type })).map((f) => f.id).slice(0, 800);
+  const term = cleanSearch(p.q);
+  const counts = new Map<string, number>();
+  for (let from = 0; from < 20000; from += 1000) {
+    let qb = sb.from('health_doctors').select('specialty').eq('source', DOCTOR_LIST_SOURCE);
+    if (districtIds) qb = qb.in('district_id', districtIds.length ? districtIds : [-1]);
+    if (p.area) qb = qb.eq('area', p.area);
+    if (p.facility) qb = qb.eq('facility_id', p.facility);
+    else if (facIds) qb = qb.in('facility_id', facIds.length ? facIds : [-1]);
+    if (term) {
+      const like = `%${term}%`;
+      qb = qb.or(['name', 'specialty', 'degrees', 'designation', 'branch_name', 'organization', 'workplace', 'area'].map((c) => `${c}.ilike.${like}`).join(','));
+    }
+    const r = await qb.order('id').range(from, from + 999);
+    if (r.error) break;
+    const rows = (r.data ?? []) as { specialty: string | null }[];
+    for (const x of rows) {
+      const k = (x.specialty ?? '').trim();
+      if (k) counts.set(k, (counts.get(k) ?? 0) + 1);
+    }
+    if (rows.length < 1000) break;
+  }
+  return [...counts.entries()].map(([specialty, n]) => ({ specialty, n }));
+}
+
 export async function getDoctorListPage(p: DoctorListQuery): Promise<DoctorListPage> {
   const sb = getSupabase();
   if (!sb) return { rows: [], total: 0 };

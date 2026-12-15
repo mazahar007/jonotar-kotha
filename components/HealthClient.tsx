@@ -194,7 +194,6 @@ export default function HealthClient() {
   const hospitals = ftype === 'all' ? hospitalsAll : hospitalsAll.filter((f) => facilityType(f) === ftype);
   const pharmacies = facilities(['pharmacy']).filter((f) => !nightOnly || f.open_night || f.is_24h);
   const ambulances = facilities(['ambulance']);
-  const specialties = useMemo(() => [...new Set((data?.doctors ?? []).map((d) => d.specialty).filter(Boolean))].sort(), [data]);
   const facById = useMemo(() => new Map((data?.facilities ?? []).map((f) => [f.id, f])), [data]);
   const docFacOk = (fid: number | null | undefined) => {
     if (dFacility !== 'all') return fid === dFacility;
@@ -202,13 +201,14 @@ export default function HealthClient() {
     const f = fid ? facById.get(fid) : undefined;
     return !!f && facilityType(f) === dType;
   };
-  const doctors = (data?.doctors ?? []).filter(
+  // every filter but the specialty — the chips count within this
+  const doctorsAnySpec = (data?.doctors ?? []).filter(
     (d) =>
       docFacOk(d.facility_id) &&
-      (specialty === 'all' || d.specialty === specialty) &&
       inArea(d.division_id, d.effective_district_id, d.area) &&
       has([d.name, d.specialty, d.degrees, d.facility_name, d.chamber, d.area, d.district_name])
   );
+  const doctors = specialty === 'all' ? doctorsAnySpec : doctorsAnySpec.filter((d) => d.specialty === specialty);
   const testNames = useMemo(() => {
     const present = new Set((data?.tests ?? []).map((t) => t.test_name));
     return [...COMMON_TESTS.filter((n) => present.has(n)), ...[...present].filter((n) => !COMMON_TESTS.includes(n)).sort()];
@@ -319,6 +319,42 @@ export default function HealthClient() {
       live = false;
     };
   }, [hasDocList, tab, division, district, area, dType]);
+  // doctors per বিশেষজ্ঞতা: the checked ones here + the listed ones from the server
+  const [serverSpecs, setServerSpecs] = useState<{ specialty: string; n: number }[]>([]);
+  useEffect(() => {
+    if (!hasDocList || tab !== 'doctors') return setServerSpecs([]);
+    const u = new URLSearchParams({ specialties: '1' });
+    if (division !== 'all') u.set('division', String(division));
+    if (district !== 'all') u.set('district', String(district));
+    if (area !== 'all') u.set('area', area);
+    if (dFacility !== 'all') u.set('facility', String(dFacility));
+    else if (dType !== 'all') u.set('type', dType);
+    if (q.trim()) u.set('q', q.trim());
+    let live = true;
+    const t = setTimeout(() => {
+      fetch(`/api/health-services/doctors?${u}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => live && setServerSpecs(Array.isArray(d?.specialties) ? d.specialties : []))
+        .catch(() => live && setServerSpecs([]));
+    }, q.trim() ? 300 : 0);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [hasDocList, tab, division, district, area, dType, dFacility, q]);
+  const specCounts = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const x of serverSpecs) m.set(x.specialty, (m.get(x.specialty) ?? 0) + x.n);
+    for (const d of doctorsAnySpec) if (d.specialty) m.set(d.specialty, (m.get(d.specialty) ?? 0) + 1);
+    return m;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverSpecs, data, division, district, area, dType, dFacility, q]);
+  const specialties = [...specCounts.entries()]
+    .filter(([sp, n]) => n > 0 || sp === specialty)
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'bn'))
+    .map(([sp]) => sp);
+  if (specialty !== 'all' && !specialties.includes(specialty)) specialties.unshift(specialty);
+  const specTotal = [...specCounts.values()].reduce((a, b) => a + b, 0);
   const docFacilities = useMemo(() => {
     const m = new Map<number, DoctorFacility>();
     for (const f of serverFacs) m.set(f.id, { ...f });
@@ -502,7 +538,12 @@ export default function HealthClient() {
           />
         )}
         {tab === 'doctors' && specialties.length > 0 && (
-          <Chips value={specialty} onChange={setSpecialty} options={['all', ...specialties]} labelOf={(s) => (s === 'all' ? 'সব বিশেষজ্ঞ' : s)} />
+          <Chips
+            value={specialty}
+            onChange={setSpecialty}
+            options={['all', ...specialties]}
+            labelOf={(s) => (s === 'all' ? `সব বিশেষজ্ঞ (${bnNum(specTotal)})` : `${s} (${bnNum(specCounts.get(s) ?? 0)})`)}
+          />
         )}
         {tab === 'tests' && testNames.length > 0 && (
           <Chips value={testName || 'all'} onChange={(v) => setTestName(v === 'all' ? '' : v)} options={['all', ...testNames]} labelOf={(s) => (s === 'all' ? 'সব টেস্ট' : s)} />

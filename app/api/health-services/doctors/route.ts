@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { ok } from '@/lib/api';
-import { getDoctorFacilities, getDoctorListPage } from '@/lib/health';
+import { getDoctorFacilities, getDoctorListPage, getDoctorSpecialtyCounts } from '@/lib/health';
 import { FACILITY_TYPES, type FacilityType } from '@/lib/health-types';
 
 export const dynamic = 'force-dynamic';
@@ -20,6 +20,19 @@ export async function GET(req: NextRequest) {
   if (s.get('facilities')) {
     return ok({
       facilities: await getDoctorFacilities({ division: id(s.get('division')), district: id(s.get('district')), area: (s.get('area') ?? '').slice(0, 80), type }),
+    });
+  }
+  // ?specialties=1 → doctors per বিশেষজ্ঞতা for the same filters, for the chips
+  if (s.get('specialties')) {
+    return ok({
+      specialties: await getDoctorSpecialtyCounts({
+        division: id(s.get('division')),
+        district: id(s.get('district')),
+        area: (s.get('area') ?? '').slice(0, 80),
+        q: s.get('q') ?? '',
+        facility: id(s.get('facility')),
+        type,
+      }),
     });
   }
   return ok(
