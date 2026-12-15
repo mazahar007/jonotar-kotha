@@ -1,4 +1,5 @@
 import { getSupabase } from './supabase';
+import { specialtyFilter, specialtyGroup } from './specialty';
 import { getDistricts, getDivisions } from './store';
 import {
   FACILITY_KINDS,
@@ -257,7 +258,7 @@ export async function getDoctorSpecialtyCounts(p: DoctorListQuery): Promise<{ sp
     if (r.error) break;
     const rows = (r.data ?? []) as { specialty: string | null }[];
     for (const x of rows) {
-      const k = (x.specialty ?? '').trim();
+      const k = specialtyGroup(x.specialty);
       if (k) counts.set(k, (counts.get(k) ?? 0) + 1);
     }
     if (rows.length < 1000) break;
@@ -278,7 +279,16 @@ export async function getDoctorListPage(p: DoctorListQuery): Promise<DoctorListP
   let qb = sb.from('health_doctors').select(DOCTOR_LIST_COLS, { count: 'exact' }).eq('source', DOCTOR_LIST_SOURCE);
   if (districtIds) qb = qb.in('district_id', districtIds.length ? districtIds : [-1]);
   if (p.area) qb = qb.eq('area', p.area);
-  if (p.specialty) qb = qb.eq('specialty', p.specialty);
+  if (p.specialty) {
+    // a Bangla group (মেডিসিন, হৃদরোগ …): its patterns, minus every earlier group's
+    const f = specialtyFilter(p.specialty);
+    if (!f) qb = qb.eq('specialty', p.specialty);
+    else {
+      if (f.any.length) qb = qb.or(f.any.map((x) => `specialty.ilike."${x}"`).join(','));
+      for (const x of f.none) qb = qb.not('specialty', 'ilike', x);
+      qb = qb.neq('specialty', '');
+    }
+  }
   if (p.facility) qb = qb.eq('facility_id', p.facility);
   else if (p.type) {
     const ids = (await getDoctorFacilities({ division: p.division, district: p.district, area: p.area, type: p.type })).map((f) => f.id).slice(0, 800);

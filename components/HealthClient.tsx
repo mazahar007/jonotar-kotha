@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Dropdown from './Dropdown';
 import { makeMatcher } from '@/lib/search-match';
+import { specialtyGroup } from '@/lib/specialty';
 import Pager, { paginate } from '@/components/Pager';
 import { useRouter, useSearchParams } from 'next/navigation';
 import BottomNav from '@/components/BottomNav';
@@ -208,7 +209,7 @@ export default function HealthClient() {
       inArea(d.division_id, d.effective_district_id, d.area) &&
       has([d.name, d.specialty, d.degrees, d.facility_name, d.chamber, d.area, d.district_name])
   );
-  const doctors = specialty === 'all' ? doctorsAnySpec : doctorsAnySpec.filter((d) => d.specialty === specialty);
+  const doctors = specialty === 'all' ? doctorsAnySpec : doctorsAnySpec.filter((d) => specialtyGroup(d.specialty) === specialty);
   const testNames = useMemo(() => {
     const present = new Set((data?.tests ?? []).map((t) => t.test_name));
     return [...COMMON_TESTS.filter((n) => present.has(n)), ...[...present].filter((n) => !COMMON_TESTS.includes(n)).sort()];
@@ -345,13 +346,17 @@ export default function HealthClient() {
   const specCounts = useMemo(() => {
     const m = new Map<string, number>();
     for (const x of serverSpecs) m.set(x.specialty, (m.get(x.specialty) ?? 0) + x.n);
-    for (const d of doctorsAnySpec) if (d.specialty) m.set(d.specialty, (m.get(d.specialty) ?? 0) + 1);
+    for (const d of doctorsAnySpec) {
+      const g = specialtyGroup(d.specialty);
+      if (g) m.set(g, (m.get(g) ?? 0) + 1);
+    }
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serverSpecs, data, division, district, area, dType, dFacility, q]);
   const specialties = [...specCounts.entries()]
     .filter(([sp, n]) => n > 0 || sp === specialty)
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'bn'))
+    // most doctors first; "অন্যান্য" always last
+    .sort((a, b) => Number(a[0] === 'অন্যান্য') - Number(b[0] === 'অন্যান্য') || b[1] - a[1] || a[0].localeCompare(b[0], 'bn'))
     .map(([sp]) => sp);
   if (specialty !== 'all' && !specialties.includes(specialty)) specialties.unshift(specialty);
   const specTotal = [...specCounts.values()].reduce((a, b) => a + b, 0);
