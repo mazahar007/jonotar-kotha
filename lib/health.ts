@@ -13,6 +13,8 @@ import {
   type RegistryPage,
   REGISTRY_SOURCE,
   cleanRegistryPhone,
+  DOCTOR_LIST_SOURCE,
+  type DoctorListPage,
 } from './health-types';
 
 /**
@@ -132,11 +134,19 @@ export async function getHealthData(): Promise<HealthData> {
     if (r.error && /source/.test(r.error.message ?? '')) return sb.from('health_facilities').select('*').order('sort_order').order('id');
     return r;
   };
-  const [f, d, t, reg] = await Promise.all([
+  // Doctors from published lists (schema-v31, ~৩ হাজার) are paged separately
+  // (getDoctorListPage); before v31 there is no `source` column.
+  const curatedDoctors = async () => {
+    const r = await sb.from('health_doctors').select('*').neq('source', DOCTOR_LIST_SOURCE).order('id');
+    if (r.error && /source/.test(r.error.message ?? '')) return sb.from('health_doctors').select('*').order('id');
+    return r;
+  };
+  const [f, d, t, reg, dl] = await Promise.all([
     curated(),
-    sb.from('health_doctors').select('*').order('id'),
+    curatedDoctors(),
     sb.from('health_tests').select('*').order('test_name').order('price_min'),
     sb.from('health_facilities').select('id', { count: 'exact', head: true }).eq('source', REGISTRY_SOURCE),
+    sb.from('health_doctors').select('id', { count: 'exact', head: true }).eq('source', DOCTOR_LIST_SOURCE),
   ]);
   if (missingTable(f.error) || missingTable(d.error) || missingTable(t.error)) {
     return { facilities: [], doctors: [], tests: [], needs_sql: true };
@@ -147,7 +157,9 @@ export async function getHealthData(): Promise<HealthData> {
   const docs = (d.data ?? []) as HealthDoctor[];
   if ((rows.length > 0 && !('map_url' in rows[0])) || (docs.length > 0 && !('photo_url' in docs[0]))) out.needs_v28_sql = true;
   const registryTotal = reg.error ? 0 : (reg.count ?? 0);
-  if (registryTotal > 0) {
+  const doctorListTotal = dl.error ? 0 : (dl.count ?? 0);
+  if (doctorListTotal > 0) out.doctor_list_total = doctorListTotal;
+  if (registryTotal > 0 || doctorListTotal > 0) {
     out.registry_total = registryTotal;
     out.geo = {
       divisions: [...names.division.entries()].map(([id, name]) => ({ id, name })),
@@ -155,6 +167,57 @@ export async function getHealthData(): Promise<HealthData> {
     };
   }
   return out;
+}
+
+/* ---------- listed doctors (server-side paging) ---------- */
+
+export interface DoctorListQuery {
+  division?: number | null;
+  district?: number | null;
+  area?: string;
+  specialty?: string;
+  q?: string;
+  offset?: number;
+  /** 1–50 */
+  limit?: number;
+}
+
+const DOCTOR_LIST_COLS =
+  'id,name,specialty,degrees,facility_id,chamber,days,time_text,fee_min,fee_max,serial_phone,district_id,verified_at,created_at,photo_url,source,designation,organization,workplace,branch_name,area,source_url';
+
+/** Doctors from published lists (not checked), filtered by place + search, a slice at a time. */
+export async function getDoctorListPage(p: DoctorListQuery): Promise<DoctorListPage> {
+  const sb = getSupabase();
+  if (!sb) return { rows: [], total: 0 };
+  const geo = await districtNames();
+  let districtIds: number[] | null = null;
+  if (p.district) districtIds = [p.district];
+  else if (p.division) districtIds = [...geo.district.entries()].filter(([, v]) => v.division_id === p.division).map(([id]) => id);
+  const term = cleanSearch(p.q);
+  const offset = Math.max(0, Math.floor(p.offset ?? 0));
+  const limit = Math.min(50, Math.max(1, Math.floor(p.limit ?? REGISTRY_PER_PAGE)));
+  let qb = sb.from('health_doctors').select(DOCTOR_LIST_COLS, { count: 'exact' }).eq('source', DOCTOR_LIST_SOURCE);
+  if (districtIds) qb = qb.in('district_id', districtIds.length ? districtIds : [-1]);
+  if (p.area) qb = qb.eq('area', p.area);
+  if (p.specialty) qb = qb.eq('specialty', p.specialty);
+  if (term) {
+    const like = `%${term}%`;
+    qb = qb.or(['name', 'specialty', 'degrees', 'designation', 'branch_name', 'organization', 'workplace', 'area'].map((c) => `${c}.ilike.${like}`).join(','));
+  }
+  const r = await qb.order('id').range(offset, offset + limit - 1);
+  if (r.error) return { rows: [], total: 0 };
+  const rows = ((r.data ?? []) as unknown as HealthDoctor[]).map((x) => {
+    const di = x.district_id ? geo.district.get(x.district_id) : undefined;
+    return {
+      ...x,
+      facility_name: x.branch_name || null,
+      effective_district_id: x.district_id,
+      district_name: di?.name ?? null,
+      division_id: di?.division_id ?? null,
+      division_name: di ? (geo.division.get(di.division_id) ?? null) : null,
+    };
+  });
+  return { rows, total: r.count ?? rows.length };
 }
 
 /* ---------- DGHS registry (server-side paging) ---------- */
@@ -431,9 +494,17 @@ export async function listHealthFeedback(): Promise<HealthFeedback[]> {
     const { data: found } = await sb.from('health_facilities').select('id,name').in('id', missing.slice(0, 300));
     for (const x of (found ?? []) as { id: number; name: string }[]) extra.set(x.id, `${x.name} (DGHS রেজিস্ট্রি)`);
   }
+  // listed doctors (schema-v31) are not in that list either
+  const knownDoc = new Set(data.doctors.map((x) => x.id));
+  const missingDoc = [...new Set(rows.filter((r) => r.target_type === 'doctor' && !knownDoc.has(r.target_id)).map((r) => r.target_id))];
+  const extraDoc = new Map<number, string>();
+  if (sb && missingDoc.length) {
+    const { data: found } = await sb.from('health_doctors').select('id,name,branch_name').in('id', missingDoc.slice(0, 300));
+    for (const x of (found ?? []) as { id: number; name: string; branch_name?: string }[]) extraDoc.set(x.id, `${x.name}${x.branch_name ? ` — ${x.branch_name}` : ''} (প্রকাশিত তালিকা)`);
+  }
   const label = (r: HealthFeedback) => {
     if (r.target_type === 'facility') return data.facilities.find((x) => x.id === r.target_id)?.name ?? extra.get(r.target_id);
-    if (r.target_type === 'doctor') return data.doctors.find((x) => x.id === r.target_id)?.name;
+    if (r.target_type === 'doctor') return data.doctors.find((x) => x.id === r.target_id)?.name ?? extraDoc.get(r.target_id);
     const t = data.tests.find((x) => x.id === r.target_id);
     return t ? `${t.test_name} — ${t.facility_name}` : undefined;
   };

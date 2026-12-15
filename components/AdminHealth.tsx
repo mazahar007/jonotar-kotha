@@ -42,6 +42,7 @@ interface AdminData {
   needs_area_sql?: boolean;
   needs_v28_sql?: boolean;
   registry_total?: number;
+  doctor_list_total?: number;
 }
 
 async function post(body: unknown) {
@@ -298,6 +299,17 @@ export default function AdminHealth() {
               )}
             </div>
           </details>
+          {view === 'doctor' && !data?.needs_sql && (
+            <details className="group rounded-2xl border border-line bg-surface px-3.5 py-2.5" data-testid="admin-doctor-import-fold">
+              <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold text-ink">
+                📥 ডাক্তার তালিকা ইমপোর্ট (CSV){data?.doctor_list_total ? ` · এখন ${bnNum(data.doctor_list_total)} জন` : ''}
+                <span className="text-ink-soft transition group-open:rotate-180" aria-hidden>⌄</span>
+              </summary>
+              <div className="mt-2 [&>div]:border-0 [&>div]:bg-transparent [&>div]:p-0">
+                <AdminRegistryImport kind="doctor" onDone={() => load()} />
+              </div>
+            </details>
+          )}
           {view === 'facility' && !data?.needs_sql && (
             <details className="group rounded-2xl border border-line bg-surface px-3.5 py-2.5" data-testid="admin-health-import-fold">
               <summary className="flex min-h-8 cursor-pointer list-none items-center justify-between gap-2 text-xs font-bold text-ink">
