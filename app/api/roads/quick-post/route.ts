@@ -1,4 +1,5 @@
-import { NextRequest } from 'next/server';
+import { limitMessage, roadUpdateLimit } from '@/lib/road-limits';
+import { NextRequest, NextResponse } from 'next/server';
 import { err, ok } from '@/lib/api';
 import { getSessionMember } from '@/lib/member-session';
 import { award, touchActivity } from '@/lib/points';
@@ -117,6 +118,9 @@ export async function POST(req: NextRequest) {
     await touchActivity(member.id);
     return ok({ duplicate: true, detail });
   }
+  // once every 10 minutes, at most 5 times a day, per member and place
+  const limit = roadUpdateLimit(detail?.updates ?? [], member.id);
+  if (!limit.ok) return NextResponse.json({ error: limitMessage(limit), wait_seconds: Math.ceil(limit.waitMs / 1000), reason: limit.reason }, { status: 429 });
 
   await createRoadUpdate(road.id, {
     status: preset.status,

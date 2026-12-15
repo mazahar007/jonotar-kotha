@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useMember } from '@/lib/member';
+import RoadCooldown, { useNow } from './RoadCooldown';
 import {
   PRESET_GROUPS,
   QUICK_CHIPS_ROAD,
@@ -24,8 +25,15 @@ import type { RoadDetail, RoadKind } from '@/lib/types';
 function usePresetPost(
   roadId: number,
   onUpdated?: (detail: RoadDetail) => void,
-  onLoginRequired?: (preset: Preset) => void
+  onLoginRequired?: (preset: Preset) => void,
+  /** known lock (e.g. own last update + 10 min) */
+  lockedUntil = 0
 ) {
+  // a 429 from the server (10-minute / 5-a-day rule) sets this too
+  const [lock, setLock] = useState<{ until: number; daily: boolean }>({ until: 0, daily: false });
+  const until = Math.max(lock.until, lockedUntil);
+  const nowTick = useNow(until > Date.now());
+  const locked = until > nowTick;
   const { member } = useMember();
   const [postingKey, setPostingKey] = useState<string | null>(null);
   const [justPosted, setJustPosted] = useState(false);
@@ -37,7 +45,7 @@ function usePresetPost(
   }, []);
 
   async function post(preset: Preset) {
-    if (postingKey) return;
+    if (postingKey || locked) return;
     if (member === undefined) return; // session still resolving — ignore tap
     if (member === null) {
       // Phase 17 — pass the tapped preset so the caller can prefill /roads/submit.
@@ -62,6 +70,11 @@ function usePresetPost(
         return;
       }
       const data = await res.json().catch(() => null);
+      if (res.status === 429) {
+        const d = await res.json().catch(() => ({}));
+        setLock({ until: Date.now() + (Number(d.wait_seconds) || 600) * 1000, daily: d.reason === 'daily' });
+        return;
+      }
       if (!res.ok) throw new Error('failed');
       if (data && typeof data === 'object' && 'updates' in data) {
         onUpdated?.(data as RoadDetail);
@@ -76,7 +89,7 @@ function usePresetPost(
     }
   }
 
-  return { post, postingKey, justPosted, failed };
+  return { post, postingKey, justPosted, failed, locked, until, daily: lock.daily && lock.until >= lockedUntil };
 }
 
 function Chip({
@@ -121,14 +134,17 @@ export function QuickChips({
   kind,
   onUpdated,
   onLoginRequired,
+  lockedUntil = 0,
 }: {
   roadId: number;
   kind: RoadKind;
   onUpdated?: (detail: RoadDetail) => void;
   onLoginRequired?: (preset: Preset) => void;
+  lockedUntil?: number;
 }) {
-  const { post, postingKey, justPosted, failed } = usePresetPost(roadId, onUpdated, onLoginRequired);
+  const { post, postingKey, justPosted, failed, locked, until, daily } = usePresetPost(roadId, onUpdated, onLoginRequired, lockedUntil);
   const presets = kind === 'spot' ? QUICK_CHIPS_SPOT : QUICK_CHIPS_ROAD;
+  if (locked) return <RoadCooldown until={until} daily={daily} compact />;
   return (
     <div onClick={(e) => e.preventDefault()}>
       <div className="flex flex-wrap items-center gap-1.5">
@@ -153,13 +169,18 @@ export function QuickPresetPanel({
   roadId,
   onUpdated,
   onLoginRequired,
+  lockedUntil = 0,
+  lockedDaily = false,
 }: {
   roadId: number;
   onUpdated?: (detail: RoadDetail) => void;
   onLoginRequired?: (preset: Preset) => void;
+  lockedUntil?: number;
+  lockedDaily?: boolean;
 }) {
-  const { post, postingKey, justPosted, failed } = usePresetPost(roadId, onUpdated, onLoginRequired);
+  const { post, postingKey, justPosted, failed, locked, until, daily } = usePresetPost(roadId, onUpdated, onLoginRequired, lockedUntil);
   const [openGroup, setOpenGroup] = useState<string | null>(null);
+  if (locked) return <RoadCooldown until={until} daily={daily || lockedDaily} />;
   return (
     <div className="space-y-2">
       {PRESET_GROUPS.map((g) => (

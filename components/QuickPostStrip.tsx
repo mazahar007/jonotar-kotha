@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
 import LoginPromptModal from '@/components/LoginPromptModal';
+import RoadCooldown, { useNow } from '@/components/RoadCooldown';
 import { useMember } from '@/lib/member';
 import { announceBadges } from '@/lib/badges-client';
 import { PRESETS, type Preset } from '@/lib/presets';
@@ -67,6 +68,7 @@ export default function QuickPostStrip({
   const { member } = useMember();
   const customArea = area && Object.values(area).some((v) => v != null) ? area : null;
   const customLabel = customArea ? areaLabel || null : null;
+  const areaKey = JSON.stringify(area ?? null);
 
   const [showLogin, setShowLogin] = useState(false);
   const [pendingPreset, setPendingPreset] = useState<Preset | null>(null);
@@ -75,6 +77,11 @@ export default function QuickPostStrip({
   const [successId, setSuccessId] = useState<number | null>(null);
   const [error, setError] = useState('');
   const [lastPreset, setLastPreset] = useState<string | null>(null);
+  const [lock, setLock] = useState<{ until: number; daily: boolean }>({ until: 0, daily: false });
+  const lockNow = useNow(lock.until > Date.now());
+  const locked = lock.until > lockNow;
+  // the wait belongs to one place: another area starts fresh
+  useEffect(() => setLock({ until: 0, daily: false }), [areaKey]);
   const lastTapAt = useRef(0);
 
   useEffect(() => {
@@ -114,6 +121,11 @@ export default function QuickPostStrip({
       const data = await res.json().catch(() => null);
       if (res.status === 401) {
         setShowLogin(true);
+        return;
+      }
+      if (res.status === 429) {
+        // 10-minute / 5-a-day rule for this place
+        setLock({ until: Date.now() + (Number(data?.wait_seconds) || 600) * 1000, daily: data?.reason === 'daily' });
         return;
       }
       if (!res.ok) throw new Error((data && data.error) || 'পাঠানো যায়নি');
@@ -157,6 +169,11 @@ export default function QuickPostStrip({
           ✍️ বিস্তারিত পোস্ট
         </Link>
       </div>
+      {locked && (
+        <div className="mt-3">
+          <RoadCooldown until={lock.until} daily={lock.daily} />
+        </div>
+      )}
       <div className="mt-3 grid grid-cols-3 gap-2">
         {STRIP_PRESETS.map((p) => {
           const meta = ROAD_STATUS_META[p.status];
@@ -166,7 +183,7 @@ export default function QuickPostStrip({
             <button
               key={p.key}
               type="button"
-              disabled={loading || posting}
+              disabled={loading || posting || locked}
               onClick={() => post(p)}
               className={`flex min-h-14 flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2.5 text-[13px] font-bold text-ink transition active:scale-[0.96] disabled:opacity-60 ${
                 isLast ? 'border-brand bg-orange-500/10 ring-2 ring-brand/40' : 'border-line bg-cream hover:bg-cream-dark'

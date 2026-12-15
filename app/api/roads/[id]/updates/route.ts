@@ -1,7 +1,8 @@
-import { NextRequest } from 'next/server';
+import { NextRequest, NextResponse } from 'next/server';
 import { err, ok } from '@/lib/api';
 import { createRoadUpdate, getRoadDetail } from '@/lib/roads-store';
 import { canEditRoad } from '@/lib/road-owner';
+import { limitMessage, roadUpdateLimit } from '@/lib/road-limits';
 import { getSessionMember } from '@/lib/member-session';
 import { award } from '@/lib/points';
 import { resolveAndNotifyRequesters } from '@/lib/status-requests';
@@ -23,6 +24,8 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const existing = await getRoadDetail(roadId);
   if (!existing) return err('রোড পাওয়া যায়নি', 404);
   if (!canEditRoad(member.id, existing.latest_update)) return err('এই পোস্টের অবস্থা শুধু যিনি পোস্ট করেছেন তিনিই বদলাতে পারবেন', 403);
+  const limit = roadUpdateLimit(existing.updates, member.id);
+  if (!limit.ok) return NextResponse.json({ error: limitMessage(limit), wait_seconds: Math.ceil(limit.waitMs / 1000), reason: limit.reason }, { status: 429 });
   const body = await req.json().catch(() => ({}));
   const status = String(body.status || '') as RoadStatus;
   if (!ROAD_STATUSES.includes(status)) return err('সঠিক অবস্থা বেছে নিন');

@@ -13,6 +13,7 @@ import StatusRequestButton from './StatusRequestButton';
 import type { Preset } from '@/lib/presets';
 import { useMember } from '@/lib/member';
 import { canEditRoad } from '@/lib/road-owner';
+import { ROAD_COOLDOWN_MS } from '@/lib/road-limits';
 
 const VIDEO_EXT = ['.mp4', '.webm', '.mov', '.m4v'];
 
@@ -131,6 +132,8 @@ export default function RoadCard({
         {interactive ? (
           mine ? (
           <QuickChips
+            // own last update → the next one opens 10 minutes later (the server also checks 5 a day)
+            lockedUntil={latest && member && latest.member_id === member.id ? new Date(latest.created_at).getTime() + ROAD_COOLDOWN_MS : 0}
             roadId={road.id}
             kind={road.kind}
             onUpdated={applyDetail}

@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import MediaPicker, { type MediaItem } from '@/components/MediaPicker';
 import { QuickPresetPanel } from '@/components/QuickChips';
+import RoadCooldown, { useNow } from '@/components/RoadCooldown';
+import { roadUpdateLimit } from '@/lib/road-limits';
 import Dropdown from '@/components/Dropdown';
 import LoginPromptModal from '@/components/LoginPromptModal';
 import RoadStatusBadge, { ROAD_STATUS_DOT } from '@/components/RoadStatusBadge';
@@ -23,6 +25,8 @@ const isVideoUrl = (url: string) => VIDEO_EXT.some((e) => url.split('?')[0].toLo
 export default function RoadDetail({ id }: { id: number }) {
   const { member } = useMember();
   const [road, setRoad] = useState<RoadDetailData | null>(null);
+  // ticks every second while this member is waiting (10-minute / 5-a-day rule)
+  const myLimitNow = useNow(Boolean(road && member && !roadUpdateLimit(road.updates, member.id).ok));
   const [notFound, setNotFound] = useState(false);
 
   const [status, setStatus] = useState<RoadStatus>('good');
@@ -132,6 +136,8 @@ export default function RoadDetail({ id }: { id: number }) {
   const breadcrumb = [road.union_name, road.upazila_name, road.district_name].filter(Boolean) as string[];
   const isSpot = road.kind === 'spot';
   const canEdit = canEditRoad(member ? member.id : null, road.latest_update);
+  const limit = roadUpdateLimit(road.updates, member ? member.id : null, myLimitNow);
+  const lockedUntil = limit.ok ? 0 : myLimitNow + limit.waitMs;
 
   return (
     <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
@@ -196,7 +202,14 @@ export default function RoadDetail({ id }: { id: number }) {
             <p className="mb-2 text-sm font-bold text-ink">
               এক ট্যাপে জানান <span className="font-semibold text-ink-soft">(ট্যাপ করলেই আপডেট হয়ে যাবে)</span>
             </p>
+            {limit.ok && limit.usedToday > 0 && (
+              <p className="mb-2 text-[11px] font-semibold text-ink-soft" data-testid="road-left-today">
+                আজ এই পোস্টে আর {bnNum(limit.left)} বার আপডেট দিতে পারবেন · প্রতি ১০ মিনিটে একবার
+              </p>
+            )}
             <QuickPresetPanel
+              lockedUntil={lockedUntil}
+              lockedDaily={limit.reason === 'daily'}
               roadId={road.id}
               onUpdated={(d) => setRoad(d)}
               onLoginRequired={(p) => {
@@ -265,9 +278,10 @@ export default function RoadDetail({ id }: { id: number }) {
               </p>
             )}
 
+            {!limit.ok && <RoadCooldown until={lockedUntil} daily={limit.reason === 'daily'} />}
             <button
               onClick={submit}
-              disabled={sending}
+              disabled={sending || !limit.ok}
               className="flex w-full items-center justify-center gap-2 rounded-2xl btn-gradient py-3.5 font-bold text-white shadow-lg disabled:opacity-60"
             >
               <IconSend className="h-5 w-5" />
