@@ -47,7 +47,8 @@ const BATCH = 500;
  * Rows go in as "DGHS রেজিস্ট্রি — যাচাই করা হয়নি"; a row already imported is
  * replaced with the newer data, and nothing the admin added is changed.
  */
-export default function AdminRegistryImport({ onDone }: { onDone?: () => void }) {
+export default function AdminRegistryImport({ onDone, kind = 'facility' }: { onDone?: () => void; kind?: 'facility' | 'doctor' }) {
+  const doc = kind === 'doctor';
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -56,13 +57,14 @@ export default function AdminRegistryImport({ onDone }: { onDone?: () => void })
     setStatus(null);
     try {
       const rows = parseCsv(await file.text());
-      if (!rows.length || !('Registry ID' in rows[0])) throw new Error('এই ফাইলে DGHS রেজিস্ট্রির কলাম (Registry ID) নেই');
+      if (doc ? !rows.length || !('ext_key' in rows[0]) : !rows.length || !('Registry ID' in rows[0]))
+        throw new Error(doc ? 'এই ফাইলে ডাক্তার তালিকার কলাম (ext_key) নেই' : 'এই ফাইলে DGHS রেজিস্ট্রির কলাম (Registry ID) নেই');
       let saved = 0;
       let skipped = 0;
       let matched = 0;
       for (let i = 0; i < rows.length; i += BATCH) {
         setStatus({ ok: true, text: `${bnNum(Math.min(i + BATCH, rows.length))} / ${bnNum(rows.length)} পাঠানো হচ্ছে…` });
-        const res = await fetch('/api/admin/health/import', {
+        const res = await fetch(doc ? '/api/admin/health/import-doctors' : '/api/admin/health/import', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ rows: rows.slice(i, i + BATCH) }),
@@ -71,7 +73,12 @@ export default function AdminRegistryImport({ onDone }: { onDone?: () => void })
         if (!res.ok) throw new Error(`${bnNum(i)} সারির পরে থেমে গেছে: ${d.error || 'ইমপোর্ট করা যায়নি'}`);
         saved += d.saved ?? 0;
         skipped += d.skipped ?? 0;
-        matched += d.matched_verified ?? 0;
+        matched += (doc ? d.linked : d.matched_verified) ?? 0;
+      }
+      if (doc) {
+        setStatus({ ok: true, text: `শেষ: ${bnNum(rows.length)} জনের মধ্যে যোগ/হালনাগাদ হয়েছে ${bnNum(saved)} জন, এর মধ্যে ${bnNum(matched)} জনের চেম্বার হাসপাতালের সাথে মেলানো গেছে${skipped ? `, নাম না থাকায় বাদ ${bnNum(skipped)} জন` : ''}।` });
+        onDone?.();
+        return;
       }
       setStatus({
         ok: true,
@@ -86,10 +93,16 @@ export default function AdminRegistryImport({ onDone }: { onDone?: () => void })
   }
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-3.5 text-xs leading-relaxed text-ink-soft" data-testid="health-registry-import">
+    <div className="rounded-2xl border border-line bg-surface p-3.5 text-xs leading-relaxed text-ink-soft" data-testid={doc ? 'health-doctor-import' : 'health-registry-import'}>
+      {doc ? (
+        <p>
+          🗂️ <b className="text-ink">ডাক্তার তালিকা ইমপোর্ট (CSV)</b> — প্রকাশিত তালিকা (DGHS-এর প্রতিষ্ঠান প্রধান, হাসপাতালের নিজের ওয়েবসাইট) থেকে ডাক্তার যোগ হবে, পাবলিক পেজে “যাচাই করা হয়নি” লেবেলসহ। একই ডাক্তার আবার এলে নতুন তথ্য দিয়ে বদলে যাবে, আর আপনার নিজের যোগ করা ডাক্তার বদলাবে না।
+        </p>
+      ) : (
       <p>
         🗂️ <b className="text-ink">DGHS রেজিস্ট্রি ইমপোর্ট (CSV)</b> — সরকারি ফ্যাসিলিটি রেজিস্ট্রির ফাইল থেকে প্রতিষ্ঠান যোগ হবে, পাবলিক পেজে “যাচাই করা হয়নি” লেবেলসহ। একই প্রতিষ্ঠান আবার এলে নতুন তথ্য দিয়ে বদলে যাবে, আর আপনার নিজের যোগ করা তথ্য বদলাবে না।
       </p>
+      )}
       <label className={`mt-2 inline-flex min-h-10 cursor-pointer items-center rounded-xl bg-overlay px-4 text-sm font-bold text-ink ${busy ? 'pointer-events-none opacity-50' : ''}`}>
         {busy ? 'ইমপোর্ট চলছে…' : 'CSV ফাইল বেছে নিন'}
         <input

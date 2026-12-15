@@ -19,6 +19,7 @@ import {
   type HealthTarget,
   type HealthTest, FACILITY_TYPES, mapEmbedUrl, mapOpenUrl, facilityType, type FacilityType,
   type RegistryPage, isRegistry, registryTypeBn, facilityPlace,
+  type DoctorListPage, isListedDoctor,
 } from '@/lib/health-types';
 
 type Tab = 'hospitals' | 'doctors' | 'tests' | 'pharmacy' | 'ambulance';
@@ -217,7 +218,7 @@ export default function HealthClient() {
 
   const counts: Record<Tab, number> = {
     hospitals: (data?.facilities ?? []).filter((f) => ['hospital', 'clinic', 'diagnostic'].includes(f.kind)).length + (data?.registry_total ?? 0),
-    doctors: data?.doctors.length ?? 0,
+    doctors: (data?.doctors.length ?? 0) + (data?.doctor_list_total ?? 0),
     tests: data?.tests.length ?? 0,
     pharmacy: (data?.facilities ?? []).filter((f) => f.kind === 'pharmacy').length,
     ambulance: (data?.facilities ?? []).filter((f) => f.kind === 'ambulance').length,
@@ -255,6 +256,34 @@ export default function HealthClient() {
     };
   }, [hasRegistry, tab, regOffset, regNeed, q, division, district, area, union, ftype]);
   const regTypeCount = (t: FacilityType) => reg?.type_counts?.[t] ?? 0;
+
+  // Doctors from published lists: paged on the server (≈৩ হাজার), after the checked ones.
+  const hasDocList = (data?.doctor_list_total ?? 0) > 0;
+  const [docList, setDocList] = useState<DoctorListPage | null>(null);
+  const dStart = (page - 1) * PER_PAGE;
+  const dPage = doctors.slice(dStart, dStart + PER_PAGE);
+  const docNeed = PER_PAGE - dPage.length;
+  const docOffset = Math.max(0, dStart - doctors.length);
+  useEffect(() => {
+    if (!hasDocList || tab !== 'doctors') return;
+    const u = new URLSearchParams({ offset: String(docOffset), limit: String(Math.max(1, docNeed)) });
+    if (division !== 'all') u.set('division', String(division));
+    if (district !== 'all') u.set('district', String(district));
+    if (area !== 'all') u.set('area', area);
+    if (specialty !== 'all') u.set('specialty', specialty);
+    if (q.trim()) u.set('q', q.trim());
+    let live = true;
+    const t = setTimeout(() => {
+      fetch(`/api/health-services/doctors?${u}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => live && setDocList(d))
+        .catch(() => live && setDocList(null));
+    }, q.trim() ? 300 : 0);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [hasDocList, tab, docOffset, docNeed, q, division, district, area, specialty]);
 
   return (
     <>
@@ -460,7 +489,19 @@ export default function HealthClient() {
           ) : tab === 'ambulance' ? (
             <List items={ambulances} page={page} onPage={turnPage} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
           ) : tab === 'doctors' ? (
-            <List items={doctors} page={page} onPage={turnPage} render={(d) => <DoctorCard key={d.id} d={d} onReport={onReport} />} />
+            hasDocList ? (
+              <MergedDoctors
+                verified={dPage}
+                verifiedTotal={doctors.length}
+                list={docList}
+                listRows={docNeed > 0 && docList ? docList.rows.slice(0, docNeed) : []}
+                page={page}
+                onPage={turnPage}
+                onReport={onReport}
+              />
+            ) : (
+              <List items={doctors} page={page} onPage={turnPage} render={(d) => <DoctorCard key={d.id} d={d} onReport={onReport} />} />
+            )
           ) : testGroups.length === 0 ? (
             <NoMatch />
           ) : (
@@ -611,6 +652,68 @@ function MergedList({
   );
 }
 
+/**
+ * Doctors tab with the published lists: ONE list and ONE pager — the doctors we
+ * checked first, then the listed ones (marked "যাচাই করা হয়নি").
+ */
+function MergedDoctors({
+  verified,
+  verifiedTotal,
+  list,
+  listRows,
+  page,
+  onPage,
+  onReport,
+}: {
+  verified: HealthDoctor[];
+  verifiedTotal: number;
+  list: DoctorListPage | null;
+  listRows: HealthDoctor[];
+  page: number;
+  onPage: (p: number) => void;
+  onReport: (t: HealthTarget, id: number, label: string) => void;
+}) {
+  const listTotal = list?.total ?? 0;
+  const total = verifiedTotal + listTotal;
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const from = (page - 1) * PER_PAGE + 1;
+  const to = from - 1 + verified.length + listRows.length;
+  if (list && total === 0) return <NoMatch />;
+  return (
+    <section data-testid="health-doctors-merged">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+        <p className="text-xs font-semibold text-ink-soft" data-testid="health-doctors-count">
+          মোট {bnNum(total)} জন{to >= from ? ` · দেখানো হচ্ছে ${bnNum(from)}–${bnNum(to)}` : ''}
+        </p>
+        <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-ink-soft">
+          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
+            <IconCheck className="h-3 w-3" /> যাচাই করা {bnNum(verifiedTotal)}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-amber-300">🗂️ তালিকা থেকে {bnNum(listTotal)}</span>
+        </p>
+      </div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
+        {verified.map((d) => (
+          <DoctorCard key={d.id} d={d} onReport={onReport} />
+        ))}
+        {listRows.length > 0 && (
+          <div className="flex items-start gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/[0.07] p-3 text-xs leading-relaxed text-ink md:col-span-2" data-testid="health-doctor-list-note">
+            <IconAlert className="mt-px h-4 w-4 shrink-0 text-amber-500" />
+            <span>
+              <b>প্রকাশিত তালিকা থেকে নেওয়া</b> — সরকারি হাসপাতালের প্রধানদের নাম স্বাস্থ্য অধিদপ্তরের (DGHS) ওয়েবসাইট থেকে, আর বেসরকারি হাসপাতালের ডাক্তারদের তথ্য সেই হাসপাতালের নিজের ওয়েবসাইট থেকে। আমরা <b>যাচাই করিনি</b> — চেম্বারের সময় বদলাতে পারে, যাওয়ার আগে ফোন করে নিশ্চিত হোন।
+            </span>
+          </div>
+        )}
+        {listRows.map((d) => (
+          <DoctorCard key={d.id} d={d} onReport={onReport} />
+        ))}
+        {list === null && verified.length < PER_PAGE && [0, 1].map((i) => <div key={i} className="h-36 animate-pulse rounded-3xl bg-overlay" />)}
+      </div>
+      <Pager page={page} pages={pages} onPage={onPage} testId="health-pager" />
+    </section>
+  );
+}
+
 function Empty({ soon }: { soon: boolean }) {
   return (
     <div className="rounded-3xl border border-dashed border-line p-8 text-center">
@@ -756,7 +859,8 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
 
 function DoctorCard({ d, onReport }: { d: HealthDoctor; onReport: (t: HealthTarget, id: number, label: string) => void }) {
   const fee = priceLabel(d.fee_min, d.fee_max, bnNum);
-  const where = d.facility_name || d.chamber;
+  const listed = isListedDoctor(d);
+  const where = listed ? [d.facility_name, d.chamber].filter(Boolean).join(' · ') : d.facility_name || d.chamber;
   return (
     <article className="flex min-w-0 flex-col rounded-3xl border border-line bg-surface p-4 sm:p-5">
       <div className="flex items-start gap-3">
@@ -771,9 +875,11 @@ function DoctorCard({ d, onReport }: { d: HealthDoctor; onReport: (t: HealthTarg
         <div className="min-w-0 flex-1">
           <h3 className="font-bold leading-snug text-ink">{d.name}</h3>
           {d.degrees && <p className="text-xs text-ink-soft">{d.degrees}</p>}
+          {d.designation && <p className="text-xs font-semibold text-ink">{d.designation}</p>}
           <div className="mt-1 flex flex-wrap gap-1.5">
             {d.specialty && <Badge tone="bg-sky-500/15 text-sky-600">{d.specialty}</Badge>}
             {d.is_demo && <Badge tone="bg-amber-500/15 text-amber-600">নমুনা</Badge>}
+            {listed && <Badge tone="bg-amber-500/15 text-amber-600">যাচাই করা হয়নি</Badge>}
           </div>
         </div>
       </div>
@@ -782,6 +888,12 @@ function DoctorCard({ d, onReport }: { d: HealthDoctor; onReport: (t: HealthTarg
           <div className="flex gap-1.5">
             <dt className="shrink-0 font-semibold text-ink-soft">চেম্বার:</dt>
             <dd className="min-w-0 text-ink">{[where, d.district_name].filter(Boolean).join(', ')}</dd>
+          </div>
+        )}
+        {listed && d.workplace && (
+          <div className="flex gap-1.5">
+            <dt className="shrink-0 font-semibold text-ink-soft">কর্মস্থল:</dt>
+            <dd className="min-w-0 text-ink">{d.workplace}</dd>
           </div>
         )}
         {(d.days || d.time_text) && (
@@ -799,7 +911,11 @@ function DoctorCard({ d, onReport }: { d: HealthDoctor; onReport: (t: HealthTarg
       </dl>
       <div className="mt-auto pt-4">
         <div className="flex items-center justify-between gap-2">
-          <Verified at={d.verified_at} />
+          {listed ? (
+            <span className="text-xs text-ink-soft">উৎস: {d.organization || 'প্রকাশিত তালিকা'}</span>
+          ) : (
+            <Verified at={d.verified_at} />
+          )}
           <ReportButton onClick={() => onReport('doctor', d.id, d.name)} />
         </div>
         {d.serial_phone && (

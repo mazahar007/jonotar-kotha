@@ -130,6 +130,16 @@ export function cleanRegistryPhone(phone: string): string {
 export const registryTypeBn = (t?: string) => (t ? REGISTRY_TYPE_BN[t] ?? t : '');
 export const isRegistry = (f: { source?: string }) => f.source === REGISTRY_SOURCE;
 
+/** Doctors taken from published lists (DGHS heads, hospitals' own doctor pages) — not checked by the admin. */
+export const DOCTOR_LIST_SOURCE = 'public_list';
+export const isListedDoctor = (d: { source?: string }) => d.source === DOCTOR_LIST_SOURCE;
+
+/** One page of listed (not checked) doctors, paged on the server. */
+export interface DoctorListPage {
+  rows: HealthDoctor[];
+  total: number;
+}
+
 /** One page of DGHS registry facilities (server-side paging). */
 export interface RegistryPage {
   rows: HealthFacility[];
@@ -166,6 +176,15 @@ export interface HealthDoctor {
   division_id?: number | null;
   division_name?: string | null;
   is_demo?: boolean;
+  /** schema-v31: 'admin' (checked) or 'public_list' (from a published list). */
+  source?: string;
+  designation?: string;
+  organization?: string;
+  /** Where the doctor mainly works, as the list gives it. */
+  workplace?: string;
+  /** The hospital / branch name as the list gives it. */
+  branch_name?: string;
+  source_url?: string;
 }
 
 export interface HealthTest {
@@ -210,6 +229,8 @@ export interface HealthData {
   needs_v28_sql?: boolean;
   /** How many DGHS registry facilities exist (paged separately via /api/health-services/registry). */
   registry_total?: number;
+  /** How many listed (not checked) doctors exist (paged via /api/health-services/doctors). */
+  doctor_list_total?: number;
   /** Every বিভাগ / জেলা, sent when registry rows exist so all places can be picked. */
   geo?: { divisions: { id: number; name: string }[]; districts: { id: number; name: string; division_id: number }[] };
 }
