@@ -149,7 +149,7 @@ export default function RoadCard({
         )}
         {!(interactive && mine) && (
           <div className="mt-auto">
-            <StatusRequestButton roadId={road.id} />
+            <StatusRequestButton roadId={road.id} ownerId={road.latest_update?.member_id ?? null} />
           </div>
         )}
       </div>

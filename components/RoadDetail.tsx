@@ -178,7 +178,7 @@ export default function RoadDetail({ id }: { id: number }) {
           </p>
           {/* Phase 18 — "বর্তমান অবস্থা জানতে চাই" (pending count shown subtly) */}
           <div className="mt-4 max-w-sm">
-            <StatusRequestButton roadId={road.id} showPendingCount />
+            <StatusRequestButton roadId={road.id} showPendingCount ownerId={road.latest_update?.member_id ?? null} />
           </div>
         </section>
 

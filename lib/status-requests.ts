@@ -114,8 +114,10 @@ export async function createStatusRequest(
         const s = await getRequestState(roadId, memberId);
         return { created: true, pendingCount: s.pendingCount };
       }
-    } catch {
-      /* fall through to demo */
+      // a real database refused it: say so, don't pretend it was saved
+      throw new Error(error.message);
+    } catch (e) {
+      throw e instanceof Error ? e : new Error('status request failed');
     }
   }
   const db = statusRequestDb();

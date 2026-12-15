@@ -1,6 +1,7 @@
 import { NextRequest } from 'next/server';
 import { err, ok } from '@/lib/api';
 import { getSessionMember } from '@/lib/member-session';
+import { getRoadDetail } from '@/lib/roads-store';
 import {
   createStatusRequest,
   getRequestState,
@@ -43,10 +44,26 @@ export async function POST(
   const member = await getSessionMember();
   if (!member) return err('অনুরোধ করতে লগিন করুন', 401);
 
-  const { created, pendingCount } = await createStatusRequest(roadId, member.id);
+  // the one who posted the latest update doesn't need to ask about it
+  const detail = await getRoadDetail(roadId);
+  if (!detail) return err('পোস্টটি পাওয়া যায়নি', 404);
+  if (detail.latest_update?.member_id === member.id) return err('এটা আপনার নিজের পোস্ট — অবস্থা বদলাতে নিচে আপডেট দিন', 400);
+  let result: { created: boolean; pendingCount: number };
+  try {
+    result = await createStatusRequest(roadId, member.id);
+  } catch (e) {
+    console.error('status request failed', e);
+    return err('অনুরোধ পাঠানো যায়নি — একটু পরে আবার চেষ্টা করুন', 500);
+  }
+  const { created, pendingCount } = result;
   let notified = 0;
   if (created) {
-    notified = await notifyContributorsOfRequest(roadId, member.id);
+    // the request is saved even if a notification can't be sent
+    try {
+      notified = await notifyContributorsOfRequest(roadId, member.id);
+    } catch (e) {
+      console.error('status request notify failed', e);
+    }
   }
   return ok({ requested: true, created, pendingCount, notified }, created ? 201 : 200);
 }

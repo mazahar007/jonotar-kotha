@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { useMember } from '@/lib/member';
+import { getStoredToken, useMember } from '@/lib/member';
 import { bnNum } from '@/lib/time';
 import LoginPromptModal from './LoginPromptModal';
 
@@ -17,8 +17,11 @@ export default function StatusRequestButton({
   roadId,
   showPendingCount = false,
   onRequested,
+  ownerId,
 }: {
   roadId: number;
+  /** who posted the latest update — they don't need to ask about their own post */
+  ownerId?: number | null;
   /** Show "N জন জানতে চেয়েছে" subtly (detail page). */
   showPendingCount?: boolean;
   onRequested?: () => void;
@@ -28,10 +31,15 @@ export default function StatusRequestButton({
   const [pendingCount, setPendingCount] = useState(0);
   const [loading, setLoading] = useState(false);
   const [showLogin, setShowLogin] = useState(false);
+  const [error, setError] = useState('');
+  const authHeaders = (): Record<string, string> => {
+    const t = getStoredToken();
+    return t ? { 'x-member-token': t } : {};
+  };
 
   const load = useCallback(async () => {
     try {
-      const res = await fetch(`/api/roads/${roadId}/request`, { cache: 'no-store' });
+      const res = await fetch(`/api/roads/${roadId}/request`, { cache: 'no-store', headers: authHeaders() });
       const data = await res.json().catch(() => ({}));
       if (typeof data.requested === 'boolean') setRequested(data.requested);
       if (typeof data.pendingCount === 'number') setPendingCount(data.pendingCount);
@@ -51,23 +59,28 @@ export default function StatusRequestButton({
       return;
     }
     setLoading(true);
+    setError('');
     try {
-      const res = await fetch(`/api/roads/${roadId}/request`, { method: 'POST' });
+      const res = await fetch(`/api/roads/${roadId}/request`, { method: 'POST', headers: authHeaders() });
       const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
         setShowLogin(true);
         return;
       }
-      if (!res.ok) throw new Error('failed');
+      if (!res.ok) throw new Error(data?.error || 'অনুরোধ পাঠানো যায়নি — আবার চেষ্টা করুন');
       setRequested(true);
       if (typeof data.pendingCount === 'number') setPendingCount(data.pendingCount);
       onRequested?.();
-    } catch {
-      /* keep the button tappable on failure */
+    } catch (e) {
+      // keep the button tappable, and say what went wrong
+      setError(e instanceof Error ? e.message : 'অনুরোধ পাঠানো যায়নি — আবার চেষ্টা করুন');
     } finally {
       setLoading(false);
     }
   }
+
+  // no need to ask about one's own post
+  if (member && ownerId != null && member.id === ownerId) return null;
 
   return (
     <div className="w-full">
@@ -88,6 +101,16 @@ export default function StatusRequestButton({
       >
         {loading ? 'পাঠানো হচ্ছে...' : requested ? '✅ অনুরোধ পাঠানো হয়েছে' : '🔔 বর্তমান অবস্থা জানতে চাই'}
       </button>
+      {requested && (
+        <p className="mt-1.5 text-center text-[11px] font-semibold text-ink-soft" data-testid="status-request-sent">
+          পোস্টকারীকে জানানো হয়েছে — নতুন আপডেট এলে আপনি নোটিফিকেশন পাবেন।
+        </p>
+      )}
+      {error && (
+        <p role="alert" className="mt-1.5 text-center text-xs font-bold text-red-300" data-testid="status-request-error">
+          {error}
+        </p>
+      )}
       {showPendingCount && pendingCount > 0 && (
         <p className="mt-1.5 text-center text-[11px] font-semibold text-ink-soft">
           {bnNum(pendingCount)} জন বর্তমান অবস্থা জানতে চেয়েছে
