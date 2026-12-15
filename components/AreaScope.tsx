@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from './LocationPicker';
 import { areaQuery, hasArea, inArea } from '@/lib/area-scope';
 import { useMember } from '@/lib/member';
@@ -107,6 +107,7 @@ export type AreaScope = ReturnType<typeof useAreaScope>;
 export default function AreaScopeBar({ scope, compact = false, noun = 'রিপোর্ট' }: { scope: AreaScope; compact?: boolean; noun?: string }) {
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<LocationSelection>(EMPTY_LOCATION);
+  const touched = useRef(false);
   if (scope.loading) return <div className="h-14 animate-pulse rounded-2xl bg-overlay" aria-hidden />;
 
   const title = scope.active
@@ -133,6 +134,7 @@ export default function AreaScopeBar({ scope, compact = false, noun = 'রিপ
           type="button"
           onClick={() => {
             setDraft(scope.sel ?? EMPTY_LOCATION);
+            touched.current = false;
             setOpen((v) => !v);
           }}
           aria-expanded={open}
@@ -144,8 +146,22 @@ export default function AreaScopeBar({ scope, compact = false, noun = 'রিপ
       </div>
 
       {open && (
-        <div className="mt-3 space-y-3 border-t border-line pt-3">
-          <LocationPicker compact value={draft} onChange={setDraft} />
+        <div
+          className="mt-3 space-y-3 border-t border-line pt-3"
+          // the picker pre-fills itself when it opens; only the visitor's own picks apply
+          onPointerDownCapture={() => (touched.current = true)}
+          onKeyDownCapture={() => (touched.current = true)}
+        >
+          <LocationPicker
+            compact
+            value={draft}
+            onChange={(v) => {
+              setDraft(v);
+              // applied at once — the list and the one-tap post follow right away
+              if (touched.current && hasArea(v)) scope.pick(v);
+            }}
+          />
+          <p className="text-[11px] text-ink-soft">বাছাই করলেই তালিকা আর এক ট্যাপে পোস্টের এলাকা সাথে সাথে বদলে যাবে।</p>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -155,8 +171,9 @@ export default function AreaScopeBar({ scope, compact = false, noun = 'রিপ
                 setOpen(false);
               }}
               className="btn-gradient min-h-11 flex-1 rounded-xl px-4 text-sm font-bold text-white disabled:opacity-50"
+              aria-label={`এই এলাকার ${noun} দেখুন`}
             >
-              এই এলাকার {noun} দেখুন
+              ✓ ঠিক আছে
             </button>
             <button
               type="button"
