@@ -108,7 +108,8 @@ export default function Dropdown({
         <div className={LIST_CLS} onClick={(e) => e.preventDefault()}>
           {searchable && (
             <input
-              autoFocus
+              // desktop only: on phones focusing would pop the keyboard over the list
+              autoFocus={typeof window !== 'undefined' && window.matchMedia('(pointer: fine)').matches}
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="খুঁজুন…"

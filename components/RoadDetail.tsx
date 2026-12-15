@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import MediaPicker, { type MediaItem } from '@/components/MediaPicker';
 import { QuickPresetPanel } from '@/components/QuickChips';
+import Dropdown from '@/components/Dropdown';
 import LoginPromptModal from '@/components/LoginPromptModal';
 import RoadStatusBadge, { ROAD_STATUS_DOT } from '@/components/RoadStatusBadge';
 import StarRating from '@/components/StarRating';
@@ -222,22 +223,13 @@ export default function RoadDetail({ id }: { id: number }) {
           <div className="mt-4 space-y-4">
             <div>
               <label className="mb-1.5 block text-sm font-bold text-ink">বর্তমান অবস্থা</label>
-              <div className="flex flex-wrap gap-2">
-                {ROAD_STATUS_OPTIONS.map((o) => (
-                  <button
-                    key={o.value}
-                    type="button"
-                    onClick={() => setStatus(o.value)}
-                    className={`inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-bold transition ${
-                      status === o.value
-                        ? 'btn-gradient text-white'
-                        : 'bg-cream text-ink-soft hover:bg-cream-dark'
-                    }`}
-                  >
-                    {o.label}
-                  </button>
-                ))}
-              </div>
+              <Dropdown
+                label="বর্তমান অবস্থা"
+                testId="road-status-pick"
+                value={status}
+                onChange={(v) => setStatus(v as typeof status)}
+                options={ROAD_STATUS_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
+              />
             </div>
 
             <div>
