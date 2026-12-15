@@ -19,7 +19,7 @@ import {
   type HealthTarget,
   type HealthTest, FACILITY_TYPES, mapEmbedUrl, mapOpenUrl, facilityType, type FacilityType,
   type RegistryPage, isRegistry, registryTypeBn, facilityPlace,
-  type DoctorListPage, isListedDoctor,
+  type DoctorListPage, isListedDoctor, type DoctorFacility,
 } from '@/lib/health-types';
 
 type Tab = 'hospitals' | 'doctors' | 'tests' | 'pharmacy' | 'ambulance';
@@ -51,6 +51,9 @@ export default function HealthClient() {
   const [area, setArea] = useState<string>('all');
   const [union, setUnion] = useState<string>('all');
   const [specialty, setSpecialty] = useState('all');
+  // ডাক্তার: by the kind of place and by one place
+  const [dType, setDType] = useState<'all' | FacilityType>('all');
+  const [dFacility, setDFacility] = useState<'all' | number>('all');
   const [testName, setTestName] = useState('');
   const [nightOnly, setNightOnly] = useState(false);
   const [ftype, setFtype] = useState<'all' | FacilityType>('all');
@@ -192,8 +195,16 @@ export default function HealthClient() {
   const pharmacies = facilities(['pharmacy']).filter((f) => !nightOnly || f.open_night || f.is_24h);
   const ambulances = facilities(['ambulance']);
   const specialties = useMemo(() => [...new Set((data?.doctors ?? []).map((d) => d.specialty).filter(Boolean))].sort(), [data]);
+  const facById = useMemo(() => new Map((data?.facilities ?? []).map((f) => [f.id, f])), [data]);
+  const docFacOk = (fid: number | null | undefined) => {
+    if (dFacility !== 'all') return fid === dFacility;
+    if (dType === 'all') return true;
+    const f = fid ? facById.get(fid) : undefined;
+    return !!f && facilityType(f) === dType;
+  };
   const doctors = (data?.doctors ?? []).filter(
     (d) =>
+      docFacOk(d.facility_id) &&
       (specialty === 'all' || d.specialty === specialty) &&
       inArea(d.division_id, d.effective_district_id, d.area) &&
       has([d.name, d.specialty, d.degrees, d.facility_name, d.chamber, d.area, d.district_name])
@@ -225,7 +236,9 @@ export default function HealthClient() {
   };
 
   const onReport = (type: HealthTarget, id: number, label: string) => setReport({ type, id, label });
-  useEffect(() => setPage(1), [tab, q, division, district, area, union, specialty, testName, nightOnly, ftype]);
+  useEffect(() => setPage(1), [tab, q, division, district, area, union, specialty, testName, nightOnly, ftype, dType, dFacility]);
+  // a chosen place belongs to the area: a new area or kind starts from all places
+  useEffect(() => setDFacility('all'), [division, district, area, dType]);
 
   // DGHS registry: paged on the server (≈৩৮ হাজার) with the same filters
   const [reg, setReg] = useState<RegistryPage | null>(null);
@@ -271,6 +284,8 @@ export default function HealthClient() {
     if (district !== 'all') u.set('district', String(district));
     if (area !== 'all') u.set('area', area);
     if (specialty !== 'all') u.set('specialty', specialty);
+    if (dFacility !== 'all') u.set('facility', String(dFacility));
+    else if (dType !== 'all') u.set('type', dType);
     if (q.trim()) u.set('q', q.trim());
     let live = true;
     const t = setTimeout(() => {
@@ -283,7 +298,42 @@ export default function HealthClient() {
       live = false;
       clearTimeout(t);
     };
-  }, [hasDocList, tab, docOffset, docNeed, q, division, district, area, specialty]);
+  }, [hasDocList, tab, docOffset, docNeed, q, division, district, area, specialty, dType, dFacility]);
+
+  // places where doctors sit, in the chosen area: listed doctors' places (server)
+  // + the checked doctors' places (here), with the number of doctors at each
+  const [serverFacs, setServerFacs] = useState<DoctorFacility[]>([]);
+  useEffect(() => {
+    if (!hasDocList || tab !== 'doctors') return setServerFacs([]);
+    const u = new URLSearchParams({ facilities: '1' });
+    if (division !== 'all') u.set('division', String(division));
+    if (district !== 'all') u.set('district', String(district));
+    if (area !== 'all') u.set('area', area);
+    if (dType !== 'all') u.set('type', dType);
+    let live = true;
+    fetch(`/api/health-services/doctors?${u}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && setServerFacs(Array.isArray(d?.facilities) ? d.facilities : []))
+      .catch(() => live && setServerFacs([]));
+    return () => {
+      live = false;
+    };
+  }, [hasDocList, tab, division, district, area, dType]);
+  const docFacilities = useMemo(() => {
+    const m = new Map<number, DoctorFacility>();
+    for (const f of serverFacs) m.set(f.id, { ...f });
+    for (const d of data?.doctors ?? []) {
+      if (!d.facility_id || !inArea(d.division_id, d.effective_district_id, d.area)) continue;
+      const f = facById.get(d.facility_id);
+      if (!f || (dType !== 'all' && facilityType(f) !== dType)) continue;
+      const cur = m.get(f.id);
+      if (cur) cur.n += 1;
+      else m.set(f.id, { id: f.id, name: f.name, kind: f.kind, govt: f.govt, area: f.area ?? '', district_name: f.district_name ?? null, n: 1 });
+    }
+    return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'bn'));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [serverFacs, data, division, district, area, dType, facById]);
+  const pickedFac = dFacility === 'all' ? null : docFacilities.find((f) => f.id === dFacility) ?? (facById.get(dFacility) as DoctorFacility | undefined) ?? null;
 
   return (
     <>
@@ -440,6 +490,16 @@ export default function HealthClient() {
               }}
             />
           </div>
+        )}
+        {tab === 'doctors' && (
+          <DoctorPlaces
+            type={dType}
+            onType={setDType}
+            facilities={docFacilities}
+            picked={dFacility}
+            pickedFac={pickedFac}
+            onPick={setDFacility}
+          />
         )}
         {tab === 'doctors' && specialties.length > 0 && (
           <Chips value={specialty} onChange={setSpecialty} options={['all', ...specialties]} labelOf={(s) => (s === 'all' ? 'সব বিশেষজ্ঞ' : s)} />
@@ -1081,6 +1141,96 @@ function MapModal({ f, onClose }: { f: HealthFacility; onClose: () => void }) {
           {!f.map_url && <p className="text-xs text-ink-soft sm:max-w-[14rem]">নাম ও ঠিকানা দিয়ে খোঁজা হয়েছে — যাওয়ার আগে জায়গাটা মিলিয়ে নিন।</p>}
         </div>
       </div>
+    </div>
+  );
+}
+
+/**
+ * ডাক্তার tab: pick the kind of place (সরকারি / বেসরকারি / ক্লিনিক /
+ * ডায়াগনস্টিক) and then one place — the doctors list follows. The places in
+ * the chosen area are shown as cards (most doctors first) and in a searchable
+ * dropdown with every place.
+ */
+function DoctorPlaces({
+  type,
+  onType,
+  facilities,
+  picked,
+  pickedFac,
+  onPick,
+}: {
+  type: 'all' | FacilityType;
+  onType: (t: 'all' | FacilityType) => void;
+  facilities: DoctorFacility[];
+  picked: 'all' | number;
+  pickedFac: DoctorFacility | null;
+  onPick: (id: 'all' | number) => void;
+}) {
+  const label = (f: { kind: string; govt: boolean }) => FACILITY_TYPES.find((t) => t.key === facilityType(f))?.label ?? kindOf(f.kind).label;
+  return (
+    <div className="mt-3 space-y-2.5 rounded-2xl border border-line bg-surface p-3 sm:p-4" data-testid="health-doc-places">
+      <p className="text-sm font-bold text-ink">🏥 কোথায় বসেন — প্রতিষ্ঠান বেছে নিন</p>
+      <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1" role="tablist" aria-label="প্রতিষ্ঠানের ধরন">
+        {(['all', ...FACILITY_TYPES.map((t) => t.key)] as ('all' | FacilityType)[]).map((t) => (
+          <button
+            key={t}
+            role="tab"
+            aria-selected={type === t}
+            onClick={() => onType(t)}
+            className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition ${type === t ? 'bg-brand text-white' : 'bg-overlay text-ink-soft hover:text-ink'}`}
+          >
+            {t === 'all' ? 'সব ধরন' : FACILITY_TYPES.find((x) => x.key === t)?.label}
+          </button>
+        ))}
+      </div>
+      <Dropdown
+        label="প্রতিষ্ঠান"
+        testId="health-doc-facility"
+        value={String(picked)}
+        onChange={(v) => onPick(v === 'all' ? 'all' : Number(v))}
+        options={[
+          { value: 'all', label: facilities.length ? `সব প্রতিষ্ঠান (${bnNum(facilities.length)}টি)` : 'এই এলাকায় প্রতিষ্ঠান পাওয়া যায়নি' },
+          ...facilities.map((f) => ({ value: String(f.id), label: `${f.name} · ${bnNum(f.n)} জন` })),
+          ...(pickedFac && !facilities.some((f) => f.id === pickedFac.id) ? [{ value: String(pickedFac.id), label: pickedFac.name }] : []),
+        ]}
+      />
+      {picked === 'all' ? (
+        facilities.length > 0 && (
+          <div className="no-scrollbar -mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1" data-testid="health-doc-place-cards">
+            {facilities.slice(0, 12).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => onPick(f.id)}
+                className="flex w-44 shrink-0 snap-start flex-col rounded-2xl border border-line bg-cream p-3 text-left transition hover:border-brand/40 active:scale-[0.98] sm:w-52"
+              >
+                <span className="flex items-center gap-1.5 text-[11px] font-bold text-ink-soft">
+                  <span aria-hidden>{kindOf(f.kind).emoji}</span>
+                  <span className={f.govt ? 'text-emerald-300' : 'text-sky-300'}>{label(f)}</span>
+                </span>
+                <span className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-ink">{f.name}</span>
+                <span className="mt-auto pt-1.5 text-[11px] text-ink-soft">
+                  {[f.area, f.district_name].filter(Boolean).join(', ')}
+                </span>
+                <span className="mt-1 text-xs font-bold text-brand">👨‍⚕️ {bnNum(f.n)} জন ডাক্তার ›</span>
+              </button>
+            ))}
+          </div>
+        )
+      ) : (
+        pickedFac && (
+          <div className="flex items-center gap-3 rounded-2xl border border-brand/30 bg-brand/5 p-3" data-testid="health-doc-picked">
+            <span className="text-2xl" aria-hidden>{kindOf(pickedFac.kind).emoji}</span>
+            <div className="min-w-0 flex-1">
+              <p className="line-clamp-2 text-sm font-bold text-ink">{pickedFac.name}</p>
+              <p className="text-[11px] text-ink-soft">{[label(pickedFac), pickedFac.area, pickedFac.district_name].filter(Boolean).join(' · ')}</p>
+            </div>
+            <button type="button" onClick={() => onPick('all')} className="shrink-0 rounded-xl bg-overlay px-3 py-2 text-xs font-bold text-ink">
+              ✕ সব
+            </button>
+          </div>
+        )
+      )}
     </div>
   );
 }

@@ -135,6 +135,17 @@ export const DOCTOR_LIST_SOURCE = 'public_list';
 export const isListedDoctor = (d: { source?: string }) => d.source === DOCTOR_LIST_SOURCE;
 
 /** One page of listed (not checked) doctors, paged on the server. */
+/** A hospital / clinic / diagnostic where listed doctors sit, with how many. */
+export interface DoctorFacility {
+  id: number;
+  name: string;
+  kind: string;
+  govt: boolean;
+  area: string;
+  district_name: string | null;
+  n: number;
+}
+
 export interface DoctorListPage {
   rows: HealthDoctor[];
   total: number;

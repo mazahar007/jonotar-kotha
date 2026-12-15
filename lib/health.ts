@@ -10,11 +10,13 @@ import {
   type HealthTarget,
   type HealthTest,
   type FacilityType,
+  facilityType,
   type RegistryPage,
   REGISTRY_SOURCE,
   cleanRegistryPhone,
   DOCTOR_LIST_SOURCE,
   type DoctorListPage,
+  type DoctorFacility,
 } from './health-types';
 
 /**
@@ -180,6 +182,46 @@ export interface DoctorListQuery {
   offset?: number;
   /** 1–50 */
   limit?: number;
+  /** only doctors who sit at this place */
+  facility?: number | null;
+  /** only doctors whose place is of this kind (সরকারি / বেসরকারি / ক্লিনিক / ডায়াগনস্টিক) */
+  type?: FacilityType | null;
+}
+
+/**
+ * The places (with doctor counts) of the listed doctors in a বিভাগ / জেলা /
+ * এরিয়া, optionally only one kind. Reads just facility ids of the doctors
+ * (a few thousand rows, paged), then those places' names and kinds.
+ */
+export async function getDoctorFacilities(p: { division?: number | null; district?: number | null; area?: string; type?: FacilityType | null }): Promise<DoctorFacility[]> {
+  const sb = getSupabase();
+  if (!sb) return [];
+  const geo = await districtNames();
+  let districtIds: number[] | null = null;
+  if (p.district) districtIds = [p.district];
+  else if (p.division) districtIds = [...geo.district.entries()].filter(([, v]) => v.division_id === p.division).map(([id]) => id);
+  const counts = new Map<number, number>();
+  for (let from = 0; from < 20000; from += 1000) {
+    let qb = sb.from('health_doctors').select('facility_id').eq('source', DOCTOR_LIST_SOURCE).not('facility_id', 'is', null);
+    if (districtIds) qb = qb.in('district_id', districtIds.length ? districtIds : [-1]);
+    if (p.area) qb = qb.eq('area', p.area);
+    const r = await qb.order('id').range(from, from + 999);
+    if (r.error) break;
+    const rows = (r.data ?? []) as { facility_id: number }[];
+    for (const x of rows) counts.set(x.facility_id, (counts.get(x.facility_id) ?? 0) + 1);
+    if (rows.length < 1000) break;
+  }
+  const ids = [...counts.keys()];
+  const out: DoctorFacility[] = [];
+  for (let i = 0; i < ids.length; i += 200) {
+    const r = await sb.from('health_facilities').select('id,name,kind,govt,area,district_id').in('id', ids.slice(i, i + 200));
+    if (r.error) continue;
+    for (const f of (r.data ?? []) as { id: number; name: string; kind: string; govt: boolean; area: string | null; district_id: number | null }[]) {
+      if (p.type && facilityType(f) !== p.type) continue;
+      out.push({ id: f.id, name: f.name, kind: f.kind, govt: f.govt, area: (f.area ?? '').trim(), district_name: f.district_id ? (geo.district.get(f.district_id)?.name ?? null) : null, n: counts.get(f.id) ?? 0 });
+    }
+  }
+  return out.sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'bn'));
 }
 
 const DOCTOR_LIST_COLS =
@@ -200,6 +242,11 @@ export async function getDoctorListPage(p: DoctorListQuery): Promise<DoctorListP
   if (districtIds) qb = qb.in('district_id', districtIds.length ? districtIds : [-1]);
   if (p.area) qb = qb.eq('area', p.area);
   if (p.specialty) qb = qb.eq('specialty', p.specialty);
+  if (p.facility) qb = qb.eq('facility_id', p.facility);
+  else if (p.type) {
+    const ids = (await getDoctorFacilities({ division: p.division, district: p.district, area: p.area, type: p.type })).map((f) => f.id).slice(0, 800);
+    qb = qb.in('facility_id', ids.length ? ids : [-1]);
+  }
   if (term) {
     const like = `%${term}%`;
     qb = qb.or(['name', 'specialty', 'degrees', 'designation', 'branch_name', 'organization', 'workplace', 'area'].map((c) => `${c}.ilike.${like}`).join(','));
