@@ -3,7 +3,8 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
-import { IconHome, IconMegaphone, IconPin, IconUser } from './icons';
+import { IconHome, IconPin, IconUser } from './icons';
+import BrandLogo, { BrandName } from './BrandLogo';
 import NotificationBell from './NotificationBell';
 import { useMember } from '@/lib/member';
 import ThemeToggle from './ThemeToggle';
@@ -101,13 +102,9 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
       <nav className="glass menu-bar mx-auto flex max-w-7xl items-center justify-between gap-1 rounded-2xl px-3 py-2.5 sm:gap-2 sm:px-4 shadow-lg shadow-black/10">
         {/* logo + title */}
         <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2.5">
-          <span className="btn-gradient flex h-10 w-10 shrink-0 items-center justify-center rounded-xl">
-            <IconMegaphone className="h-5 w-5 text-white" />
-          </span>
+          <BrandLogo className="h-10 w-10 shrink-0" />
           <span className="hidden min-w-0 sm:block">
-            <span className="text-gradient block truncate text-lg font-bold leading-tight">
-              জনতার কথা
-            </span>
+            <BrandName className="block truncate text-lg font-extrabold leading-tight text-ink" />
             <span className="flex items-center gap-1 text-xs text-ink-soft">
               <IconPin className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">ময়মনসিংহ · গাঙ্গিনাপাড়</span>

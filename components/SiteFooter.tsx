@@ -1,7 +1,8 @@
 import Link from 'next/link';
 import type { EmergencyNumber } from '@/lib/settings';
 import { bnNum } from '@/lib/time';
-import { IconMegaphone, IconPhone } from './icons';
+import { IconPhone } from './icons';
+import BrandLogo, { BrandName } from './BrandLogo';
 
 const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
   {
@@ -53,10 +54,8 @@ export default function SiteFooter({ siteName, numbers }: { siteName: string; nu
         <div className="xl:grid xl:grid-cols-3 xl:gap-8">
           <div className="space-y-6">
             <Link href="/" className="flex items-center gap-x-2.5">
-              <span className="btn-gradient flex h-11 w-11 items-center justify-center rounded-xl">
-                <IconMegaphone className="h-[22px] w-[22px] text-white" />
-              </span>
-              <span className="text-2xl font-bold text-ink">{siteName}</span>
+              <BrandLogo className="h-12 w-12" />
+              <BrandName name={siteName} className="text-2xl font-extrabold text-ink" />
             </Link>
             <p className="max-w-xs text-sm leading-7 text-ink-soft">
               ময়মনসিংহের নাগরিক নিরাপত্তা ও সমস্যা রিপোর্টিং প্ল্যাটফর্ম। সমস্যা জানান, রোডের অবস্থা দেখুন,

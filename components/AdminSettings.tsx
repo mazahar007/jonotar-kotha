@@ -5,6 +5,7 @@ import type { EmergencyNumber, SiteSettings } from '@/lib/settings';
 import { IconX } from '@/components/icons';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
+import AdminBrand from './AdminBrand';
 
 /**
  * Phase 21aj — admin "সেটিংস" tab: the site's editable content.
@@ -77,6 +78,8 @@ export default function AdminSettings() {
 
   return (
     <div className="space-y-6">
+      <AdminBrand />
+
       {/* Site name */}
       <section className="rounded-2xl bg-surface border border-line p-5">
         <h3 className="font-bold text-ink">সাইটের নাম</h3>

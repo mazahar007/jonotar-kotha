@@ -828,3 +828,10 @@ select.input-dark option {
   70% { transform: scale(0.9); }
   100% { transform: scale(1); }
 }
+
+/* brand logo: one image per theme */
+.brand-logo-dark { display: none; }
+.dark .brand-logo-dark { display: block; }
+.dark .brand-logo-light { display: none; }
+.brand-teal { color: #009b72; }
+.dark .brand-teal { color: #22d3a6; }

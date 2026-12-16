@@ -244,3 +244,37 @@ export async function setMemberApprovalRequired(on: boolean): Promise<boolean> {
   await writeRows([{ key: 'member_approval_required', value: on ? '1' : '0' }]);
   return on;
 }
+
+/* ---------------- লোগো ও ফেভিকন (admin-editable brand images) ---------------- */
+
+export type BrandKind = 'logo' | 'logo-dark' | 'favicon';
+export const BRAND_KINDS: BrandKind[] = ['logo', 'logo-dark', 'favicon'];
+const BRAND_KEY: Record<BrandKind, string> = { logo: 'brand_logo', 'logo-dark': 'brand_logo_dark', favicon: 'brand_favicon' };
+const BRAND_MAX = 420_000; // characters of the data URL — small enough to keep the settings row light
+
+/** An https URL, or a base64 png / jpeg / webp / svg / ico under the size cap; anything else is dropped. */
+export function cleanBrandImage(v: unknown): string {
+  if (typeof v !== 'string') return '';
+  const t = v.trim();
+  if (/^data:image\/(png|jpeg|webp|svg\+xml|x-icon|vnd\.microsoft\.icon);base64,[A-Za-z0-9+/=]+$/.test(t) && t.length <= BRAND_MAX) return t;
+  return /^https:\/\/\S+$/i.test(t) && t.length <= 2000 ? t : '';
+}
+
+export async function getBrandImage(kind: BrandKind): Promise<string> {
+  return cleanBrandImage((await loadRaw())[BRAND_KEY[kind]]);
+}
+
+/** Which slots hold a custom image (the admin form shows "ডিফল্ট" for the others). */
+export async function getBrandStatus(): Promise<Record<BrandKind, boolean>> {
+  const raw = await loadRaw();
+  return {
+    logo: !!cleanBrandImage(raw.brand_logo),
+    'logo-dark': !!cleanBrandImage(raw.brand_logo_dark),
+    favicon: !!cleanBrandImage(raw.brand_favicon),
+  };
+}
+
+/** '' (or a bad value) puts the built-in image back. */
+export async function setBrandImage(kind: BrandKind, value: unknown): Promise<void> {
+  await writeRows([{ key: BRAND_KEY[kind], value: cleanBrandImage(value) }]);
+}
