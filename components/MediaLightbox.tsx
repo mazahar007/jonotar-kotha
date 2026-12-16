@@ -92,9 +92,14 @@ export default function MediaThumbs({ urls, size = 'aspect-video w-36 sm:w-44', 
   if (!list.length) return null;
   const shown = list.slice(0, max);
   const extra = list.length - shown.length;
+  const fluid = size.includes('w-full');
   return (
     <>
-      <div className="flex flex-wrap gap-2" data-testid="media-thumbs">
+      {/* a fluid size ("w-full") fills the card on phones: one photo full width, more in two columns */}
+      <div
+        className={fluid ? `grid gap-2 ${shown.length > 1 ? 'grid-cols-2' : 'grid-cols-1'} sm:flex sm:flex-wrap` : 'flex flex-wrap gap-2'}
+        data-testid="media-thumbs"
+      >
         {shown.map((u, idx) => (
           <button
             key={u + idx}

@@ -75,26 +75,47 @@ export default function HomeServicesSection() {
       />
 
       {/* স্বাস্থ্য সেবা — doctors, test prices, night pharmacies */}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 rounded-3xl border border-rose-500/25 bg-gradient-to-br from-rose-500/10 to-transparent p-4 sm:p-5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center" data-testid="home-health">
-        <div className="min-w-0">
-          <p className="text-lg font-bold text-ink">🏥 স্বাস্থ্য সেবা</p>
-          <p className="text-sm text-ink-soft">কোন ডাক্তার কোথায় বসেন, টেস্টের খরচ কোথায় কত, রাতে কোন ফার্মেসি খোলা — তুলনা করে দেখুন।</p>
+      <div className="overflow-hidden rounded-3xl border border-rose-500/25 bg-gradient-to-br from-rose-500/10 via-surface to-surface p-4 sm:p-6" data-testid="home-health">
+        <div className="flex items-start gap-3 sm:items-center sm:gap-4">
+          <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-pink-500 text-2xl shadow-[0_8px_20px_rgba(244,63,94,0.3)] sm:h-14 sm:w-14 sm:text-3xl">
+            🏥
+          </span>
+          <div className="min-w-0 flex-1">
+            <h3 className="text-lg font-bold leading-tight text-ink sm:text-xl">স্বাস্থ্য সেবা</h3>
+            <p className="mt-0.5 text-sm text-ink-soft">কোন ডাক্তার কোথায় বসেন, টেস্টের খরচ কোথায় কত, রাতে কোন ফার্মেসি খোলা — তুলনা করে দেখুন।</p>
+          </div>
+          <Link
+            href="/health"
+            className="hidden shrink-0 items-center gap-1 rounded-full bg-rose-500/10 px-4 py-2 text-sm font-bold text-rose-300 transition hover:bg-rose-500/20 active:scale-95 sm:inline-flex"
+            data-testid="home-health-all"
+          >
+            সব দেখুন <span aria-hidden>→</span>
+          </Link>
         </div>
-        {/* phones: a 2×2 grid, so no button is cut off at the edge */}
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:flex">
+        {/* phones: a 2×2 grid; wider screens: four tiles with a one-line hint each */}
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:grid-cols-4 sm:gap-3">
           {[
-            { tab: 'hospitals', emoji: '🏥', label: 'হাসপাতাল' },
-            { tab: 'doctors', emoji: '👨‍⚕️', label: 'ডাক্তার' },
-            { tab: 'tests', emoji: '🧪', label: 'টেস্টের খরচ' },
-            { tab: 'pharmacy', emoji: '💊', label: 'ফার্মেসি' },
+            { tab: 'hospitals', emoji: '🏥', label: 'হাসপাতাল', hint: 'সরকারি-বেসরকারি, ঠিকানা ও ফোন', tone: 'bg-sky-500/15' },
+            { tab: 'doctors', emoji: '👨‍⚕️', label: 'ডাক্তার', hint: 'কে কোথায় বসেন, চেম্বারের সময়', tone: 'bg-violet-500/15' },
+            { tab: 'tests', emoji: '🧪', label: 'টেস্টের খরচ', hint: 'কোথায় কত — তুলনা করুন', tone: 'bg-amber-500/15' },
+            { tab: 'pharmacy', emoji: '💊', label: 'ফার্মেসি', hint: 'রাতে খোলা ফার্মেসি খুঁজুন', tone: 'bg-emerald-500/15' },
           ].map((x) => (
             <Link
               key={x.tab}
               href={`/health?tab=${x.tab}`}
-              className="flex min-h-12 min-w-0 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-bold text-ink transition hover:border-rose-500/40 hover:bg-overlay active:scale-[0.98] lg:whitespace-nowrap"
+              className="group flex min-h-12 min-w-0 items-center gap-2.5 rounded-2xl border border-line bg-surface px-3 py-2.5 text-ink transition duration-200 hover:-translate-y-0.5 hover:border-rose-500/40 hover:shadow-[0_10px_24px_rgba(0,0,0,0.08)] active:scale-[0.97] sm:flex-col sm:items-start sm:gap-2 sm:p-4"
+              data-testid={`home-health-${x.tab}`}
             >
-              <span aria-hidden>{x.emoji}</span>
-              <span className="truncate">{x.label}</span>
+              <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg sm:h-11 sm:w-11 sm:text-xl ${x.tone}`}>
+                {x.emoji}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-bold sm:text-base">{x.label}</span>
+                <span className="mt-0.5 hidden text-xs leading-snug text-ink-soft sm:block">{x.hint}</span>
+              </span>
+              <span aria-hidden className="hidden text-sm font-bold text-rose-300 transition group-hover:translate-x-1 sm:block">
+                দেখুন →
+              </span>
             </Link>
           ))}
         </div>

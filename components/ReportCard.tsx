@@ -68,7 +68,7 @@ export default function ReportCard({
         {/* Photos & videos: small thumbnails, tap to see them large. */}
         {media.length > 0 && (
           <div className="mt-3">
-            <MediaThumbs urls={media} size={tall || large ? 'aspect-video w-44 sm:w-56' : 'aspect-video w-36 sm:w-44'} />
+            <MediaThumbs urls={media} size={tall || large ? 'aspect-video w-full sm:w-56' : 'aspect-video w-full sm:w-44'} />
           </div>
         )}
 
