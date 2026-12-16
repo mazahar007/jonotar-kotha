@@ -120,15 +120,11 @@ export function breadcrumb(v: LocationIds, maps: NameMaps): string {
   return parts.join(', ');
 }
 
-/** বিভাগ → জেলা → উপজেলা → ইউনিয়ন (no থানা); a name repeated one level down ("ময়মনসিংহ" / "ময়মনসিংহ") is shown once. */
-export function areaParts(v: LocationIds, maps: NameMaps): string[] {
-  const names = [
-    v.division_id ? maps.division.get(v.division_id) : null,
-    v.district_id ? maps.district.get(v.district_id) : null,
-    v.upazila_id ? maps.upazila.get(v.upazila_id) : null,
-    v.union_id ? maps.union.get(v.union_id) : null,
-  ].filter((n): n is string => !!n);
-  return names.filter((n, i) => n !== names[i - 1]);
+/** What the header shows for an area: the উপজেলা when it is filled in, else the জেলা, else ''. */
+export function placeName(v: LocationIds, maps: NameMaps): string {
+  if (v.upazila_id && maps.upazila.get(v.upazila_id)) return maps.upazila.get(v.upazila_id)!;
+  if (v.district_id && maps.district.get(v.district_id)) return maps.district.get(v.district_id)!;
+  return '';
 }
 
 /* ---------- members ---------- */

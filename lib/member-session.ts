@@ -1,6 +1,6 @@
 import { cookies, headers } from 'next/headers';
 import { MEMBER_COOKIE, verifyMemberToken } from './member-auth';
-import { accessOf, areaParts, breadcrumb, getMemberRowById, locationNameMaps, rowToMember } from './members-store';
+import { accessOf, breadcrumb, getMemberRowById, locationNameMaps, placeName, rowToMember } from './members-store';
 import type { MemberRow } from './members-fallback';
 import type { Member } from './types';
 
@@ -66,9 +66,9 @@ export async function memberSelfPayload(m: Member) {
     status_note: m.status_note,
     home_breadcrumb: breadcrumb(m.home, maps),
     current_breadcrumb: breadcrumb(m.current, maps),
-    /** বিভাগ, জেলা, উপজেলা, ইউনিয়ন — for the header's area line */
-    home_area: areaParts(m.home, maps),
-    current_area: areaParts(m.current, maps),
+    /** উপজেলা (else জেলা) — the header's area line */
+    home_place: placeName(m.home, maps),
+    current_place: placeName(m.current, maps),
   };
 }
 

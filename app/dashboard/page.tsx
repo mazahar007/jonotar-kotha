@@ -1,5 +1,6 @@
 'use client';
 
+import { areaFilled, areaMissing, isAreaComplete } from '@/lib/area-complete';
 import { setHeaderArea, useHeaderArea } from '@/lib/header-area';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -64,7 +65,6 @@ function Avatar({ m, size }: { m: MemberSelfPayload; size: string }) {
   );
 }
 
-const hasArea = (l: { district_id: number | null }) => !!l.district_id;
 
 /**
  * সদস্য ড্যাশবোর্ড — mzsalumni.vercel.app/dashboard style: member menu on the
@@ -127,17 +127,29 @@ function Dashboard() {
     });
   }
 
+  // নিজ ও বর্তমান এলাকা counts only when বিভাগ, জেলা, উপজেলা, থানা, ইউনিয়ন are all filled (both areas)
+  const [areaDone, setAreaDone] = useState(false);
+  useEffect(() => {
+    if (!member) return;
+    let live = true;
+    setAreaDone(areaFilled(member.home) && areaFilled(member.current));
+    Promise.all([isAreaComplete(member.home), isAreaComplete(member.current)]).then(([h, c]) => live && setAreaDone(h && c));
+    return () => {
+      live = false;
+    };
+  }, [member]);
+
   const steps = useMemo(() => {
     if (!member) return [];
     const p = member.profile;
     return [
       { id: 'info' as Tab, label: 'প্রাথমিক তথ্য', done: !!(p?.occupation && p?.blood_group && p?.gender) },
-      { id: 'area' as Tab, label: 'নিজ ও বর্তমান এলাকা', done: hasArea(member.home) && hasArea(member.current) },
+      { id: 'area' as Tab, label: 'নিজ ও বর্তমান এলাকা', done: areaDone },
       { id: 'photos' as Tab, label: 'ছবি ও কভার', done: !!p?.avatar_url },
       { id: 'reports' as Tab, label: 'আমার রিপোর্ট', done: (reports?.length ?? 0) > 0 },
       { id: 'account' as Tab, label: 'যোগাযোগ ও যাচাই', done: member.account_status === 'verified' },
     ];
-  }, [member, reports]);
+  }, [member, reports, areaDone]);
 
   if (!member) return <main className="py-20 text-center text-sm text-ink-soft">লোড হচ্ছে…</main>;
 
@@ -760,8 +772,30 @@ function AreaForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: Sav
   const dirty = JSON.stringify({ home, current }) !== JSON.stringify(initial);
 
   const showInHeader = useHeaderArea();
+  // per area: nothing missing (or nothing more to pick yet on the site) → ✓
+  const [ok, setOk] = useState({ home: areaFilled(initial.home), current: areaFilled(initial.current) });
+  useEffect(() => {
+    let live = true;
+    const t = setTimeout(() => {
+      Promise.all([isAreaComplete(home), isAreaComplete(current)]).then(([h, c]) => live && setOk({ home: h, current: c }));
+    }, 250);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [home, current]);
+  const status = (a: LocationSelection, done: boolean) =>
+    done ? (
+      <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-500">✓ সম্পূর্ণ</span>
+    ) : (
+      <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-500">বাকি: {areaMissing(a).join(', ')}</span>
+    );
+
   return (
     <div className="space-y-5">
+      <p className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5 text-sm leading-relaxed text-ink" data-testid="area-required-note">
+        <b>জরুরি:</b> নিজ এলাকা আর বর্তমান এলাকা — দুটোতেই <b>বিভাগ, জেলা, উপজেলা, থানা ও ইউনিয়ন</b> সবগুলো পূরণ করতে হবে। না করলে প্রোফাইল ১০০% সম্পূর্ণ দেখাবে না।
+      </p>
       <button
         type="button"
         role="switch"
@@ -783,12 +817,12 @@ function AreaForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: Sav
         </span>
       </button>
       <div className="rounded-2xl border border-line p-4">
-        <p className="font-bold text-ink">নিজ এলাকা</p>
+        <p className="flex flex-wrap items-center gap-2 font-bold text-ink">নিজ এলাকা {status(home, ok.home)}</p>
         <p className="mb-3 text-xs text-ink-soft">যেখানকার মানুষ আপনি (স্থায়ী ঠিকানা)। এখন: {member.home_breadcrumb || '—'}</p>
         <LocationPicker key={`h${key}`} value={home} onChange={setHome} />
       </div>
       <div className="rounded-2xl border border-line p-4">
-        <p className="font-bold text-ink">বর্তমান এলাকা</p>
+        <p className="flex flex-wrap items-center gap-2 font-bold text-ink">বর্তমান এলাকা {status(current, ok.current)}</p>
         <p className="mb-3 text-xs text-ink-soft">এখন যেখানে থাকেন — আপনার দেওয়া তথ্য, GPS নয়। এখন: {member.current_breadcrumb || '—'}</p>
         <LocationPicker key={`c${key}`} value={current} onChange={setCurrent} />
       </div>
