@@ -317,7 +317,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
 }
 
 /**
- * The logged-in member's বর্তমান এলাকা — the উপজেলা when it is filled in, else the জেলা.
+ * The logged-in member's বর্তমান এলাকা (just the place name, with a pin) — the উপজেলা when it is filled in, else the জেলা.
  * Nothing for visitors, or when the member switched it off in their profile.
  * `compact` is the phone version (a little smaller, under "আমার ড্যাশবোর্ড").
  */
@@ -329,10 +329,9 @@ function HeaderArea({ member, compact = false }: { member: MemberSelfPayload | n
     <span
       className={`flex min-w-0 items-center gap-1 leading-tight text-ink-soft ${compact ? 'text-[10.5px] font-semibold' : 'mt-0.5 max-w-[16rem] text-[11px]'}`}
       data-testid={compact ? 'header-area-mobile' : 'header-area'}
-      title={`বর্তমান: ${place}`}
+      title={place}
     >
       <IconPin className="h-3 w-3 shrink-0" />
-      <span className="shrink-0 font-bold text-ink">বর্তমান:</span>
       <span className="truncate">{place}</span>
     </span>
   );
