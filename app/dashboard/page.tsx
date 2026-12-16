@@ -1,5 +1,6 @@
 'use client';
 
+import { setHeaderArea, useHeaderArea } from '@/lib/header-area';
 import Link from 'next/link';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -758,8 +759,29 @@ function AreaForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: Sav
   const { busy, msg, setMsg, save } = useSaver(onSaved);
   const dirty = JSON.stringify({ home, current }) !== JSON.stringify(initial);
 
+  const showInHeader = useHeaderArea();
   return (
     <div className="space-y-5">
+      <button
+        type="button"
+        role="switch"
+        aria-checked={showInHeader}
+        onClick={() => setHeaderArea(!showInHeader)}
+        className="flex w-full items-center gap-3 rounded-2xl border border-line bg-overlay p-4 text-left transition active:scale-[0.99]"
+        data-testid="header-area-switch"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block text-sm font-bold text-ink">📍 হেডারে আমার এলাকা দেখান</span>
+          <span className="mt-0.5 block text-xs leading-snug text-ink-soft">
+            {showInHeader
+              ? 'চালু — সাইটের উপরে নামের নিচে আপনার নিজ ও বর্তমান এলাকা (বিভাগ › জেলা › উপজেলা › ইউনিয়ন) দেখায়। এই ডিভাইসে প্রযোজ্য।'
+              : 'বন্ধ — হেডারে এলাকা দেখাবে না।'}
+          </span>
+        </span>
+        <span className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${showInHeader ? 'bg-emerald-500' : 'bg-ink-soft/30'}`}>
+          <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${showInHeader ? 'left-7' : 'left-1'}`} />
+        </span>
+      </button>
       <div className="rounded-2xl border border-line p-4">
         <p className="font-bold text-ink">নিজ এলাকা</p>
         <p className="mb-3 text-xs text-ink-soft">যেখানকার মানুষ আপনি (স্থায়ী ঠিকানা)। এখন: {member.home_breadcrumb || '—'}</p>

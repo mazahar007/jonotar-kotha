@@ -87,6 +87,19 @@ export default function AdminSettings() {
           <span className="mb-1 block text-xs font-bold text-ink-soft">নাম</span>
           <input value={form.site_name} onChange={(e) => set('site_name', e.target.value)} className={inputCls} />
         </label>
+        <label className="mt-3 block">
+          <span className="mb-1 block text-xs font-bold text-ink-soft">ফুটারের লেখা (সবার নিচে)</span>
+          <input
+            value={form.footer_text}
+            onChange={(e) => set('footer_text', e.target.value)}
+            placeholder="Jonotar Kotha | জনতার কথা {year}"
+            className={inputCls}
+            data-testid="settings-footer-text"
+          />
+          <span className="mt-1 block text-[11px] text-ink-soft">
+            <code>{'{year}'}</code> লিখলে সেখানে চলতি সালটা বসে যাবে (এখন: {new Date().getFullYear()})। ফাঁকা রাখলে ডিফল্ট লেখা দেখাবে।
+          </span>
+        </label>
       </section>
 
       {/* Hero */}

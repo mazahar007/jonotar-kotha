@@ -50,6 +50,7 @@ export default async function HomePage() {
         reports={reports}
         volunteers={volunteers}
         siteName={settings.site_name}
+        footerText={settings.footer_text}
         emergencyNumbers={settings.emergency_numbers.length > 0 ? settings.emergency_numbers : DEFAULT_SETTINGS.emergency_numbers}
       />
       <BottomNav />

@@ -5,8 +5,9 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
 import { IconHome, IconPin, IconUser } from './icons';
 import BrandLogo, { BrandName } from './BrandLogo';
+import { useHeaderArea } from '@/lib/header-area';
 import NotificationBell from './NotificationBell';
-import { useMember } from '@/lib/member';
+import { useMember, type MemberSelfPayload } from '@/lib/member';
 import ThemeToggle from './ThemeToggle';
 
 /** Primary desktop nav links (moved from the removed desktop sidebar). */
@@ -105,10 +106,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
           <BrandLogo className="h-10 w-10 shrink-0" />
           <span className="hidden min-w-0 sm:block">
             <BrandName className="block truncate text-lg font-extrabold leading-tight text-ink" />
-            <span className="flex items-center gap-1 text-xs text-ink-soft">
-              <IconPin className="h-3.5 w-3.5 shrink-0" />
-              <span className="truncate">ময়মনসিংহ · গাঙ্গিনাপাড়</span>
-            </span>
+            <HeaderArea member={member} />
           </span>
         </Link>
 
@@ -312,5 +310,30 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
         </div>
       </nav>
     </header>
+  );
+}
+
+/**
+ * The logged-in member's নিজ ও বর্তমান এলাকা (বিভাগ › জেলা › উপজেলা › ইউনিয়ন), under the site name.
+ * Nothing for visitors, or when the member switched it off in their profile.
+ */
+function HeaderArea({ member }: { member: MemberSelfPayload | null | undefined }) {
+  const on = useHeaderArea();
+  if (!member || !on) return null;
+  const home = member.home_area ?? [];
+  const current = member.current_area ?? [];
+  if (home.length === 0 && current.length === 0) return null;
+  const same = home.join('|') === current.join('|');
+  const rows: [string, string[]][] = same ? [['নিজ ও বর্তমান', home]] : [['নিজ', home], ['এখন', current]].filter(([, a]) => (a as string[]).length > 0) as [string, string[]][];
+  return (
+    <span className="mt-0.5 block max-w-[16rem] space-y-px" data-testid="header-area">
+      {rows.map(([label, parts]) => (
+        <span key={label} className="flex items-center gap-1 text-[11px] leading-tight text-ink-soft" title={`${label}: ${parts.join(' › ')}`}>
+          <IconPin className="h-3 w-3 shrink-0" />
+          <span className="shrink-0 font-bold text-ink">{label}:</span>
+          <span className="truncate">{parts.join(' › ')}</span>
+        </span>
+      ))}
+    </span>
   );
 }

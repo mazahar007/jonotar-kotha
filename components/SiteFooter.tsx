@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import type { EmergencyNumber } from '@/lib/settings';
+import { DEFAULT_SETTINGS, type EmergencyNumber } from '@/lib/settings';
 import { bnNum } from '@/lib/time';
 import { IconPhone } from './icons';
 import BrandLogo, { BrandName } from './BrandLogo';
@@ -43,8 +43,8 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
  * (logo, blurb, quick-call chips in place of social icons) + three link
  * columns, then a hairline bottom bar.
  */
-export default function SiteFooter({ siteName, numbers }: { siteName: string; numbers: EmergencyNumber[] }) {
-  const year = bnNum(new Date().getFullYear());
+export default function SiteFooter({ siteName, numbers, footerText }: { siteName: string; numbers: EmergencyNumber[]; footerText?: string }) {
+  const line = (footerText || DEFAULT_SETTINGS.footer_text).replace(/\{year\}/g, String(new Date().getFullYear()));
   return (
     <footer className="site-footer section-fullbleed relative overflow-hidden" aria-labelledby="footer-heading">
       <h2 id="footer-heading" className="sr-only">
@@ -103,7 +103,7 @@ export default function SiteFooter({ siteName, numbers }: { siteName: string; nu
         </div>
         <div className="mt-14 flex flex-col items-center gap-3 border-t border-line pt-8 text-center sm:flex-row sm:justify-between sm:text-left">
           <p className="text-xs text-ink-soft">
-            © {year} {siteName} — ময়মনসিংহ। সর্বস্বত্ব সংরক্ষিত।
+            {line}
           </p>
           <p className="text-xs text-ink-soft">
             জরুরি প্রয়োজনে <a href="tel:999" className="font-semibold text-ink hover:text-red-400">৯৯৯</a> নম্বরে কল করুন

@@ -24,11 +24,13 @@ export default function HomeFeed({
   reports,
   volunteers,
   siteName,
+  footerText,
   emergencyNumbers,
 }: {
   reports: Report[];
   volunteers: Volunteer[];
   siteName: string;
+  footerText?: string;
   emergencyNumbers: EmergencyNumber[];
 }) {
   return (
@@ -88,7 +90,7 @@ export default function HomeFeed({
       {/* আমার এলাকার মানুষ — its own section (members only; nothing otherwise). */}
       <HomeMemberSections />
 
-      <SiteFooter siteName={siteName} numbers={emergencyNumbers} />
+      <SiteFooter siteName={siteName} numbers={emergencyNumbers} footerText={footerText} />
     </>
   );
 }

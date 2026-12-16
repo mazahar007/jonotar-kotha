@@ -16,6 +16,8 @@ export interface EmergencyNumber {
 
 export interface SiteSettings {
   site_name: string;
+  /** footer line; {year} becomes the current year */
+  footer_text: string;
   hero_badge: string;
   hero_line1: string;
   hero_line2: string;
@@ -28,6 +30,7 @@ export interface SiteSettings {
 /** Exact values currently hardcoded on the live site — the visual default. */
 export const DEFAULT_SETTINGS: SiteSettings = {
   site_name: 'জনতার কথা',
+  footer_text: 'Jonotar Kotha | জনতার কথা {year}',
   hero_badge: 'সেবা চালু আছে আপনার এলাকায়',
   hero_line1: 'জনতার কথা',
   hero_line2: 'আপনার এলাকার',
@@ -44,6 +47,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
 
 const STRING_KEYS = [
   'site_name',
+  'footer_text',
   'hero_badge',
   'hero_line1',
   'hero_line2',
