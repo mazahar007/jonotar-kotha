@@ -63,6 +63,7 @@ export default function HealthClient() {
   const [report, setReport] = useState<{ type: HealthTarget; id: number; label: string } | null>(null);
   // 15 per page; any change of tab, area or search starts again at page 1.
   const [page, setPage] = useState(1);
+  const [areaOpen, setAreaOpen] = useState(false);
   const listTop = useRef<HTMLDivElement | null>(null);
   function turnPage(p: number) {
     setPage(p);
@@ -392,13 +393,13 @@ export default function HealthClient() {
 
         {/* emergency first: one tap to 999 or the ambulance list */}
         <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:max-w-md" data-testid="health-emergency">
-          <a href="tel:999" className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-red-600 px-3 text-sm font-bold text-white shadow-lg shadow-red-600/25 transition active:scale-[0.98]">
+          <a href="tel:999" className="flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-red-600 px-3 text-sm font-bold sm:min-h-12 text-white shadow-lg shadow-red-600/25 transition active:scale-[0.98]">
             <IconPhone className="h-4 w-4" /> ৯৯৯ জরুরি কল
           </a>
           <button
             type="button"
             onClick={() => go('ambulance')}
-            className="flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-red-500/30 bg-red-500/10 px-3 text-sm font-bold text-red-300 transition active:scale-[0.98]"
+            className="flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-red-500/30 sm:min-h-12 bg-red-500/10 px-3 text-sm font-bold text-red-300 transition active:scale-[0.98]"
           >
             🚑 অ্যাম্বুলেন্স
           </button>
@@ -410,8 +411,10 @@ export default function HealthClient() {
           </span>
         </p>
 
+        {/* on phones the tabs + search stay under the top bar while the list scrolls */}
+        <div className="sticky top-[4.9rem] z-30 -mx-4 mt-3 border-b border-line/60 bg-cream/95 px-4 pb-2.5 pt-2 backdrop-blur-md sm:static sm:mx-0 sm:mt-6 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none" data-testid="health-sticky">
         {/* tabs: a 5-tile grid on phones (nothing hidden off-screen), pills from sm */}
-        <div className="mt-4 grid grid-cols-5 gap-1.5 sm:mt-6 sm:flex sm:flex-wrap sm:gap-2" role="tablist" aria-label="স্বাস্থ্য সেবার ধরন">
+        <div className="grid grid-cols-5 gap-1.5 sm:flex sm:flex-wrap sm:gap-2" role="tablist" aria-label="স্বাস্থ্য সেবার ধরন">
           {TABS.map((t) => {
             const on = tab === t.id;
             return (
@@ -439,7 +442,7 @@ export default function HealthClient() {
         </div>
 
         {/* search + filters */}
-        <div className="relative mt-4">
+        <div className="relative mt-2.5 sm:mt-4">
           <svg className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>
             <circle cx="11" cy="11" r="7" />
             <path strokeLinecap="round" d="m20 20-3.5-3.5" />
@@ -467,9 +470,38 @@ export default function HealthClient() {
           )}
         </div>
 
-        {/* বিভাগ → জেলা */}
+        </div>
+
+        {/* বিভাগ → জেলা: one tappable summary on phones, the dropdowns open under it */}
         {places.divisions.length > 0 && (
-          <div className="mt-2 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center" data-testid="health-area">
+          <button
+            type="button"
+            onClick={() => setAreaOpen((o) => !o)}
+            aria-expanded={areaOpen}
+            className="mt-3 flex min-h-12 w-full items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 text-left transition active:scale-[0.99] sm:hidden"
+            data-testid="health-area-toggle"
+          >
+            <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-base">📍</span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11px] font-semibold text-ink-soft">এলাকা</span>
+              <span className="block truncate text-sm font-bold text-ink">
+                {areaActive
+                  ? [
+                      places.divisions.find(([id]) => id === division)?.[1],
+                      districtOptions.find((d) => d.id === district)?.name,
+                      area !== 'all' ? area : null,
+                      union !== 'all' ? union : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' › ') || 'বাছাই করা এলাকা'
+                  : 'সারা দেশ — এলাকা বেছে নিন'}
+              </span>
+            </span>
+            <span aria-hidden className={`text-ink-soft transition-transform ${areaOpen ? 'rotate-180' : ''}`}>▾</span>
+          </button>
+        )}
+        {places.divisions.length > 0 && (
+          <div className={`mt-2 ${areaOpen ? 'grid' : 'hidden'} grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center`} data-testid="health-area">
             <Dropdown
               label="বিভাগ"
               className="min-w-0 sm:w-52"
