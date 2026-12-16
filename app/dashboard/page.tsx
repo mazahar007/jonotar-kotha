@@ -808,7 +808,7 @@ function AreaForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: Sav
           <span className="block text-sm font-bold text-ink">📍 হেডারে আমার এলাকা দেখান</span>
           <span className="mt-0.5 block text-xs leading-snug text-ink-soft">
             {showInHeader
-              ? 'চালু — সাইটের উপরে নামের নিচে আপনার নিজ ও বর্তমান এলাকা (বিভাগ › জেলা › উপজেলা › ইউনিয়ন) দেখায়। এই ডিভাইসে প্রযোজ্য।'
+              ? 'চালু — সাইটের উপরে নামের নিচে আপনার বর্তমান এলাকা (উপজেলা, না দিলে জেলা) দেখায়। এই ডিভাইসে প্রযোজ্য।'
               : 'বন্ধ — হেডারে এলাকা দেখাবে না।'}
           </span>
         </span>

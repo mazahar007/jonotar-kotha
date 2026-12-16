@@ -317,40 +317,23 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
 }
 
 /**
- * The logged-in member's নিজ ও বর্তমান এলাকা — only the উপজেলা when it is filled in, else the জেলা.
+ * The logged-in member's বর্তমান এলাকা — the উপজেলা when it is filled in, else the জেলা.
  * Nothing for visitors, or when the member switched it off in their profile.
- * `compact` = one short line (phones); otherwise one row per area.
+ * `compact` is the phone version (a little smaller, under "আমার ড্যাশবোর্ড").
  */
 function HeaderArea({ member, compact = false }: { member: MemberSelfPayload | null | undefined; compact?: boolean }) {
   const on = useHeaderArea();
-  if (!member || !on) return null;
-  const home = member.home_place ?? '';
-  const current = member.current_place ?? '';
-  if (!home && !current) return null;
-  const same = home === current || !current || !home;
-  const rows: [string, string][] = same ? [[home && current ? 'নিজ ও বর্তমান' : home ? 'নিজ' : 'এখন', home || current]] : [['নিজ', home], ['এখন', current]];
-  if (compact) {
-    return (
-      <span className="flex min-w-0 flex-col gap-px text-[10.5px] font-semibold leading-tight text-ink-soft" data-testid="header-area-mobile" title={rows.map(([l, n]) => `${l}: ${n}`).join(' · ')}>
-        {rows.map(([label, name]) => (
-          <span key={label} className="flex min-w-0 items-center gap-1">
-            <IconPin className="h-3 w-3 shrink-0" />
-            {!same && <span className="shrink-0 font-bold text-ink">{label}:</span>}
-            <span className="truncate">{name}</span>
-          </span>
-        ))}
-      </span>
-    );
-  }
+  const place = member?.current_place ?? '';
+  if (!member || !on || !place) return null;
   return (
-    <span className="mt-0.5 block max-w-[16rem] space-y-px" data-testid="header-area">
-      {rows.map(([label, name]) => (
-        <span key={label} className="flex items-center gap-1 text-[11px] leading-tight text-ink-soft" title={`${label}: ${name}`}>
-          <IconPin className="h-3 w-3 shrink-0" />
-          <span className="shrink-0 font-bold text-ink">{label}:</span>
-          <span className="truncate">{name}</span>
-        </span>
-      ))}
+    <span
+      className={`flex min-w-0 items-center gap-1 leading-tight text-ink-soft ${compact ? 'text-[10.5px] font-semibold' : 'mt-0.5 max-w-[16rem] text-[11px]'}`}
+      data-testid={compact ? 'header-area-mobile' : 'header-area'}
+      title={`বর্তমান: ${place}`}
+    >
+      <IconPin className="h-3 w-3 shrink-0" />
+      <span className="shrink-0 font-bold text-ink">বর্তমান:</span>
+      <span className="truncate">{place}</span>
     </span>
   );
 }
