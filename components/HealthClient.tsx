@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import ScrollRow from './ScrollRow';
 import Dropdown from './Dropdown';
 import { makeMatcher } from '@/lib/search-match';
 import { specialtyGroup } from '@/lib/specialty';
@@ -40,6 +41,7 @@ const STALE_DAYS = 30;
  * Every entry shows when it was last checked and has a "তথ্য ভুল?" button.
  */
 export default function HealthClient() {
+  const PER_PAGE = usePerPage();
   const router = useRouter();
   const params = useSearchParams();
   const initial = (params.get('tab') as Tab) || 'hospitals';
@@ -642,7 +644,7 @@ export default function HealthClient() {
 
 function Chips({ value, onChange, options, labelOf }: { value: string; onChange: (v: string) => void; options: string[]; labelOf: (s: string) => string }) {
   return (
-    <div className="no-scrollbar -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1">
+    <ScrollRow className="no-scrollbar -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-11" testId="health-chips">
       {options.map((o) => (
         <button
           key={o}
@@ -655,13 +657,28 @@ function Chips({ value, onChange, options, labelOf }: { value: string; onChange:
           {labelOf(o)}
         </button>
       ))}
-    </div>
+    </ScrollRow>
   );
 }
 
-const PER_PAGE = 15;
+/** 15 cards on phones (one column), 16 on wider screens (two columns, so rows stay even). */
+const PER_PAGE_PHONE = 15;
+const PER_PAGE_WIDE = 16;
+const WIDE_QUERY = '(min-width: 768px)';
+function usePerPage(): number {
+  return useSyncExternalStore(
+    (cb) => {
+      const m = window.matchMedia(WIDE_QUERY);
+      m.addEventListener('change', cb);
+      return () => m.removeEventListener('change', cb);
+    },
+    () => (window.matchMedia(WIDE_QUERY).matches ? PER_PAGE_WIDE : PER_PAGE_PHONE),
+    () => PER_PAGE_PHONE
+  );
+}
 
 function Shown({ from, to, total }: { from: number; to: number; total: number }) {
+  const PER_PAGE = usePerPage();
   if (total <= PER_PAGE) return null;
   return (
     <p className="mb-3 text-xs font-semibold text-ink-soft">
@@ -671,6 +688,7 @@ function Shown({ from, to, total }: { from: number; to: number; total: number })
 }
 
 function List<T>({ items, render, page, onPage }: { items: T[]; render: (x: T) => React.ReactNode; page: number; onPage: (p: number) => void }) {
+  const PER_PAGE = usePerPage();
   if (items.length === 0) return <NoMatch />;
   const pg = paginate(items, page, PER_PAGE);
   return (
@@ -709,6 +727,7 @@ function MergedList({
   onPage: (p: number) => void;
   onReport: (t: HealthTarget, id: number, label: string) => void;
 }) {
+  const PER_PAGE = usePerPage();
   const regTotal = reg?.total ?? 0;
   const total = verifiedTotal + regTotal;
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
@@ -779,6 +798,7 @@ function MergedDoctors({
   onPage: (p: number) => void;
   onReport: (t: HealthTarget, id: number, label: string) => void;
 }) {
+  const PER_PAGE = usePerPage();
   const listTotal = list?.total ?? 0;
   const total = verifiedTotal + listTotal;
   const pages = Math.max(1, Math.ceil(total / PER_PAGE));
@@ -1216,7 +1236,7 @@ function DoctorPlaces({
   return (
     <div className="mt-3 space-y-2.5 rounded-2xl border border-line bg-surface p-3 sm:p-4" data-testid="health-doc-places">
       <p className="text-sm font-bold text-ink">🏥 কোথায় বসেন — প্রতিষ্ঠান বেছে নিন</p>
-      <div className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1" role="tablist" aria-label="প্রতিষ্ঠানের ধরন">
+      <ScrollRow className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-11" role="tablist" ariaLabel="প্রতিষ্ঠানের ধরন">
         {(['all', ...FACILITY_TYPES.map((t) => t.key)] as ('all' | FacilityType)[]).map((t) => (
           <button
             key={t}
@@ -1228,7 +1248,7 @@ function DoctorPlaces({
             {t === 'all' ? 'সব ধরন' : FACILITY_TYPES.find((x) => x.key === t)?.label}
           </button>
         ))}
-      </div>
+      </ScrollRow>
       <Dropdown
         label="প্রতিষ্ঠান"
         testId="health-doc-facility"
@@ -1242,7 +1262,7 @@ function DoctorPlaces({
       />
       {picked === 'all' ? (
         facilities.length > 0 && (
-          <div className="no-scrollbar -mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1" data-testid="health-doc-place-cards">
+          <ScrollRow className="no-scrollbar -mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-11" testId="health-doc-place-cards">
             {facilities.slice(0, 12).map((f) => (
               <button
                 key={f.id}
@@ -1261,7 +1281,7 @@ function DoctorPlaces({
                 <span className="mt-1 text-xs font-bold text-brand">👨‍⚕️ {bnNum(f.n)} জন ডাক্তার ›</span>
               </button>
             ))}
-          </div>
+          </ScrollRow>
         )
       ) : (
         pickedFac && (

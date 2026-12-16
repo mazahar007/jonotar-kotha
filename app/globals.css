@@ -820,3 +820,11 @@ select.input-dark option {
 .admin-content {
   overflow-wrap: anywhere;
 }
+
+/* like / verify tap: the icon pops so the tap is felt */
+@keyframes jk-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.45); }
+  70% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
