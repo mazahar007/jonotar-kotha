@@ -23,6 +23,7 @@ import AdminReportMedia from '@/components/AdminReportMedia';
 import AdminInbox from '@/components/AdminInbox';
 import ForceLightTheme from '@/components/ForceLightTheme';
 import AdminSurveys from '@/components/AdminSurveys';
+import AdminVoice from '@/components/AdminVoice';
 import { ConfirmProvider, useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from '@/components/adminStyles';
 
@@ -318,6 +319,8 @@ function AdminPageInner() {
 
   return (
     <main className="section-fullbleed flex min-h-dvh bg-cream">
+      {/* 🎤 voice commands (phone Chrome too) */}
+      <AdminVoice currentTab={tab} onOpenTab={(t) => go(t)} onOpenMenu={() => setNavOpen(true)} />
       {/* ============ SIDEBAR (mzsalumni admin style) ============ */}
       {navOpen && <div className="fixed inset-0 z-40 bg-black/50 lg:hidden" onClick={() => setNavOpen(false)} aria-hidden />}
       <aside
