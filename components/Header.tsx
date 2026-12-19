@@ -39,9 +39,11 @@ const MOBILE_MENU_HIDDEN = new Set(['/blood', '/sos', '/map']);
 
 /** Secondary links inside the ☰ মেনু dropdown (moved from the removed sidebar). */
 const MENU_LINKS = [
+  { label: 'চাকরির বাজার', href: '/jobs' },
+  { label: 'এগ্রো বিজনেস হাব', href: '/agro' },
+  { label: 'ভ্রমণ গাইড', href: '/travel' },
   { label: 'সোশ্যাল লাইভ', href: '/social' },
   { label: 'ম্যাপ', href: '/map' },
-  { label: 'ভ্রমণ', href: '/travel' },
   { label: 'পরিবার', href: '/family' },
   { label: 'আমার এলাকার মানুষ', href: '/amar-elaka' },
   { label: 'প্রমাণ লকার', href: '/locker' },

@@ -14,6 +14,8 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
       { label: 'রক্তদাতা খুঁজুন', href: '/blood' },
       { label: 'স্বাস্থ্য সেবা', href: '/health' },
       { label: 'আজকের বাজারদর', href: '/bazar' },
+      { label: 'চাকরির বাজার', href: '/jobs' },
+      { label: 'এগ্রো বিজনেস হাব', href: '/agro' },
       { label: 'সোশ্যাল মিডিয়া লাইভ', href: '/social' },
     ],
   },
@@ -22,7 +24,7 @@ const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
     links: [
       { label: 'জরুরি SOS', href: '/sos' },
       { label: 'জরুরি ঘোষণা', href: '/broadcasts' },
-      { label: 'ভ্রমণ মোড', href: '/travel' },
+      { label: 'ভ্রমণ গাইড', href: '/travel' },
       { label: 'প্রমাণ লকার', href: '/locker' },
     ],
   },

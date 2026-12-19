@@ -57,7 +57,7 @@ export const viewport: Viewport = {
  * no flash of the wrong theme. suppressHydrationWarning on <html> because
  * the class is applied before React hydrates.
  */
-const THEME_BOOTSTRAP = `(function(){try{var h=localStorage.getItem('jk_head_lh');if(h&&+h>=1&&+h<=1.6)document.documentElement.style.setProperty('--head-lh',h)}catch(e){}try{var p=location.pathname;if(p==='/login'||p==='/admin'||p.indexOf('/admin/')===0){document.documentElement.classList.remove('dark');return}var t=localStorage.getItem('jk-theme');if(t==='light'){document.documentElement.classList.remove('dark')}else{document.documentElement.classList.add('dark')}}catch(e){document.documentElement.classList.add('dark')}})();`;
+const THEME_BOOTSTRAP = `(function(){try{var h=localStorage.getItem('jk_head_lh');if(h&&+h>=1&&+h<=1.6)document.documentElement.style.setProperty('--head-lh',h);var o=localStorage.getItem('jk_orbit_s');if(o&&+o>=5&&+o<=120)document.documentElement.style.setProperty('--orbit-s',o+'s')}catch(e){}try{var p=location.pathname;if(p==='/login'||p==='/admin'||p.indexOf('/admin/')===0){document.documentElement.classList.remove('dark');return}var t=localStorage.getItem('jk-theme');if(t==='light'){document.documentElement.classList.remove('dark')}else{document.documentElement.classList.add('dark')}}catch(e){document.documentElement.classList.add('dark')}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

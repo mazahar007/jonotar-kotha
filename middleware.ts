@@ -82,6 +82,8 @@ export async function middleware(req: NextRequest) {
         pathname === '/api/health-services/feedback' ||
         // Phase 37 — বাজারদর price reports (handler checks the member session)
         pathname === '/api/bazar/prices' ||
+        // listings (jobs / agro / travel): the handler checks the member or admin session
+        pathname === '/api/listings' ||
         isRoadUpdate ||
         isQuickPost ||
         isRoadSubmit ||

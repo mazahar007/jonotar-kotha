@@ -13,6 +13,9 @@ export type BuiltinSectionKey =
   | 'roads'
   | 'social'
   | 'bazar'
+  | 'jobs'
+  | 'agro'
+  | 'travel'
   | 'community'
   | 'people';
 
@@ -52,6 +55,9 @@ export const SECTION_NAMES: Record<BuiltinSectionKey, string> = {
   roads: 'রাস্তার অবস্থা',
   social: 'সোশ্যাল লাইভ',
   bazar: 'বাজারদর',
+  jobs: 'চাকরির বাজার',
+  agro: 'এগ্রো বিজনেস হাব',
+  travel: 'ভ্রমণ গাইড',
   community: 'কমিউনিটি',
   people: 'আমার এলাকার মানুষ (শুধু সদস্যদের)',
 };
@@ -104,6 +110,9 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   { key: 'roads', visible: true, badge: 'রাস্তা', title: 'এই মুহূর্তে', gradient: 'রাস্তায়', subtext: '⏱ গত কয়েক ঘণ্টার আপডেট — কোথায় জ্যাম, পানি জমেছে, বিদ্যুৎ আছে কি নেই; এক ট্যাপে জানুন ও জানান।', stacked: true },
   { key: 'social', visible: true, badge: 'সোশ্যাল লাইভ', title: 'সোশ্যাল মিডিয়া', gradient: 'থেকে', subtext: 'এলাকার ফেসবুক গ্রুপ ও পেজের গুরুত্বপূর্ণ আর ভাইরাল পোস্ট — ট্রেন আপডেট থেকে রক্তের প্রয়োজন পর্যন্ত।', stacked: true },
   { key: 'bazar', visible: true, badge: 'বাজারদর', title: 'আজকের', gradient: 'বাজারদর', subtext: 'চাল, ডাল, তেল, পেঁয়াজ, ডিম, মাছের দাম — এলাকার মানুষের জানানো, গতকালের সাথে তুলনাসহ।', stacked: false },
+  { key: 'jobs', visible: true, badge: 'চাকরি', title: 'এলাকার', gradient: 'চাকরির বাজার', subtext: 'বিভাগ, জেলা আর উপজেলা ধরে নতুন চাকরির খবর — বেতন, পদ আর আবেদনের শেষ তারিখসহ।', stacked: false },
+  { key: 'agro', visible: true, badge: 'কৃষি', title: 'এগ্রো', gradient: 'বিজনেস হাব', subtext: 'ফসল বেচা-কেনা, বীজ-সার, যন্ত্র ভাড়া আর কৃষি পরামর্শ — নিজের ইউনিয়ন পর্যন্ত খুঁজে নিন।', stacked: false },
+  { key: 'travel', visible: true, badge: 'ভ্রমণ', title: 'ঘুরে আসুন —', gradient: 'ভ্রমণ গাইড', subtext: 'এলাকার দর্শনীয় স্থান: কীভাবে যাবেন, কখন যাবেন, কী দেখবেন।', stacked: false },
   { key: 'community', visible: true, badge: 'কমিউনিটি', title: 'এলাকার জন্য যারা', gradient: 'এগিয়ে আসছেন', subtext: 'রিপোর্ট, যাচাই আর সাহায্যে সবচেয়ে সক্রিয় মানুষেরা — আর তাদের কাজের ফলাফল।', stacked: true },
   { key: 'people', visible: true, badge: 'সদস্য', title: 'আমার এলাকার', gradient: 'মানুষ', subtext: '{এলাকা} — নিজ এলাকার কে এলাকায় আছেন, কে বাইরে। শুধু যারা “দেখান” চালু রেখেছেন তাদের নাম দেখায়।', stacked: true },
 ];
@@ -170,7 +179,21 @@ export function cleanHomeSections(raw: unknown): HomeSectionConfig[] {
       });
     }
   }
-  for (const d of DEFAULT_HOME_SECTIONS) if (!seen.has(d.key)) out.push({ ...d });
+  // a section added to the site later goes right after the one before it in the default order
+  // (so চাকরির বাজার lands under বাজারদর even on a site that saved its order earlier)
+  DEFAULT_HOME_SECTIONS.forEach((d, i) => {
+    if (seen.has(d.key)) return;
+    seen.add(d.key);
+    let at = out.length;
+    for (let j = i - 1; j >= 0; j--) {
+      const k = out.findIndex((x) => x.key === DEFAULT_HOME_SECTIONS[j].key);
+      if (k >= 0) {
+        at = k + 1;
+        break;
+      }
+    }
+    out.splice(at, 0, { ...d });
+  });
   return out;
 }
 

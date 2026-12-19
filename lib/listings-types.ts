@@ -1,0 +1,192 @@
+/**
+ * Shared (client-safe) config for the three area-based listing sections:
+ * চাকরির বাজার (job), এগ্রো বিজনেস হাব (agro) and ভ্রমণ গাইড (travel).
+ * One table (`listings`, schema-v32) holds all three; `kind` tells them apart.
+ */
+
+export type ListingKind = 'job' | 'agro' | 'travel';
+export type ListingStatus = 'pending' | 'approved' | 'rejected';
+export const LISTING_KINDS: ListingKind[] = ['job', 'agro', 'travel'];
+
+export interface ExtraField {
+  key: string;
+  label: string;
+  placeholder?: string;
+  /** number fields are stored as numbers */
+  type?: 'text' | 'number' | 'select';
+  options?: string[];
+  /** show on the card (not just the detail view) */
+  onCard?: boolean;
+}
+
+export interface KindConfig {
+  kind: ListingKind;
+  path: string;
+  title: string;
+  emoji: string;
+  /** short line under the page title */
+  subtitle: string;
+  /** deepest area level a listing can be tagged with */
+  depth: 'upazila' | 'union';
+  categories: { key: string; emoji: string }[];
+  extra: ExtraField[];
+  /** label of the date field (stored in expires_at); null = no date */
+  dateLabel: string | null;
+  titleLabel: string;
+  titlePlaceholder: string;
+  bodyLabel: string;
+  linkLabel: string;
+  /** button on the card when `link` is set */
+  linkCta: string;
+  /** who may submit: members (approved by admin) or admin only */
+  memberCanPost: boolean;
+  postCta: string;
+  emptyText: string;
+  /** gradient for cards without a photo */
+  tone: string;
+}
+
+export const KINDS: Record<ListingKind, KindConfig> = {
+  job: {
+    kind: 'job',
+    path: '/jobs',
+    title: 'চাকরির বাজার',
+    emoji: '💼',
+    subtitle: 'বিভাগ, জেলা আর উপজেলা ধরে এলাকার চাকরির খবর — আবেদনের শেষ তারিখসহ।',
+    depth: 'upazila',
+    categories: [
+      { key: 'সরকারি', emoji: '🏛️' },
+      { key: 'বেসরকারি', emoji: '🏢' },
+      { key: 'এনজিও', emoji: '🤝' },
+      { key: 'শিক্ষকতা', emoji: '📚' },
+      { key: 'স্বাস্থ্য', emoji: '🩺' },
+      { key: 'কারখানা ও গার্মেন্টস', emoji: '🏭' },
+      { key: 'ড্রাইভিং ও পরিবহন', emoji: '🚚' },
+      { key: 'দোকান ও বিক্রয়', emoji: '🛍️' },
+      { key: 'আইটি ও অফিস', emoji: '💻' },
+      { key: 'খণ্ডকালীন', emoji: '⏱️' },
+      { key: 'অন্যান্য', emoji: '📌' },
+    ],
+    extra: [
+      { key: 'org', label: 'প্রতিষ্ঠান', placeholder: 'যেমন: অমুক স্কুল / কোম্পানি', onCard: true },
+      { key: 'job_type', label: 'ধরন', type: 'select', options: ['ফুলটাইম', 'পার্টটাইম', 'চুক্তিভিত্তিক', 'ইন্টার্নশিপ', 'দৈনিক মজুরি'], onCard: true },
+      { key: 'salary', label: 'বেতন', placeholder: 'যেমন: ১৫,০০০–২০,০০০ ৳ / আলোচনা সাপেক্ষে', onCard: true },
+      { key: 'vacancies', label: 'পদ সংখ্যা', type: 'number', placeholder: '১' },
+      { key: 'education', label: 'শিক্ষাগত যোগ্যতা', placeholder: 'যেমন: এইচএসসি পাশ' },
+      { key: 'experience', label: 'অভিজ্ঞতা', placeholder: 'যেমন: ২ বছর / লাগবে না' },
+    ],
+    dateLabel: 'আবেদনের শেষ তারিখ',
+    titleLabel: 'পদের নাম',
+    titlePlaceholder: 'যেমন: সহকারী শিক্ষক (গণিত)',
+    bodyLabel: 'কাজের বিবরণ ও আবেদনের নিয়ম',
+    linkLabel: 'আবেদনের লিংক (https://…)',
+    linkCta: 'আবেদন করুন',
+    memberCanPost: true,
+    postCta: '＋ চাকরির খবর দিন',
+    emptyText: 'এই এলাকায় এখন কোনো চাকরির খবর নেই।',
+    tone: 'from-sky-500 to-indigo-600',
+  },
+  agro: {
+    kind: 'agro',
+    path: '/agro',
+    title: 'এগ্রো বিজনেস হাব',
+    emoji: '🌾',
+    subtitle: 'কৃষকের ফসল বিক্রি, কেনার চাহিদা, বীজ-সার, যন্ত্র ভাড়া আর পরামর্শ — ইউনিয়ন পর্যন্ত।',
+    depth: 'union',
+    categories: [
+      { key: 'ফসল বিক্রি', emoji: '🌾' },
+      { key: 'কিনতে চাই', emoji: '🛒' },
+      { key: 'গবাদিপশু ও পোলট্রি', emoji: '🐄' },
+      { key: 'মাছ চাষ', emoji: '🐟' },
+      { key: 'বীজ ও চারা', emoji: '🌱' },
+      { key: 'সার ও কীটনাশক', emoji: '🧪' },
+      { key: 'কৃষি যন্ত্র ভাড়া', emoji: '🚜' },
+      { key: 'গুদাম ও কোল্ড স্টোরেজ', emoji: '🏚️' },
+      { key: 'কৃষি শ্রমিক', emoji: '👨‍🌾' },
+      { key: 'পরামর্শ ও প্রশিক্ষণ', emoji: '🎓' },
+    ],
+    extra: [
+      { key: 'product', label: 'পণ্য', placeholder: 'যেমন: আমন ধান / ফুলকপি / গাভী', onCard: true },
+      { key: 'quantity', label: 'পরিমাণ', type: 'number', placeholder: '৫০' },
+      { key: 'unit', label: 'একক', type: 'select', options: ['মণ', 'কেজি', 'টন', 'পিস', 'হালি', 'লিটার', 'শতাংশ', 'ঘণ্টা', 'দিন'] },
+      { key: 'price', label: 'দাম (৳, প্রতি একক)', type: 'number', placeholder: '১২০০', onCard: true },
+    ],
+    dateLabel: 'কবে পর্যন্ত পাওয়া যাবে',
+    titleLabel: 'শিরোনাম',
+    titlePlaceholder: 'যেমন: ৫০ মণ আমন ধান বিক্রি হবে',
+    bodyLabel: 'বিস্তারিত (মান, কোথায় দেখা যাবে, শর্ত)',
+    linkLabel: 'যোগাযোগের লিংক (ফেসবুক পেজ ইত্যাদি, https://…)',
+    linkCta: 'যোগাযোগ',
+    memberCanPost: true,
+    postCta: '＋ বিজ্ঞাপন দিন',
+    emptyText: 'এই এলাকায় এখন কোনো বিজ্ঞাপন নেই।',
+    tone: 'from-emerald-500 to-lime-600',
+  },
+  travel: {
+    kind: 'travel',
+    path: '/travel',
+    title: 'ভ্রমণ গাইড',
+    emoji: '🧭',
+    subtitle: 'এলাকার দর্শনীয় স্থান — কীভাবে যাবেন, কখন যাবেন, কী দেখবেন।',
+    depth: 'upazila',
+    categories: [
+      { key: 'প্রাকৃতিক', emoji: '🌳' },
+      { key: 'নদী ও হাওর', emoji: '🛶' },
+      { key: 'ঐতিহাসিক', emoji: '🏰' },
+      { key: 'ধর্মীয়', emoji: '🕌' },
+      { key: 'জাদুঘর ও শিক্ষা', emoji: '🏛️' },
+      { key: 'পার্ক ও বিনোদন', emoji: '🎡' },
+      { key: 'খাবার ও বাজার', emoji: '🍲' },
+    ],
+    extra: [
+      { key: 'best_time', label: 'যাওয়ার ভালো সময়', placeholder: 'যেমন: অক্টোবর–মার্চ, বিকেল', onCard: true },
+      { key: 'how_to_go', label: 'কীভাবে যাবেন', placeholder: 'যেমন: শহর থেকে অটোতে ২০ মিনিট' },
+      { key: 'entry', label: 'প্রবেশ / খরচ', placeholder: 'যেমন: বিনামূল্যে' },
+      { key: 'map', label: 'ম্যাপ লিংক (https://…)', placeholder: 'https://maps.google.com/…' },
+    ],
+    dateLabel: null,
+    titleLabel: 'স্থানের নাম',
+    titlePlaceholder: 'যেমন: শশী লজ',
+    bodyLabel: 'স্থানটির পরিচয়',
+    linkLabel: 'আরও জানার লিংক (https://…)',
+    linkCta: 'আরও জানুন',
+    memberCanPost: true,
+    postCta: '＋ জায়গার খবর দিন',
+    emptyText: 'এই এলাকার কোনো দর্শনীয় স্থান এখনো যোগ হয়নি।',
+    tone: 'from-orange-500 to-rose-600',
+  },
+};
+
+export interface Listing {
+  id: number;
+  kind: ListingKind;
+  status: ListingStatus;
+  category: string;
+  title: string;
+  body: string;
+  image: string | null;
+  link: string | null;
+  division_id: number | null;
+  district_id: number | null;
+  upazila_id: number | null;
+  union_id: number | null;
+  area_label: string;
+  extra: Record<string, string | number>;
+  member_id: number | null;
+  by_admin: boolean;
+  featured: boolean;
+  expires_at: string | null;
+  created_at: string;
+  /** demo rows (no database) */
+  sample?: boolean;
+}
+
+export interface ListingPage {
+  rows: Listing[];
+  /** pass back as `cursor` for the next page; null = no more */
+  next: string | null;
+  needs_sql?: boolean;
+  is_demo?: boolean;
+}
+
+export const LISTING_PAGE = 24;

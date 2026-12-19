@@ -12,6 +12,7 @@ import HomeMemberSections, { HomeSurveySection } from './HomeMemberSections';
 import HomeServicesSection from './HomeServicesSection';
 import HomeSocialSection from './HomeSocialSection';
 import HomeBazarSection from './HomeBazarSection';
+import HomeListingsSection from './HomeListingsSection';
 import HomeSection from './HomeSection';
 import HomeStatsStrip from './HomeStatsStrip';
 import RoadsExplorer from './RoadsExplorer';
@@ -98,6 +99,12 @@ function renderSection(
       return <HomeSocialSection />;
     case 'bazar':
       return <HomeBazarSection />;
+    case 'jobs':
+      return <HomeListingsSection kind="job" />;
+    case 'agro':
+      return <HomeListingsSection kind="agro" />;
+    case 'travel':
+      return <HomeListingsSection kind="travel" />;
     case 'people':
       return <HomeMemberSections look={d.look} />;
     case 'community':

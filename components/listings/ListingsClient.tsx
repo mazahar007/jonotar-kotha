@@ -1,0 +1,221 @@
+'use client';
+
+import Link from 'next/link';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import BottomNav from '../BottomNav';
+import SectionHeader from '../SectionHeader';
+import ScrollRow from '../ScrollRow';
+import AreaFilter, { NO_AREA, type AreaValue } from './AreaFilter';
+import ListingCard, { ListingDetail } from './ListingCard';
+import ListingForm from './ListingForm';
+import { useMember } from '@/lib/member';
+import { KINDS, type Listing, type ListingKind, type ListingPage } from '@/lib/listings-types';
+
+const TILE: Record<ListingKind, string> = {
+  job: 'bg-sky-500/15 text-sky-300',
+  agro: 'bg-emerald-500/15 text-emerald-300',
+  travel: 'bg-orange-500/15 text-orange-300',
+};
+
+/**
+ * One page for চাকরির বাজার / এগ্রো বিজনেস হাব / ভ্রমণ গাইড: search, category chips,
+ * area filter (বিভাগ → … → ইউনিয়ন), a card grid with "আরও দেখুন" (keyset paging),
+ * a detail sheet, and the member post form.
+ */
+export default function ListingsClient({ kind }: { kind: ListingKind }) {
+  const cfg = KINDS[kind];
+  const { member } = useMember();
+  const [area, setArea] = useState<AreaValue>(NO_AREA);
+  const [cat, setCat] = useState('');
+  const [q, setQ] = useState('');
+  const [rows, setRows] = useState<Listing[] | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
+  const [open, setOpen] = useState<Listing | null>(null);
+  const [posting, setPosting] = useState(false);
+  const [toast, setToast] = useState('');
+  const reqId = useRef(0);
+
+  // remember the visitor's area (shared by the three sections)
+  useEffect(() => {
+    try {
+      const s = JSON.parse(localStorage.getItem('jk_listing_area') || 'null');
+      if (s && typeof s === 'object') setArea({ ...NO_AREA, ...s, union: cfg.depth === 'union' ? s.union ?? null : null });
+    } catch {
+      /* ignore */
+    }
+  }, [cfg.depth]);
+  const pickArea = (v: AreaValue) => {
+    setArea(v);
+    try {
+      localStorage.setItem('jk_listing_area', JSON.stringify(v));
+    } catch {
+      /* private mode */
+    }
+  };
+
+  const url = useCallback(
+    (cursor?: string | null) => {
+      const u = new URLSearchParams({ kind });
+      if (area.union) u.set('union', String(area.union));
+      else if (area.upazila) u.set('upazila', String(area.upazila));
+      else if (area.district) u.set('district', String(area.district));
+      else if (area.division) u.set('division', String(area.division));
+      if (cat) u.set('category', cat);
+      if (q.trim()) u.set('q', q.trim());
+      if (cursor) u.set('cursor', cursor);
+      return `/api/listings?${u}`;
+    },
+    [kind, area, cat, q]
+  );
+
+  useEffect(() => {
+    const id = ++reqId.current;
+    setRows(null);
+    const t = setTimeout(
+      () => {
+        fetch(url())
+          .then((r) => (r.ok ? r.json() : null))
+          .then((d: ListingPage | null) => {
+            if (id !== reqId.current) return;
+            setRows(d?.rows ?? []);
+            setNext(d?.next ?? null);
+          })
+          .catch(() => id === reqId.current && setRows([]));
+      },
+      q.trim() ? 300 : 0
+    );
+    return () => clearTimeout(t);
+  }, [url, q]);
+
+  async function loadMore() {
+    if (!next) return;
+    setMore(true);
+    const d: ListingPage | null = await fetch(url(next))
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+    setRows((cur) => [...(cur ?? []), ...(d?.rows ?? [])]);
+    setNext(d?.next ?? null);
+    setMore(false);
+  }
+
+  const areaActive = !!(area.division || area.district || area.upazila || area.union);
+  const imageGrid = kind !== 'job';
+
+  return (
+    <>
+      <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4" data-testid={`listings-${kind}`}>
+        <SectionHeader
+          as="h1"
+          gradient
+          icon={
+            <span className="text-2xl" aria-hidden>
+              {cfg.emoji}
+            </span>
+          }
+          tileClassName={TILE[kind]}
+          title={cfg.title}
+          subtitle={cfg.subtitle}
+          action={
+            member ? (
+              <button onClick={() => setPosting(true)} className="btn-gradient inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-5 text-sm font-bold text-white" data-testid="listing-post">
+                {cfg.postCta}
+              </button>
+            ) : (
+              <Link href={`/login?next=${cfg.path}`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-line-strong px-5 text-sm font-bold text-ink hover:bg-overlay">
+                লগইন করে পোস্ট দিন
+              </Link>
+            )
+          }
+        />
+
+        <div className="mt-6 space-y-3 rounded-3xl border border-line bg-surface/70 p-3 sm:p-4">
+          <label className="relative block">
+            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft" aria-hidden>
+              🔍
+            </span>
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder={kind === 'job' ? 'পদের নাম লিখে খুঁজুন' : kind === 'agro' ? 'পণ্যের নাম লিখে খুঁজুন' : 'জায়গার নাম লিখে খুঁজুন'}
+              className="min-h-12 w-full rounded-2xl border border-line bg-surface pl-11 pr-4 text-[15px] text-ink outline-none focus:border-brand"
+              data-testid="listing-search"
+            />
+          </label>
+          <ScrollRow className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-0" testId="listing-cats">
+            {[{ key: '', emoji: '✨' }, ...cfg.categories].map((c) => (
+              <button
+                key={c.key || 'all'}
+                onClick={() => setCat(c.key)}
+                aria-pressed={cat === c.key}
+                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold transition ${cat === c.key ? 'bg-brand text-white shadow' : 'bg-overlay text-ink-soft hover:text-ink'}`}
+              >
+                {c.emoji} {c.key || 'সব'}
+              </button>
+            ))}
+          </ScrollRow>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <AreaFilter value={area} onChange={pickArea} depth={cfg.depth} testId="listing-area" />
+            {areaActive && (
+              <button onClick={() => pickArea(NO_AREA)} className="min-h-10 self-start rounded-xl px-3 text-sm font-bold text-brand underline underline-offset-2">
+                ✕ সব এলাকা
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-5">
+          {rows === null ? (
+            <div className={`grid gap-4 ${imageGrid ? 'sm:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-3'}`}>
+              {[0, 1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className={`${imageGrid ? 'h-72' : 'h-44'} animate-pulse rounded-3xl bg-overlay`} />
+              ))}
+            </div>
+          ) : rows.length === 0 ? (
+            <div className="rounded-3xl border border-dashed border-line px-6 py-12 text-center">
+              <p className="text-4xl" aria-hidden>
+                {cfg.emoji}
+              </p>
+              <p className="mt-3 font-bold text-ink">{q || cat || areaActive ? 'মিল পাওয়া যায়নি' : cfg.emptyText}</p>
+              <p className="mt-1 text-sm text-ink-soft">{q || cat || areaActive ? 'অন্য এলাকা বা ধরন বেছে দেখুন।' : 'প্রথম পোস্টটা আপনিই দিন।'}</p>
+            </div>
+          ) : (
+            <>
+              <div className={`grid gap-4 ${imageGrid ? 'sm:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-3'}`}>
+                {rows.map((l) => (
+                  <ListingCard key={l.id} l={l} onOpen={setOpen} />
+                ))}
+              </div>
+              {next && (
+                <div className="mt-6 flex justify-center">
+                  <button onClick={loadMore} disabled={more} className="min-h-11 rounded-xl border border-line-strong px-6 text-sm font-bold text-ink hover:bg-overlay disabled:opacity-60" data-testid="listing-more">
+                    {more ? 'আনা হচ্ছে…' : 'আরও দেখুন'}
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </main>
+      <BottomNav />
+      {open && <ListingDetail l={open} onClose={() => setOpen(null)} />}
+      {posting && (
+        <ListingForm
+          kind={kind}
+          defaultArea={areaActive ? area : undefined}
+          onClose={() => setPosting(false)}
+          onSaved={() => {
+            setPosting(false);
+            setToast('✅ পাঠানো হয়েছে — এডমিন দেখে প্রকাশ করবেন।');
+            setTimeout(() => setToast(''), 5000);
+          }}
+        />
+      )}
+      {toast && (
+        <div className="fixed inset-x-4 bottom-24 z-[90] mx-auto max-w-md rounded-2xl bg-emerald-600 px-4 py-3 text-center text-sm font-bold text-white shadow-xl" role="status">
+          {toast}
+        </div>
+      )}
+    </>
+  );
+}

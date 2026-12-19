@@ -22,6 +22,8 @@ export interface SiteSettings {
   heading_lh: string;
   /** '1' = show the date/clock bar above the header, '0' = hide it */
   show_clock: string;
+  /** seconds the hero ring's light takes for one turn (5–120) */
+  orbit_seconds: string;
   hero_badge: string;
   hero_line1: string;
   hero_line2: string;
@@ -47,6 +49,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   footer_text: 'Jonotar Kotha | জনতার কথা {year}',
   heading_lh: '1.2',
   show_clock: '1',
+  orbit_seconds: '30',
   hero_badge: 'সেবা চালু আছে আপনার এলাকায়',
   hero_line1: 'জনতার কথা',
   hero_line2: 'আপনার এলাকার',
@@ -73,6 +76,7 @@ const STRING_KEYS = [
   'footer_text',
   'heading_lh',
   'show_clock',
+  'orbit_seconds',
   'hero_badge',
   'hero_line1',
   'hero_line2',
@@ -186,13 +190,19 @@ async function writeRows(rows: { key: string; value: string }[]): Promise<void> 
   rawCache = null; // the next read sees the change at once on this instance
 }
 
+/** Hero ring turn time in whole seconds, 5–120 (default 30). */
+function cleanOrbit(v: string): string {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) ? String(Math.min(120, Math.max(5, n))) : '30';
+}
+
 /** Admin write path. Only known keys are accepted; unknown keys are dropped. */
 export async function updateSettings(patch: Record<string, unknown>): Promise<SiteSettings> {
   const rows: { key: string; value: string }[] = [];
   for (const k of STRING_KEYS) {
     if (typeof patch[k] !== 'string') continue;
     const v = (patch[k] as string).trim();
-    rows.push({ key: k, value: LINK_KEYS.has(k) ? cleanLink(v) : k === 'heading_lh' ? cleanLh(v) : k === 'show_clock' ? (v === '0' ? '0' : '1') : v.slice(0, 600) });
+    rows.push({ key: k, value: LINK_KEYS.has(k) ? cleanLink(v) : k === 'heading_lh' ? cleanLh(v) : k === 'show_clock' ? (v === '0' ? '0' : '1') : k === 'orbit_seconds' ? cleanOrbit(v) : v.slice(0, 600) });
   }
   for (const k of JSON_KEYS) {
     if (patch[k] !== undefined) rows.push({ key: k, value: JSON.stringify(patch[k]) });

@@ -69,7 +69,7 @@ export default function EmergencyStrip({ updates }: { updates: MunicipalityUpdat
       live: !!b,
     },
     { key: 'call', href: '/sos', title: 'জরুরি কল', sub: '১ ট্যাপে কল করুন', Icon: IconPhone, tile: 'bg-red-500/15 text-red-400 ring-red-500/25', glow: 'from-red-500/15', live: false },
-    { key: 'travel', href: '/travel', title: 'ভ্রমণ মোড', sub: 'গাইড ও নিরাপদ আশ্রয়', Icon: IconMegaphone, tile: 'bg-blue-500/15 text-blue-400 ring-blue-500/25', glow: 'from-blue-500/15', live: false },
+    { key: 'travel', href: '/travel', title: 'ভ্রমণ গাইড', sub: 'দর্শনীয় স্থান ও যাতায়াত', Icon: IconMegaphone, tile: 'bg-blue-500/15 text-blue-400 ring-blue-500/25', glow: 'from-blue-500/15', live: false },
     { key: 'track', href: '/reports', title: 'সমাধান ট্র্যাকার', sub: 'পৌরসভা কোন রিপোর্টে কী করল', Icon: IconShield, tile: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/25', glow: 'from-emerald-500/15', live: false },
   ];
 

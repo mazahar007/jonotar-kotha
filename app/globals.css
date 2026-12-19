@@ -850,7 +850,7 @@ body { padding-top: var(--clock-h); }
 .orbit-arc {
   --arc-c: #ef4444;
   pointer-events: none;
-  animation: orbit-spin 30s linear infinite, orbit-colour 210s step-end infinite;
+  animation: orbit-spin var(--orbit-s, 30s) linear infinite, orbit-colour calc(var(--orbit-s, 30s) * 7) step-end infinite;
 }
 .orbit-arc-dot {
   position: absolute;
@@ -887,5 +887,5 @@ body { padding-top: var(--clock-h); }
   85.714% { --arc-c: #a855f7; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .orbit-arc { animation: orbit-colour 210s step-end infinite; }
+  .orbit-arc { animation: orbit-colour calc(var(--orbit-s, 30s) * 7) step-end infinite; }
 }

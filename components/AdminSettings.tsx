@@ -113,6 +113,32 @@ export default function AdminSettings() {
             <span className="text-[11px] text-ink-soft">বাংলাদেশের সময়ে, সব পাবলিক পেজে। বন্ধ করলে বারটা পুরো সরে যায়; সেভ করার পর সাইটে কয়েক সেকেন্ডের মধ্যে কাজ করে।</span>
           </span>
         </label>
+        <label className="mt-4 block rounded-xl border border-line bg-overlay p-3">
+          <b className="block text-sm text-ink">💫 হিরোর রিংয়ের আলো — এক পাক ঘুরতে কত সেকেন্ড</b>
+          <span className="mt-2 flex items-center gap-3">
+            <input
+              type="range"
+              min={5}
+              max={120}
+              step={1}
+              value={Number(form.orbit_seconds) || 30}
+              onChange={(e) => set('orbit_seconds', e.target.value)}
+              className="flex-1 accent-[var(--color-brand)]"
+              data-testid="settings-orbit-range"
+            />
+            <input
+              type="number"
+              min={5}
+              max={120}
+              value={form.orbit_seconds}
+              onChange={(e) => set('orbit_seconds', e.target.value)}
+              className="w-20 rounded-lg border border-line bg-surface px-2 py-1.5 text-sm"
+              data-testid="settings-orbit-seconds"
+            />
+            <span className="text-sm text-ink-soft">সেকেন্ড</span>
+          </span>
+          <span className="mt-1 block text-[11px] text-ink-soft">৫ থেকে ১২০। প্রতি পাকে রং বদলায়, ৭ পাকে ৭টা রং — তারপর আবার লাল।</span>
+        </label>
       </section>
 
       {/* the hero moved to হোম সেকশন, next to the other home page sections */}

@@ -114,7 +114,7 @@ function BreakdownRow({
 const SAFETY_TOOLS = [
   { href: '/sos', title: 'জরুরি SOS', text: 'এক ট্যাপে বিশ্বস্ত মানুষদের কাছে সতর্কবার্তা পাঠান।', Icon: IconAlert, tile: 'bg-red-500/10 text-red-400' },
   { href: '/sos', title: 'লাইভ লোকেশন শেয়ার', text: 'পরিবার রিয়েল-টাইমে আপনার অবস্থান দেখতে পাবে।', Icon: IconNav, tile: 'bg-emerald-500/10 text-emerald-400' },
-  { href: '/travel', title: 'ভ্রমণ মোড', text: 'অচেনা পথে গাইড ও কাছের নিরাপদ আশ্রয়ের তথ্য।', Icon: IconRoute, tile: 'bg-blue-500/10 text-blue-400' },
+  { href: '/travel', title: 'ভ্রমণ গাইড', text: 'এলাকার দর্শনীয় স্থান — কীভাবে যাবেন, কখন যাবেন।', Icon: IconRoute, tile: 'bg-blue-500/10 text-blue-400' },
   { href: '/locker', title: 'প্রমাণ লকার', text: 'ছবি-ভিডিও প্রমাণ নিরাপদে সংরক্ষণ করুন।', Icon: IconLock, tile: 'bg-amber-500/10 text-amber-400' },
 ] as const;
 
