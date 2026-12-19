@@ -86,10 +86,12 @@ function Dashboard() {
   // Unread messages from other members (member ↔ member chat).
   const [dmUnread, setDmUnread] = useState(0);
   const initialThread = Number(params.get('t')) || null;
+  const startListing = Number(params.get('listing')) || null;
   const [reports, setReports] = useState<Report[] | null>(null);
 
   useEffect(() => {
-    if (member === null) router.replace('/signin?returnTo=/dashboard');
+    // keep the tab / chat in the URL so login comes back to the same place
+    if (member === null) router.replace(`/signin?returnTo=${encodeURIComponent(window.location.pathname + window.location.search)}`);
   }, [member, router]);
 
   useEffect(() => {
@@ -445,7 +447,7 @@ function Dashboard() {
               {tab === 'people' && <AmarElakaPanel embedded />}
               {tab === 'surveys' && <MySurveys />}
               {tab === 'settings' && <SettingsPanel member={member} onSaved={setMember} />}
-              {tab === 'messages' && <MemberInbox initialThread={initialThread} onUnread={setDmUnread} />}
+              {tab === 'messages' && <MemberInbox initialThread={initialThread} startListing={startListing} onUnread={setDmUnread} />}
               {tab === 'agro' && <MyAgroHubPanel />}
               {tab === 'chat' && (
                 <ChatWindow

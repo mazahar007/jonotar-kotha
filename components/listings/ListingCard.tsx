@@ -180,6 +180,8 @@ function Where({ l }: { l: Listing }) {
   );
 }
 
+const CONTACT_KINDS = new Set<Listing['kind']>(['agro', 'tour']);
+
 /** Full view in a sheet (phones) / dialog (wide screens). */
 export function ListingDetail({ l, onClose }: { l: Listing; onClose: () => void }) {
   const cfg = KINDS[l.kind];
@@ -188,6 +190,14 @@ export function ListingDetail({ l, onClose }: { l: Listing; onClose: () => void 
   const facts = cfg.extra
     .filter((f) => f.type !== 'url' && !f.key.startsWith('google_') && f.key !== 'map' && f.key !== 'source' && e[f.key] !== undefined && e[f.key] !== '')
     .map((f) => ({ label: f.label, value: f.type === 'number' ? (f.key === 'price' ? money(e[f.key]) : bnNum(Number(e[f.key]))) : String(e[f.key]) }));
+  const chatable = !l.by_admin && !!l.member_id && !l.sample;
+  // ads whose main button means "contact the poster": it opens the in-site chat instead of an outside link
+  const contactIsChat = chatable && CONTACT_KINDS.has(l.kind);
+  const linkBtn = l.link ? (
+    <a href={l.link} target="_blank" rel="noopener noreferrer nofollow" className="btn-gradient inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-5 text-sm font-bold text-white">
+      {cfg.linkCta} <IconChevronRight className="h-4 w-4" />
+    </a>
+  ) : null;
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={l.title} data-testid="listing-detail">
       <button type="button" aria-label="বন্ধ করুন" onClick={onClose} className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
@@ -234,11 +244,17 @@ export function ListingDetail({ l, onClose }: { l: Listing; onClose: () => void 
             </a>
           )}
           <div className="flex flex-col gap-2 sm:flex-row">
-            {/* in-site chat with the poster (agro / group-sale have it in the seller box) */}
-            {!l.by_admin && !!l.member_id && !l.sample && l.kind !== 'agro' && l.kind !== 'coop' && <MessageButton listingId={l.id} ownerId={l.member_id} wide />}
-            {l.link && (
-              <a href={l.link} target="_blank" rel="noopener noreferrer nofollow" className="btn-gradient inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-5 text-sm font-bold text-white">
-                {cfg.linkCta} <IconChevronRight className="h-4 w-4" />
+            {/* in-site chat with the poster (agro / group-sale also have it in the seller box) */}
+            {chatable && !contactIsChat && l.kind !== 'agro' && l.kind !== 'coop' && <MessageButton listingId={l.id} ownerId={l.member_id} wide />}
+            {contactIsChat ? (
+              // "যোগাযোগ" = chat with the poster; logged out → login, then straight into that chat
+              <MessageButton listingId={l.id} ownerId={l.member_id} cta={cfg.linkCta} ownerFallback={linkBtn} />
+            ) : (
+              linkBtn
+            )}
+            {contactIsChat && l.link && (
+              <a href={l.link} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-overlay px-4 text-sm font-bold text-ink hover:bg-surface" data-testid="listing-ext-link">
+                🔗 পেজ / লিংক
               </a>
             )}
             {e.map && (
