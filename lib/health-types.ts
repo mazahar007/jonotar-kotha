@@ -151,6 +151,35 @@ export interface DoctorListPage {
   total: number;
 }
 
+/** A price from a published list (not checked by us): see lib/test-prices.ts. */
+export interface ListedTest {
+  id: number;
+  name: string;
+  /** A standard name for about 50 common tests, so the same test lines up across centres. */
+  common_name: string | null;
+  category: string;
+  price: number;
+  offer_price: number | null;
+  facility_id: number;
+  facility_name: string;
+  facility_type: string;
+  govt: boolean;
+  address: string;
+  district_name: string | null;
+  source: string;
+  source_url: string;
+  updated: string | null;
+  collected: string;
+}
+
+export interface TestPricePage {
+  rows: ListedTest[];
+  total: number;
+  categories: { code: string; bn: string; n: number }[];
+  facilities: { id: number; name: string; type: string; n: number }[];
+  collected: string;
+}
+
 /** One page of DGHS registry facilities (server-side paging). */
 export interface RegistryPage {
   rows: HealthFacility[];
@@ -242,6 +271,8 @@ export interface HealthData {
   registry_total?: number;
   /** How many listed (not checked) doctors exist (paged via /api/health-services/doctors). */
   doctor_list_total?: number;
+  /** How many published test prices exist (paged via /api/health-services/test-prices). */
+  test_list_total?: number;
   /** Every বিভাগ / জেলা, sent when registry rows exist so all places can be picked. */
   geo?: { divisions: { id: number; name: string }[]; districts: { id: number; name: string; division_id: number }[] };
 }

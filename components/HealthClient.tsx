@@ -22,6 +22,7 @@ import {
   type HealthTest, FACILITY_TYPES, mapEmbedUrl, mapOpenUrl, facilityType, type FacilityType,
   type RegistryPage, isRegistry, registryTypeBn, facilityPlace,
   type DoctorListPage, isListedDoctor, type DoctorFacility,
+  type TestPricePage, type ListedTest,
 } from '@/lib/health-types';
 
 type Tab = 'hospitals' | 'doctors' | 'tests' | 'pharmacy' | 'ambulance';
@@ -234,7 +235,7 @@ export default function HealthClient() {
   const counts: Record<Tab, number> = {
     hospitals: (data?.facilities ?? []).filter((f) => ['hospital', 'clinic', 'diagnostic'].includes(f.kind)).length + (data?.registry_total ?? 0),
     doctors: (data?.doctors.length ?? 0) + (data?.doctor_list_total ?? 0),
-    tests: data?.tests.length ?? 0,
+    tests: (data?.tests.length ?? 0) + (data?.test_list_total ?? 0),
     pharmacy: (data?.facilities ?? []).filter((f) => f.kind === 'pharmacy').length,
     ambulance: (data?.facilities ?? []).filter((f) => f.kind === 'ambulance').length,
   };
@@ -642,6 +643,25 @@ export default function HealthClient() {
             ) : (
               <List items={doctors} page={page} onPage={turnPage} render={(d) => <DoctorCard key={d.id} d={d} onReport={onReport} />} />
             )
+          ) : (data.test_list_total ?? 0) > 0 ? (
+            <>
+              {testGroups.length > 0 && (
+                <div className="mb-6 grid gap-4 lg:grid-cols-2">
+                  {testGroups.map((g) => (
+                    <TestGroup key={g.name} name={g.name} rows={g.rows} onReport={onReport} />
+                  ))}
+                </div>
+              )}
+              <ListedTests
+                q={q}
+                division={division === 'all' ? null : division}
+                district={district === 'all' ? null : district}
+                onTop={() => {
+                  const el = listTop.current;
+                  if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 110, behavior: 'smooth' });
+                }}
+              />
+            </>
           ) : testGroups.length === 0 ? (
             <NoMatch />
           ) : (
@@ -1080,6 +1100,136 @@ function DoctorCard({ d, onReport }: { d: HealthDoctor; onReport: (t: HealthTarg
           <div className="mt-2 flex">
             <CallButton phone={d.serial_phone} label="সিরিয়াল নিন" wide />
           </div>
+        )}
+      </div>
+    </article>
+  );
+}
+
+/**
+ * টেস্টের খরচ from published price lists (hospitals' own pages, sasthyaseba.com,
+ * a government fee chart): paged on the server, with category chips and a
+ * centre picker. Not checked by us, so every card says so and links its source.
+ */
+function ListedTests({ q, division, district, onTop }: { q: string; division: number | null; district: number | null; onTop: () => void }) {
+  const PER_PAGE = usePerPage();
+  const [category, setCategory] = useState('');
+  const [facility, setFacility] = useState<'all' | number>('all');
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<TestPricePage | null>(null);
+  useEffect(() => setPage(1), [q, division, district, category, facility]);
+  // a new area starts from every centre
+  useEffect(() => setFacility('all'), [division, district]);
+  useEffect(() => {
+    const u = new URLSearchParams({ offset: String((page - 1) * PER_PAGE), limit: String(PER_PAGE) });
+    if (division) u.set('division', String(division));
+    if (district) u.set('district', String(district));
+    if (category) u.set('category', category);
+    if (facility !== 'all') u.set('facility', String(facility));
+    if (q.trim()) u.set('q', q.trim());
+    let live = true;
+    const t = setTimeout(() => {
+      fetch(`/api/health-services/test-prices?${u}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => live && setData(d))
+        .catch(() => live && setData(null));
+    }, q.trim() ? 300 : 0);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [q, division, district, category, facility, page, PER_PAGE]);
+  const total = data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const from = (page - 1) * PER_PAGE + 1;
+  const to = from - 1 + (data?.rows.length ?? 0);
+  const catTotal = (data?.categories ?? []).reduce((a, c) => a + c.n, 0);
+  return (
+    <section data-testid="health-listed-tests">
+      <div className="flex items-start gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/[0.07] p-3 text-xs leading-relaxed text-ink" data-testid="health-tests-note">
+        <IconAlert className="mt-px h-4 w-4 shrink-0 text-amber-500" />
+        <span>
+          <b>প্রকাশিত দামের তালিকা</b> — হাসপাতালের নিজের ওয়েবসাইট, sasthyaseba.com আর সরকারি ফি চার্ট থেকে নেওয়া, আমরা <b>যাচাই করিনি</b>। দাম বদলাতে পারে — যাওয়ার আগে ফোন করে নিশ্চিত হোন।
+        </span>
+      </div>
+      {data && data.facilities.length > 1 && (
+        <div className="mt-3 sm:max-w-md">
+          <Dropdown
+            label="হাসপাতাল / সেন্টার"
+            testId="health-test-facility"
+            value={String(facility)}
+            onChange={(v) => setFacility(v === 'all' ? 'all' : Number(v))}
+            options={[{ value: 'all', label: `সব সেন্টার (${bnNum(data.facilities.length)})` }, ...data.facilities.map((f) => ({ value: String(f.id), label: `${f.name} (${bnNum(f.n)})` }))]}
+          />
+        </div>
+      )}
+      {data && data.categories.length > 0 && (
+        <Chips
+          value={category || 'all'}
+          onChange={(v) => setCategory(v === 'all' ? '' : v)}
+          options={['all', ...data.categories.map((c) => c.code)]}
+          labelOf={(c) => (c === 'all' ? `সব ধরন (${bnNum(catTotal)})` : `${data.categories.find((x) => x.code === c)?.bn ?? c} (${bnNum(data.categories.find((x) => x.code === c)?.n ?? 0)})`)}
+        />
+      )}
+      <div className="mt-4">
+        {data === null ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-28 animate-pulse rounded-3xl bg-overlay" />
+            ))}
+          </div>
+        ) : total === 0 ? (
+          <NoMatch />
+        ) : (
+          <>
+            <p className="mb-3 text-xs font-semibold text-ink-soft" data-testid="health-tests-count">
+              মোট {bnNum(total)}টি দাম{to >= from ? ` · দেখানো হচ্ছে ${bnNum(from)}–${bnNum(to)}` : ''}
+            </p>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
+              {data.rows.map((t) => (
+                <ListedTestCard key={t.id} t={t} cat={data.categories.find((c) => c.code === t.category)?.bn} />
+              ))}
+            </div>
+            <Pager
+              page={page}
+              pages={pages}
+              onPage={(p) => {
+                setPage(p);
+                requestAnimationFrame(onTop);
+              }}
+              testId="health-tests-pager"
+            />
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ListedTestCard({ t, cat }: { t: ListedTest; cat?: string }) {
+  return (
+    <article className="min-w-0 rounded-3xl border border-line bg-surface p-4" data-testid="health-listed-test">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h3 className="break-words text-[15px] font-bold leading-snug text-ink">🧪 {t.name}</h3>
+          {t.common_name && t.common_name.toLowerCase() !== t.name.toLowerCase() && <p className="mt-0.5 text-xs text-ink-soft">{t.common_name}</p>}
+        </div>
+        <div className="shrink-0 text-right">
+          <p className="text-lg font-extrabold text-ink">৳{bnNum(t.offer_price ?? t.price)}</p>
+          {t.offer_price != null && t.offer_price < t.price && <p className="text-xs text-ink-soft line-through">৳{bnNum(t.price)}</p>}
+        </div>
+      </div>
+      <p className="mt-2 text-sm font-semibold text-ink">{t.facility_name}</p>
+      <p className="text-xs text-ink-soft">
+        {[t.facility_type, t.district_name].filter(Boolean).join(' · ')}
+      </p>
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        {cat && <Badge tone="bg-sky-500/10 text-sky-600">{cat}</Badge>}
+        <Badge tone="bg-amber-500/10 text-amber-600">যাচাই করা হয়নি</Badge>
+        {t.source_url && (
+          <a href={t.source_url} target="_blank" rel="noopener noreferrer nofollow" className="text-[11px] font-semibold text-ink-soft underline underline-offset-2">
+            উৎস: {t.source}
+          </a>
         )}
       </div>
     </article>
