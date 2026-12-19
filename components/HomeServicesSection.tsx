@@ -24,6 +24,14 @@ export default function HomeServicesSection() {
   const [cat, setCat] = useState<string>('');
   const [rows, setRows] = useState<Service[] | null>(null);
   const [all, setAll] = useState(false);
+  // totals shown on the স্বাস্থ্য সেবা tiles
+  const [totals, setTotals] = useState<Record<string, number> | null>(null);
+  useEffect(() => {
+    fetch('/api/health-services/counts')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => d && setTotals({ hospitals: d.hospitals, doctors: d.doctors, tests: d.tests, pharmacy: d.pharmacies }))
+      .catch(() => {});
+  }, []);
 
   // Remember the visitor's district.
   useEffect(() => {
@@ -95,10 +103,10 @@ export default function HomeServicesSection() {
         {/* phones: a 2×2 grid; wider screens: four tiles with a one-line hint each */}
         <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:grid-cols-4 sm:gap-3">
           {[
-            { tab: 'hospitals', emoji: '🏥', label: 'হাসপাতাল', hint: 'সরকারি-বেসরকারি, ঠিকানা ও ফোন', tone: 'bg-sky-500/15' },
-            { tab: 'doctors', emoji: '👨‍⚕️', label: 'ডাক্তার', hint: 'কে কোথায় বসেন, চেম্বারের সময়', tone: 'bg-violet-500/15' },
-            { tab: 'tests', emoji: '🧪', label: 'টেস্টের খরচ', hint: 'কোথায় কত — তুলনা করুন', tone: 'bg-amber-500/15' },
-            { tab: 'pharmacy', emoji: '💊', label: 'ফার্মেসি', hint: 'রাতে খোলা ফার্মেসি খুঁজুন', tone: 'bg-emerald-500/15' },
+            { tab: 'hospitals', emoji: '🏥', label: 'হাসপাতাল', unit: 'টি', hint: 'সরকারি-বেসরকারি, ঠিকানা ও ফোন', tone: 'bg-sky-500/15' },
+            { tab: 'doctors', emoji: '👨‍⚕️', label: 'ডাক্তার', unit: ' জন', hint: 'কে কোথায় বসেন, চেম্বারের সময়', tone: 'bg-violet-500/15' },
+            { tab: 'tests', emoji: '🧪', label: 'টেস্টের খরচ', unit: 'টি', hint: 'কোথায় কত — তুলনা করুন', tone: 'bg-amber-500/15' },
+            { tab: 'pharmacy', emoji: '💊', label: 'ফার্মেসি', unit: 'টি', hint: 'রাতে খোলা ফার্মেসি খুঁজুন', tone: 'bg-emerald-500/15' },
           ].map((x) => (
             <Link
               key={x.tab}
@@ -111,6 +119,14 @@ export default function HomeServicesSection() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold sm:text-base">{x.label}</span>
+                {totals && !(totals[x.tab] > 0) ? null : totals ? (
+                  <span className="mt-0.5 block text-lg font-extrabold leading-tight text-rose-500 sm:text-2xl" data-testid={`home-health-count-${x.tab}`}>
+                    {bnNum(totals[x.tab].toLocaleString('en-IN'))}
+                    <span className="text-xs font-semibold text-ink-soft sm:text-sm">{x.unit}</span>
+                  </span>
+                ) : (
+                  <span className="mt-0.5 block h-6 w-16 animate-pulse rounded bg-overlay sm:h-8" aria-hidden />
+                )}
                 <span className="mt-0.5 hidden text-xs leading-snug text-ink-soft sm:block">{x.hint}</span>
               </span>
               <span aria-hidden className="hidden text-sm font-bold text-rose-300 transition group-hover:translate-x-1 sm:block">

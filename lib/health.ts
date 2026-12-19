@@ -636,3 +636,33 @@ export async function deleteHealthFeedback(id: number): Promise<void> {
   const { error } = await sb.from('health_feedback').delete().eq('id', id);
   if (error && !missingTable(error)) throw new HealthError('মোছা যায়নি', 500);
 }
+
+/* ---------- totals for the home page tiles ---------- */
+
+export interface HealthCounts {
+  hospitals: number;
+  doctors: number;
+  tests: number;
+  pharmacies: number;
+}
+let countsCache: { at: number; v: HealthCounts } | null = null;
+
+/** The same totals the /health tabs show (checked + published lists), four cheap head-counts, cached 5 minutes. */
+export async function getHealthCounts(): Promise<HealthCounts> {
+  if (countsCache && Date.now() - countsCache.at < 5 * 60_000) return countsCache.v;
+  const sb = getSupabase();
+  const ov = await getHealthOverrides().catch(() => null);
+  const listedTests = Math.max(0, (testPriceMeta.total ?? 0) - (ov ? hiddenCount(ov.test) : 0));
+  const listedPharm = Math.max(0, (pharmacyMeta.total ?? 0) - (ov ? hiddenCount(ov.pharmacy) : 0));
+  let v: HealthCounts = { hospitals: 0, doctors: 0, tests: listedTests, pharmacies: listedPharm };
+  if (sb) {
+    const head = (t: string) => sb.from(t).select('id', { count: 'exact', head: true });
+    const [h, d, t, p] = await Promise.all([head('health_facilities').in('kind', ['hospital', 'clinic', 'diagnostic']), head('health_doctors'), head('health_tests'), head('health_facilities').eq('kind', 'pharmacy')]);
+    v = { hospitals: h.count ?? 0, doctors: d.count ?? 0, tests: listedTests + (t.count ?? 0), pharmacies: listedPharm + (p.count ?? 0) };
+  } else {
+    const db = demo();
+    v = { hospitals: db.facilities.filter((f) => ['hospital', 'clinic', 'diagnostic'].includes(f.kind)).length, doctors: db.doctors.length, tests: listedTests + db.tests.length, pharmacies: listedPharm + db.facilities.filter((f) => f.kind === 'pharmacy').length };
+  }
+  countsCache = { at: Date.now(), v };
+  return v;
+}
