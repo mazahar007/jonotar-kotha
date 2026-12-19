@@ -8,6 +8,7 @@ import ScrollRow from '../ScrollRow';
 import AreaFilter, { NO_AREA, type AreaValue } from './AreaFilter';
 import ListingCard, { ListingDetail } from './ListingCard';
 import ListingForm from './ListingForm';
+import CropPriceBoard from './CropPriceBoard';
 import { useMember } from '@/lib/member';
 import { KINDS, type Listing, type ListingKind, type ListingPage } from '@/lib/listings-types';
 
@@ -34,6 +35,7 @@ export default function ListingsClient({ kind }: { kind: ListingKind }) {
   const [open, setOpen] = useState<Listing | null>(null);
   const [posting, setPosting] = useState(false);
   const [toast, setToast] = useState('');
+  const [areaName, setAreaName] = useState('');
   const reqId = useRef(0);
 
   // remember the visitor's area (shared by the three sections)
@@ -155,7 +157,7 @@ export default function ListingsClient({ kind }: { kind: ListingKind }) {
             ))}
           </ScrollRow>
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <AreaFilter value={area} onChange={pickArea} depth={cfg.depth} testId="listing-area" />
+            <AreaFilter value={area} onChange={pickArea} depth={cfg.depth} testId="listing-area" onLabel={setAreaName} />
             {areaActive && (
               <button onClick={() => pickArea(NO_AREA)} className="min-h-10 self-start rounded-xl px-3 text-sm font-bold text-brand underline underline-offset-2">
                 ✕ সব এলাকা
@@ -164,7 +166,14 @@ export default function ListingsClient({ kind }: { kind: ListingKind }) {
           </div>
         </div>
 
-        <div className="mt-5">
+        {kind === 'agro' && (
+          <div className="mt-5">
+            <CropPriceBoard area={area} areaName={areaName} />
+          </div>
+        )}
+
+        {kind === 'agro' && <h2 className="mt-8 text-lg font-extrabold text-ink">📢 বেচা-কেনার বিজ্ঞাপন</h2>}
+        <div className={kind === 'agro' ? 'mt-3' : 'mt-5'}>
           {rows === null ? (
             <div className={`grid gap-4 ${imageGrid ? 'sm:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-3'}`}>
               {[0, 1, 2, 3, 4, 5].map((i) => (

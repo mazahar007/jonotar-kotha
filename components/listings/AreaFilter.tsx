@@ -36,6 +36,7 @@ export default function AreaFilter({
   allLabel = 'সব',
   compact = false,
   testId,
+  onLabel,
 }: {
   value: AreaValue;
   onChange: (v: AreaValue) => void;
@@ -43,6 +44,8 @@ export default function AreaFilter({
   allLabel?: string;
   compact?: boolean;
   testId?: string;
+  /** name of the narrowest picked area ('' = none) */
+  onLabel?: (label: string) => void;
 }) {
   const [divs, setDivs] = useState<Node[]>([]);
   const [dists, setDists] = useState<Node[]>([]);
@@ -64,6 +67,12 @@ export default function AreaFilter({
     if (depth === 'union' && value.upazila) list(`/api/locations/unions?upazila_id=${value.upazila}`).then(setUnis);
     else setUnis([]);
   }, [value.upazila, depth]);
+
+  useEffect(() => {
+    if (!onLabel) return;
+    const name = (xs: Node[], id: number | null) => (id ? xs.find((x) => x.id === id)?.name_bn ?? '' : '');
+    onLabel(name(unis, value.union) || name(upas, value.upazila) || name(dists, value.district) || name(divs, value.division));
+  }, [onLabel, value, divs, dists, upas, unis]);
 
   const opt = (xs: Node[], all: string) => [{ value: '', label: all }, ...xs.map((x) => ({ value: String(x.id), label: x.name_bn }))];
   const n = (v: string) => (v ? Number(v) : null);

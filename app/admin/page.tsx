@@ -22,6 +22,7 @@ import AdminServices from '@/components/AdminServices';
 import AdminHealth from '@/components/AdminHealth';
 import AdminBazar from '@/components/AdminBazar';
 import AdminListings from '@/components/AdminListings';
+import AdminCropPrices from '@/components/AdminCropPrices';
 import AdminReportMedia from '@/components/AdminReportMedia';
 import AdminInbox from '@/components/AdminInbox';
 import ForceLightTheme from '@/components/ForceLightTheme';
@@ -202,7 +203,12 @@ function AdminPageInner() {
     health: <AdminHealth />,
     bazar: <AdminBazar />,
     jobs: <AdminListings key="job" kind="job" />,
-    agro: <AdminListings key="agro" kind="agro" />,
+    agro: (
+      <div className="space-y-4">
+        <AdminCropPrices />
+        <AdminListings key="agro" kind="agro" />
+      </div>
+    ),
     travelguide: <AdminListings key="travel" kind="travel" />,
     admins: <AdminUsers />,
     homesections: <AdminHomeSections />,

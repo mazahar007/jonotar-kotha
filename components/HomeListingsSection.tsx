@@ -4,6 +4,8 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import SampleSectionHead from './SampleSectionHead';
 import ListingCard, { ListingDetail } from './listings/ListingCard';
+import CropPriceBoard from './listings/CropPriceBoard';
+import { NO_AREA, type AreaValue } from './listings/AreaFilter';
 import { IconChevronRight } from './icons';
 import { KINDS, type Listing, type ListingKind, type ListingPage } from '@/lib/listings-types';
 
@@ -15,16 +17,18 @@ export default function HomeListingsSection({ kind }: { kind: ListingKind }) {
   const cfg = KINDS[kind];
   const [rows, setRows] = useState<Listing[] | null>(null);
   const [open, setOpen] = useState<Listing | null>(null);
+  const [area, setArea] = useState<AreaValue | null>(null);
 
   useEffect(() => {
     const u = new URLSearchParams({ kind, limit: kind === 'job' ? '6' : '6' });
     try {
       const a = JSON.parse(localStorage.getItem('jk_listing_area') || 'null');
+      setArea(a && typeof a === 'object' ? { ...NO_AREA, ...a } : NO_AREA);
       if (a?.upazila) u.set('upazila', String(a.upazila));
       else if (a?.district) u.set('district', String(a.district));
       else if (a?.division) u.set('division', String(a.division));
     } catch {
-      /* ignore */
+      setArea(NO_AREA);
     }
     fetch(`/api/listings?${u}`)
       .then((r) => (r.ok ? r.json() : null))
@@ -52,6 +56,9 @@ export default function HomeListingsSection({ kind }: { kind: ListingKind }) {
           </Link>
         }
       />
+      {kind === 'agro' && area && (
+        <CropPriceBoard compact area={area} areaName={area.union || area.upazila || area.district || area.division ? 'আপনার এলাকা' : ''} />
+      )}
       {rows === null ? (
         <div className={`grid gap-4 sm:grid-cols-2 ${cols}`}>
           {[0, 1, 2].map((i) => (

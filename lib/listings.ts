@@ -169,7 +169,7 @@ function cleanLink(v: unknown): string | null {
   }
 }
 
-async function areaFor(div: number | null, dist: number | null, upa: number | null, uni: number | null) {
+export async function areaFor(div: number | null, dist: number | null, upa: number | null, uni: number | null) {
   const [divs, dists, upas, unis] = await Promise.all([
     getDivisions().catch(() => []),
     dist || div ? getDistricts(div ?? undefined).catch(() => []) : Promise.resolve([]),
