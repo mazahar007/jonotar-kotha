@@ -1049,7 +1049,7 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
               type="button"
               onClick={() => setMapOpen(true)}
               data-testid="health-map-btn"
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-500/10 px-3 text-sm font-bold text-emerald-300 ring-1 ring-inset ring-emerald-500/25 transition hover:bg-emerald-500/15"
+              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
             >
               <span aria-hidden>🗺️</span> ম্যাপ
             </button>
@@ -1361,9 +1361,9 @@ function ListedPharmacyCard({ p, typeLabel }: { p: ListedPharmacy; typeLabel: st
           href={`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink transition active:scale-[0.98]"
+          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
         >
-          <IconPin className="h-4 w-4 shrink-0" /> ম্যাপে দেখুন
+          <span aria-hidden>🗺️</span> ম্যাপে দেখুন
         </a>
       </div>
     </article>
