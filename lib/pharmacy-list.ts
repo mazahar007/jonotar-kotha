@@ -3,6 +3,7 @@ import { getDistricts } from './store';
 import { skeleton } from './search-match';
 import type { ListedPharmacy, PharmacyPage } from './health-types';
 import { getHealthOverrides } from './settings';
+import { getSupabase } from './supabase';
 import { isEdited, type Ov } from './health-overrides';
 
 /**
@@ -106,6 +107,29 @@ function liveRows(ov: Record<string, Ov>): Row[] {
   return out;
 }
 
+/* ---- a pharmacy the admin added by hand is not listed a second time from the OpenStreetMap list ---- */
+const nameKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]+/g, '');
+const dupKey = (district: number | null, name: string) => `${district ?? 0}|${nameKey(name)}`;
+let CK: { at: number; keys: Set<string> } | null = null;
+async function curatedKeys(): Promise<Set<string>> {
+  if (CK && Date.now() - CK.at < 5 * 60_000) return CK.keys;
+  const keys = new Set<string>();
+  const sb = getSupabase();
+  if (sb) {
+    const { data } = await sb.from('health_facilities').select('name,district_id').eq('kind', 'pharmacy').limit(5000);
+    for (const f of (data ?? []) as { name: string; district_id: number | null }[]) keys.add(dupKey(f.district_id, f.name));
+  }
+  CK = { at: Date.now(), keys };
+  return keys;
+}
+
+/** How many published pharmacies are really listed: the file's rows minus the removed ones and the ones the admin added by hand. */
+export async function listedPharmacyTotal(): Promise<number> {
+  const g = await geo();
+  const [ov, dup] = await Promise.all([getHealthOverrides().catch(() => null), curatedKeys()]);
+  return liveRows(ov?.pharmacy ?? {}).filter((r) => !dup.has(dupKey(g.district[r.d], r.name))).length;
+}
+
 export const pharmacyListTotal = () => D.rows.length;
 
 export async function getPharmacyPage(o: {
@@ -121,7 +145,8 @@ export async function getPharmacyPage(o: {
   const m = matcher((o.q ?? '').slice(0, 80));
   const ov = (await getHealthOverrides().catch(() => null))?.pharmacy ?? {};
   const inPlace = (r: Row) => (!o.division || g.division[r.d] === o.division) && (!o.district || g.district[r.d] === o.district);
-  const placed = liveRows(ov).filter(inPlace);
+  const dup = await curatedKeys();
+  const placed = liveRows(ov).filter((r) => !dup.has(dupKey(g.district[r.d], r.name)) && inPlace(r));
   // upazila choices for the chosen district, counted before the search
   const upz = new Map<string, number>();
   if (o.district) for (const r of placed) if (r.upazila) upz.set(r.upazila, (upz.get(r.upazila) ?? 0) + 1);

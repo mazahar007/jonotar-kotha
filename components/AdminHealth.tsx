@@ -7,7 +7,7 @@ import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 import Pager, { paginate } from './Pager';
 import Dropdown, { SuggestInput } from './Dropdown';
 import AdminRegistryImport from './AdminRegistryImport';
-import AdminHealthListed from './AdminHealthListed';
+import AdminHealthListed, { type MineItem } from './AdminHealthListed';
 import { makeMatcher } from '@/lib/search-match';
 import {
   COMMON_TESTS,
@@ -254,6 +254,61 @@ export default function AdminHealth() {
     { id: 'facility', kind: 'ambulance', label: '🚑 এম্বুলেন্স', n: (data?.facilities ?? []).filter((f) => f.kind === 'ambulance').length },
     { id: 'feedback', label: '⚠️ তথ্য ভুল রিপোর্ট', n: openFeedback },
   ];
+
+  const facById = useMemo(() => new Map((data?.facilities ?? []).map((f) => [f.id, f])), [data]);
+  /** The admin's own rows of a kind, in the shape the merged list shows. */
+  function mineItems(v: 'doctor' | 'test' | 'pharmacy', d: AdminData): MineItem[] {
+    const hay = (...xs: (string | null | undefined)[]) => xs.filter(Boolean).join(' ').toLowerCase();
+    if (v === 'doctor')
+      return d.doctors.map((x) => ({
+        id: x.id,
+        title: x.name,
+        subs: [[x.specialty, x.degrees].filter(Boolean).join(' · '), [x.facility_name || x.chamber, priceLabel(x.fee_min, x.fee_max, bnNum)].filter(Boolean).join(' · ')],
+        at: x.verified_at ?? null,
+        div: x.division_id ?? null,
+        dist: x.effective_district_id ?? null,
+        hay: hay(x.name, x.specialty, x.degrees, x.facility_name, x.chamber, x.area),
+        raw: x,
+      }));
+    if (v === 'test')
+      return d.tests.map((x) => {
+        const f = facById.get(x.facility_id);
+        return { id: x.id, title: x.test_name, subs: [f?.name ?? ''], price: priceLabel(x.price_min, x.price_max, bnNum), at: x.verified_at ?? null, div: f?.division_id ?? null, dist: f?.district_id ?? null, hay: hay(x.test_name, f?.name), raw: x };
+      });
+    return d.facilities
+      .filter((f) => f.kind === 'pharmacy')
+      .map((f) => ({ id: f.id, title: f.name, subs: [[f.address, f.district_name].filter(Boolean).join(' · ')], at: f.verified_at ?? null, div: f.division_id ?? null, dist: f.district_id ?? null, hay: hay(f.name, f.address, f.area, f.district_name), raw: f }));
+  }
+  /** What the buttons on my own rows do (a pharmacy of mine is a প্রতিষ্ঠান row, so those open the প্রতিষ্ঠান form). */
+  function mineHandlers(v: 'doctor' | 'test' | 'pharmacy') {
+    const entity: Entity = v === 'pharmacy' ? 'facility' : v;
+    const toPharmacy = () => {
+      if (v === 'pharmacy') {
+        setView('facility');
+        setFKind('pharmacy');
+      }
+    };
+    const form = (raw: unknown): Row => {
+      const e: Row = { ...EMPTY[entity], ...(raw as Row) };
+      for (const k of Object.keys(e)) if (e[k] === null) e[k] = '';
+      return e;
+    };
+    return {
+      view: (raw: unknown) => {
+        toPharmacy();
+        setViewing(raw as Row);
+      },
+      edit: (raw: unknown) => {
+        // an imported doctor is edited with the doctor form too
+        toPharmacy();
+        setEditing(form(raw));
+        setMsg(null);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      },
+      verify: (raw: unknown) => run({ action: 'verify', entity, id: (raw as Row).id }, 'আজ যাচাই করা হিসেবে চিহ্নিত হয়েছে'),
+      remove: (raw: unknown, title: string) => remove(entity, (raw as Row).id, title),
+    };
+  }
 
   const set = (k: string, v: unknown) => setEditing((e) => (e ? { ...e, [k]: v } : e));
   const val = (k: string) => (editing?.[k] ?? '') as string | number;
@@ -523,7 +578,7 @@ export default function AdminHealth() {
       )}
 
       {view === 'feedback' && <p className="text-sm font-bold text-ink">⚠️ ভিজিটরদের “তথ্য ভুল?” রিপোর্ট</p>}
-      {view !== 'feedback' && view !== 'pharmacy' && !editing && (
+      {view === 'facility' && !editing && (
         <div className="space-y-2 rounded-2xl border border-line bg-surface p-2.5 sm:p-3" data-testid="admin-health-toolbar">
           <div className="flex gap-2">
             <div className="relative min-w-0 flex-1">
@@ -678,18 +733,19 @@ export default function AdminHealth() {
       {/* ---------- lists ---------- */}
       {data === null ? (
         <ListSkeleton rows={4} />
-      ) : view === 'pharmacy' ? (
-        <>
-          {data.facilities.some((f) => f.kind === 'pharmacy') && (
-            <p className="rounded-2xl bg-overlay px-4 py-3 text-sm text-ink-soft" data-testid="admin-pharmacy-note">
-              💊 মোট {bnNum(data.facilities.filter((f) => f.kind === 'pharmacy').length + (data.pharmacy_list_total ?? 0))}টির মধ্যে এডমিনের যাচাই করা {bnNum(data.facilities.filter((f) => f.kind === 'pharmacy').length)}টি “প্রতিষ্ঠান” ট্যাবে আছে; বাকি {bnNum(data.pharmacy_list_total ?? 0)}টি নিচের প্রকাশিত তালিকায়।
-            </p>
-          )}
-          <button type="button" onClick={() => { setView('facility'); setFKind('pharmacy'); setEditing(null); }} className="rounded-xl border border-line-strong px-4 py-2 text-sm font-bold text-ink hover:bg-overlay" data-testid="admin-curated-pharmacies">
-            ✓ এডমিনের যাচাই করা ফার্মেসি দেখুন / এডিট করুন
-          </button>
-          <AdminHealthListed kind="pharmacy" total={data.pharmacy_list_total ?? 0} districts={districts} divisions={divisions} refreshToken={ver} onChanged={() => load()} />
-        </>
+      ) : view === 'doctor' || view === 'test' || view === 'pharmacy' ? (
+        <AdminHealthListed
+          key={view}
+          kind={view}
+          total={view === 'doctor' ? (data.doctor_list_total ?? 0) : view === 'test' ? (data.test_list_total ?? 0) : (data.pharmacy_list_total ?? 0)}
+          mine={mineItems(view, data)}
+          districts={districts}
+          divisions={divisions}
+          refreshToken={ver}
+          onChanged={() => load()}
+          onNew={view === 'pharmacy' ? () => { setView('facility'); setFKind('pharmacy'); setEditing({ ...EMPTY.facility, kind: 'pharmacy' }); setMsg(null); } : () => { setEditing({ ...EMPTY[view] }); setMsg(null); }}
+          onMine={mineHandlers(view)}
+        />
       ) : view === 'feedback' ? (
         data.feedback.length === 0 ? (
           <Empty text="কোনো রিপোর্ট নেই।" />
@@ -793,28 +849,6 @@ export default function AdminHealth() {
           }}
           onDelete={(r) => remove(view, r.id, String(r.name ?? r.test_name))}
           busy={busy}
-        />
-      )}
-      {data && !editing && (view === 'doctor' || view === 'test') && (
-        <AdminHealthListed
-          key={view}
-          kind={view}
-          total={view === 'doctor' ? (data.doctor_list_total ?? 0) : (data.test_list_total ?? 0)}
-          districts={districts}
-          divisions={divisions}
-          refreshToken={ver}
-          onChanged={() => load()}
-          onDoctor={{
-            view: (r) => setViewing(r as unknown as Row),
-            verify: (r) => run({ action: 'verify', entity: 'doctor', id: r.id }, 'আজ যাচাই করা হিসেবে চিহ্নিত হয়েছে'),
-            edit: (r) => {
-              const e: Row = { ...EMPTY.doctor, ...(r as unknown as Row) };
-              for (const k of Object.keys(e)) if (e[k] === null) e[k] = '';
-              setEditing(e);
-              setMsg(null);
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            },
-          }}
         />
       )}
     </div>

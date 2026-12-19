@@ -11,11 +11,11 @@ type Kind = 'doctor' | 'test' | 'pharmacy';
 type AnyRow = HealthDoctor | ListedTest | ListedPharmacy;
 const PER = 20;
 const API: Record<Kind, string> = { doctor: '/api/health-services/doctors', test: '/api/health-services/test-prices', pharmacy: '/api/health-services/pharmacies' };
-const TITLE: Record<Kind, string> = { doctor: '👨‍⚕️ প্রকাশিত ডাক্তারের তালিকা', test: '🧪 প্রকাশিত টেস্টের দামের তালিকা', pharmacy: '💊 প্রকাশিত ফার্মেসির তালিকা' };
+const TITLE: Record<Kind, string> = { doctor: '👨‍⚕️ সব ডাক্তার', test: '🧪 সব টেস্টের খরচ', pharmacy: '💊 সব ফার্মেসি' };
 const NOTE: Record<Kind, string> = {
-  doctor: 'প্রকাশিত তালিকা থেকে ইমপোর্ট করা ডাক্তার (প্রথমে যাচাই করা হয়নি)। বিস্তারিত দেখা, যাচাই, এডিট ও মোছা — সবই চলে।',
-  test: 'হাসপাতালের দামের পাতা, sasthyaseba.com আর সরকারি ফি-চার্ট থেকে সংগ্রহ করা দাম। এডিট/যাচাই/মুছলে সাইটে আপনার সংশোধনটা দেখায়; “আগের তথ্য” চাপলে মূল তথ্য ফিরে আসে।',
-  pharmacy: 'OpenStreetMap থেকে নেওয়া ফার্মেসি (ফোন নম্বর নেই)। এডিট/যাচাই/মুছলে সাইটে আপনার সংশোধনটা দেখায়; “আগের তথ্য” চাপলে মূল তথ্য ফিরে আসে।',
+  doctor: 'আপনার হাতে যোগ করা ডাক্তার আগে, তারপর প্রকাশিত তালিকা থেকে ইমপোর্ট করা ডাক্তার — একই তালিকায়। একই নামে একই জায়গার ডুপ্লিকেট বাদ দেওয়া হয়েছে।',
+  test: 'আপনার যোগ করা দাম আগে, তারপর হাসপাতালের দামের পাতা, sasthyaseba.com ও সরকারি ফি-চার্ট থেকে সংগ্রহ করা দাম — একই তালিকায়। ডুপ্লিকেট বাদ দেওয়া হয়েছে; ডেটা-ফাইলের সারি এডিট/যাচাই/মুছলে সংশোধনটা সাইটে দেখায়, “আগের তথ্য” চাপলে মূল তথ্য ফিরে আসে।',
+  pharmacy: 'আপনার যাচাই করা ফার্মেসি আগে, তারপর OpenStreetMap থেকে নেওয়া ফার্মেসি (ফোন নম্বর নেই) — একই তালিকায়। একই জায়গার ডুপ্লিকেট বাদ দেওয়া হয়েছে; ডেটা-ফাইলের সারি এডিট/যাচাই/মুছলে সংশোধনটা সাইটে দেখায়।',
 };
 
 const hdr = { 'Content-Type': 'application/json' };
@@ -49,27 +49,45 @@ const detailOf = (k: Kind, r: AnyRow): [string, string][] => {
   return [['নাম', p.name], ['অন্য নাম', v(p.alt_name)], ['ধরন', p.type], ['চেইন', v(p.chain)], ['জেলা', v(p.district_name)], ['উপজেলা/থানা', v(p.upazila)], ['ইউনিয়ন/ওয়ার্ড', v(p.union)], ['ঠিকানা', v(p.address)]];
 };
 
+/** One of the admin's own (hand-added, checked) rows, in a shape every list can show. */
+export interface MineItem {
+  id: number;
+  title: string;
+  subs: string[];
+  price?: string;
+  at: string | null;
+  div: number | null;
+  dist: number | null;
+  hay: string;
+  raw: unknown;
+}
+
 /**
- * The published lists the public /health page also shows (doctors, টেস্টের খরচ, ফার্মেসি), with the same
- * four buttons as the checked lists: বিস্তারিত · ✓ যাচাই · এডিট · মুছুন. Doctors are database rows (the parent's
- * own form edits them); tests and pharmacies come from data files, so the admin's changes are stored as overrides.
+ * ONE list per kind: the admin's own checked rows first, then the published list (imported doctors, the data-file
+ * test prices and pharmacies) — same four buttons everywhere: বিস্তারিত · ✓ যাচাই · এডিট · মুছুন. Search and
+ * বিভাগ/জেলা apply to both. Doctors are database rows; tests and pharmacies come from data files, so the admin's
+ * changes to those are stored as overrides.
  */
 export default function AdminHealthListed({
   kind,
   total,
+  mine,
   districts,
   divisions,
   refreshToken = 0,
-  onDoctor,
+  onMine,
+  onNew,
   onChanged,
 }: {
   kind: Kind;
+  /** published-list size, before filters */
   total: number;
+  mine: MineItem[];
   districts: { id: number; name_bn: string; division_id: number }[];
   divisions: { id: number; name_bn: string }[];
   refreshToken?: number;
-  /** doctors: the parent's detail / edit / verify */
-  onDoctor?: { view: (r: HealthDoctor) => void; edit: (r: HealthDoctor) => void; verify: (r: HealthDoctor) => void };
+  onMine: { view: (raw: unknown) => void; edit: (raw: unknown) => void; verify: (raw: unknown) => void; remove: (raw: unknown, title: string) => void };
+  onNew?: () => void;
   onChanged?: () => void;
 }) {
   const ask = useConfirm();
@@ -85,11 +103,24 @@ export default function AdminHealthListed({
   const [viewing, setViewing] = useState<AnyRow | null>(null);
   const [editing, setEditing] = useState<AnyRow | null>(null);
 
+  // my rows: filtered here (they are few)
+  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const mineF = mine.filter((m) => (dist === 'all' ? div === 'all' || m.div === Number(div) : m.dist === Number(dist)) && words.every((w) => m.hay.includes(w)));
+  const M = mineF.length;
+  const from = page * PER;
+  const mineSlice = mineF.slice(from, from + PER);
+  const needListed = PER - mineSlice.length;
+  const listedOffset = Math.max(0, from - M);
+
   useEffect(() => setPage(0), [q, div, dist]);
   useEffect(() => {
     let live = true;
+    if (needListed <= 0) {
+      setRows([]);
+      return;
+    }
     setRows(null);
-    const u = new URLSearchParams({ offset: String(page * PER), limit: String(PER), t: String(tick + refreshToken * 1000) });
+    const u = new URLSearchParams({ offset: String(listedOffset), limit: String(needListed), t: String(tick + refreshToken * 1000) });
     if (q.trim()) u.set('q', q.trim());
     if (dist !== 'all') u.set('district', dist);
     else if (div !== 'all') u.set('division', div);
@@ -109,7 +140,21 @@ export default function AdminHealthListed({
       live = false;
       clearTimeout(t);
     };
-  }, [kind, q, div, dist, page, tick, refreshToken]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, q, div, dist, page, tick, refreshToken, needListed, listedOffset]);
+
+  // the published list's total is only known once a page of it was fetched
+  useEffect(() => {
+    if (needListed > 0) return;
+    const u = new URLSearchParams({ offset: '0', limit: '1' });
+    if (q.trim()) u.set('q', q.trim());
+    if (dist !== 'all') u.set('district', dist);
+    else if (div !== 'all') u.set('division', div);
+    fetch(`${API[kind]}?${u}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => typeof d?.total === 'number' && setCount(d.total))
+      .catch(() => {});
+  }, [kind, q, div, dist, needListed]);
 
   async function act(body: unknown, okText: string) {
     setBusy(true);
@@ -127,22 +172,30 @@ export default function AdminHealthListed({
   }
   const ovKind = kind === 'test' ? 'test' : 'pharmacy';
 
-  const verify = (r: AnyRow) => (kind === 'doctor' ? onDoctor?.verify(r as HealthDoctor) : act({ action: 'override', kind: ovKind, id: r.id, patch: { verified: new Date().toISOString() } }, '✓ আজ যাচাই করা হিসেবে চিহ্নিত হয়েছে'));
+  const verify = (r: AnyRow) => (kind === 'doctor' ? act({ action: 'verify', entity: 'doctor', id: r.id }, '✓ আজ যাচাই করা হিসেবে চিহ্নিত হয়েছে') : act({ action: 'override', kind: ovKind, id: r.id, patch: { verified: new Date().toISOString() } }, '✓ আজ যাচাই করা হিসেবে চিহ্নিত হয়েছে'));
   const remove = async (r: AnyRow) => {
     if (!(await ask({ message: `“${titleOf(kind, r)}” ${kind === 'doctor' ? 'মুছে যাবে।' : 'তালিকা থেকে সরে যাবে।'}` }))) return;
     if (kind === 'doctor') await act({ action: 'delete', entity: 'doctor', id: r.id }, 'মোছা হয়েছে');
     else await act({ action: 'override', kind: ovKind, id: r.id, patch: { hidden: true } }, 'তালিকা থেকে সরানো হয়েছে');
   };
 
-  const pages = Math.max(1, Math.ceil(count / PER));
-  const filtered = !!q.trim() || div !== 'all' || dist !== 'all';
+  const totalAll = M + count;
+  const pages = Math.max(1, Math.ceil(totalAll / PER));
+  const shownTotal = !q.trim() && div === 'all' && dist === 'all' ? mine.length + total : totalAll;
   return (
-    <section className="mt-4 space-y-3 rounded-2xl border border-line bg-surface p-3 sm:p-4" data-testid={`admin-listed-${kind}`}>
-      <div>
-        <h3 className="font-extrabold text-ink">
-          {TITLE[kind]} <span className="text-sm font-semibold text-ink-soft">· {bnNum(filtered ? count : total)}টি</span>
-        </h3>
-        <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">{NOTE[kind]}</p>
+    <section className="space-y-3 rounded-2xl border border-line bg-surface p-3 sm:p-4" data-testid={`admin-listed-${kind}`}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0">
+          <h3 className="font-extrabold text-ink">
+            {TITLE[kind]} <span className="text-sm font-semibold text-ink-soft">· মোট {bnNum(shownTotal)}টি</span>
+          </h3>
+          <p className="mt-0.5 text-xs leading-relaxed text-ink-soft">{NOTE[kind]}</p>
+        </div>
+        {onNew && (
+          <button type="button" onClick={onNew} className="btn-gradient flex min-h-11 shrink-0 items-center rounded-xl px-4 text-sm font-bold text-white" data-testid="listed-new">
+            + নতুন যোগ করুন
+          </button>
+        )}
       </div>
       <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_12rem]">
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="খুঁজুন — নাম, জায়গা…" className="min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand" data-testid="listed-search" />
@@ -152,22 +205,40 @@ export default function AdminHealthListed({
       {msg && <p className={`rounded-xl px-3 py-2 text-sm font-semibold ${msg.ok ? 'bg-emerald-500/12 text-emerald-600' : 'bg-red-500/10 text-red-500'}`}>{msg.text}</p>}
 
       <div className="space-y-2">
+        {mineSlice.map((m) => (
+          <div key={`mine-${m.id}`} className="rounded-2xl border border-line bg-surface p-3.5 transition hover:border-line-strong sm:flex sm:items-center sm:gap-4" data-testid="listed-row" data-src="mine">
+            <button type="button" onClick={() => onMine.view(m.raw)} className="block w-full min-w-0 text-left sm:flex-1" aria-label="বিস্তারিত দেখুন">
+              <span className="mb-1.5 flex flex-wrap items-center gap-1.5">
+                <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-600">✓ হাতে যোগ করা</span>
+                <span className="text-[11px] text-ink-soft">{m.at ? `শেষ যাচাই: ${timeAgoBn(m.at)}` : 'যাচাই হয়নি'}</span>
+              </span>
+              <span className="line-clamp-2 block text-[15px] font-bold leading-snug text-ink">{m.title}</span>
+              {m.subs.filter(Boolean).map((x, i) => (
+                <span key={i} className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-ink-soft">
+                  {x}
+                </span>
+              ))}
+              {m.price && <span className="mt-1 block text-sm font-extrabold text-ink">{m.price}</span>}
+            </button>
+            <Actions onView={() => onMine.view(m.raw)} onVerify={() => onMine.verify(m.raw)} onEdit={() => onMine.edit(m.raw)} onDelete={() => onMine.remove(m.raw, m.title)} busy={busy} />
+          </div>
+        ))}
         {rows === null && <p className="rounded-xl border border-line p-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>}
         {rows?.map((r) => {
           const at = (r as { verified_at?: string | null }).verified_at ?? null;
           const edited = !!(r as { edited?: boolean }).edited;
           return (
-            <div key={`${kind}-${r.id}`} className="rounded-2xl border border-line bg-surface p-3.5 transition hover:border-line-strong sm:flex sm:items-center sm:gap-4" data-testid="listed-row">
-              <button type="button" onClick={() => (kind === 'doctor' ? onDoctor?.view(r as HealthDoctor) : setViewing(r))} className="block w-full min-w-0 text-left sm:flex-1" aria-label="বিস্তারিত দেখুন">
+            <div key={`${kind}-${r.id}`} className="rounded-2xl border border-line bg-surface p-3.5 transition hover:border-line-strong sm:flex sm:items-center sm:gap-4" data-testid="listed-row" data-src="listed">
+              <button type="button" onClick={() => setViewing(r)} className="block w-full min-w-0 text-left sm:flex-1" aria-label="বিস্তারিত দেখুন">
                 <span className="mb-1.5 flex flex-wrap items-center gap-1.5">
                   {at ? <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-600">✓ যাচাই করা</span> : <span className="rounded-full bg-overlay px-2 py-0.5 text-[11px] font-bold text-ink-soft">প্রকাশিত তালিকা</span>}
                   {edited && <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-600">✏️ সংশোধিত</span>}
                   <span className="text-[11px] text-ink-soft">{at ? `শেষ যাচাই: ${timeAgoBn(at)}` : 'যাচাই হয়নি'}</span>
                 </span>
                 <span className="line-clamp-2 block text-[15px] font-bold leading-snug text-ink">{titleOf(kind, r)}</span>
-                {subOf(kind, r).map((s, i) => (
+                {subOf(kind, r).map((x, i) => (
                   <span key={i} className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-ink-soft">
-                    {s}
+                    {x}
                   </span>
                 ))}
                 {kind === 'test' && (
@@ -177,24 +248,11 @@ export default function AdminHealthListed({
                   </span>
                 )}
               </button>
-              <div className="mt-3 grid grid-cols-4 gap-1.5 sm:mt-0 sm:flex sm:shrink-0">
-                <button onClick={() => (kind === 'doctor' ? onDoctor?.view(r as HealthDoctor) : setViewing(r))} className="flex min-h-10 items-center justify-center rounded-xl bg-overlay px-2 text-xs font-bold text-ink sm:px-3">
-                  বিস্তারিত
-                </button>
-                <button onClick={() => verify(r)} disabled={busy} className="flex min-h-10 items-center justify-center rounded-xl bg-sky-500/15 px-2 text-xs font-bold text-sky-300 ring-1 ring-inset ring-sky-500/25 disabled:opacity-50 sm:px-3" data-testid="listed-verify">
-                  ✓ যাচাই
-                </button>
-                <button onClick={() => (kind === 'doctor' ? onDoctor?.edit(r as HealthDoctor) : setEditing(r))} className={`${BTN_EDIT} flex min-h-10 items-center justify-center !rounded-xl !px-2 sm:!px-3`} data-testid="listed-edit">
-                  এডিট
-                </button>
-                <button onClick={() => remove(r)} disabled={busy} className={`${BTN_DELETE} flex min-h-10 items-center justify-center !rounded-xl !px-2 sm:!px-3`} data-testid="listed-delete">
-                  মুছুন
-                </button>
-              </div>
+              <Actions onView={() => setViewing(r)} onVerify={() => verify(r)} onEdit={() => (kind === 'doctor' ? onMine.edit(r) : setEditing(r))} onDelete={() => remove(r)} busy={busy} />
             </div>
           );
         })}
-        {rows && !rows.length && <p className="rounded-xl border border-line p-6 text-center text-sm text-ink-soft">মিলে এমন কিছু নেই।</p>}
+        {rows && !rows.length && !mineSlice.length && <p className="rounded-xl border border-line p-6 text-center text-sm text-ink-soft">মিলে এমন কিছু নেই।</p>}
       </div>
 
       <div className="flex items-center justify-center gap-3">
@@ -222,7 +280,7 @@ export default function AdminHealthListed({
               ))}
           </dl>
           <div className="mt-3 flex gap-2">
-            <button onClick={() => (setEditing(viewing), setViewing(null))} className={`${BTN_EDIT} min-h-10 flex-1 !rounded-xl`}>
+            <button onClick={() => { const r = viewing; setViewing(null); if (kind === 'doctor') onMine.edit(r); else setEditing(r); }} className={`${BTN_EDIT} min-h-10 flex-1 !rounded-xl`}>
               এডিট
             </button>
             <button onClick={() => setViewing(null)} className="min-h-10 flex-1 rounded-xl bg-overlay text-sm font-bold text-ink">
@@ -246,6 +304,25 @@ export default function AdminHealthListed({
         />
       )}
     </section>
+  );
+}
+
+function Actions({ onView, onVerify, onEdit, onDelete, busy }: { onView: () => void; onVerify: () => void; onEdit: () => void; onDelete: () => void; busy: boolean }) {
+  return (
+    <div className="mt-3 grid grid-cols-4 gap-1.5 sm:mt-0 sm:flex sm:shrink-0">
+      <button onClick={onView} className="flex min-h-10 items-center justify-center rounded-xl bg-overlay px-2 text-xs font-bold text-ink sm:px-3">
+        বিস্তারিত
+      </button>
+      <button onClick={onVerify} disabled={busy} className="flex min-h-10 items-center justify-center rounded-xl bg-sky-500/15 px-2 text-xs font-bold text-sky-300 ring-1 ring-inset ring-sky-500/25 disabled:opacity-50 sm:px-3" data-testid="listed-verify">
+        ✓ যাচাই
+      </button>
+      <button onClick={onEdit} className={`${BTN_EDIT} flex min-h-10 items-center justify-center !rounded-xl !px-2 sm:!px-3`} data-testid="listed-edit">
+        এডিট
+      </button>
+      <button onClick={onDelete} disabled={busy} className={`${BTN_DELETE} flex min-h-10 items-center justify-center !rounded-xl !px-2 sm:!px-3`} data-testid="listed-delete">
+        মুছুন
+      </button>
+    </div>
   );
 }
 

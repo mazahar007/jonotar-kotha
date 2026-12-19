@@ -5,6 +5,7 @@ import testPriceMeta from '@/data/test-prices-meta.json';
 import pharmacyMeta from '@/data/pharmacies-meta.json';
 import { getHealthOverrides } from './settings';
 import { hiddenCount } from './health-overrides';
+import { listedPharmacyTotal } from './pharmacy-list';
 import {
   FACILITY_KINDS,
   type FacilityKind,
@@ -169,7 +170,7 @@ export async function getHealthData(): Promise<HealthData> {
   const ov = await getHealthOverrides().catch(() => null);
   const testListTotal = Math.max(0, (testPriceMeta.total ?? 0) - (ov ? hiddenCount(ov.test) : 0));
   if (testListTotal > 0) out.test_list_total = testListTotal;
-  const pharmacyListTotal = Math.max(0, (pharmacyMeta.total ?? 0) - (ov ? hiddenCount(ov.pharmacy) : 0));
+  const pharmacyListTotal = await listedPharmacyTotal().catch(() => Math.max(0, (pharmacyMeta.total ?? 0) - (ov ? hiddenCount(ov.pharmacy) : 0)));
   if (pharmacyListTotal > 0) out.pharmacy_list_total = pharmacyListTotal;
   if (registryTotal > 0 || doctorListTotal > 0 || testListTotal > 0 || pharmacyListTotal > 0) {
     out.registry_total = registryTotal;
@@ -653,7 +654,7 @@ export async function getHealthCounts(): Promise<HealthCounts> {
   const sb = getSupabase();
   const ov = await getHealthOverrides().catch(() => null);
   const listedTests = Math.max(0, (testPriceMeta.total ?? 0) - (ov ? hiddenCount(ov.test) : 0));
-  const listedPharm = Math.max(0, (pharmacyMeta.total ?? 0) - (ov ? hiddenCount(ov.pharmacy) : 0));
+  const listedPharm = await listedPharmacyTotal().catch(() => Math.max(0, (pharmacyMeta.total ?? 0) - (ov ? hiddenCount(ov.pharmacy) : 0)));
   let v: HealthCounts = { hospitals: 0, doctors: 0, tests: listedTests, pharmacies: listedPharm };
   if (sb) {
     const head = (t: string) => sb.from(t).select('id', { count: 'exact', head: true });
