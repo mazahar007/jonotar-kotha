@@ -7,10 +7,15 @@ import { useEffect } from 'react';
  * this browser (and applied before the first paint by the script in the layout), so no page jumps.
  */
 /** Admin → সেটিংস → থিম: the default theme and whether visitors can switch. Applied right away and remembered for the next visit. */
-function applyThemeConfig(def: string, allow: boolean) {
+function applyThemeConfig(def: string, allow: boolean, rev: string) {
   const d = def === 'light' || def === 'system' ? def : 'dark';
   const el = document.documentElement;
   try {
+    // the admin changed the theme settings since this browser last looked: forget its own saved choice once
+    if (localStorage.getItem('jk_theme_rev') !== rev) {
+      if (localStorage.getItem('jk_theme_rev') !== null || rev !== '0') localStorage.removeItem('jk-theme');
+      localStorage.setItem('jk_theme_rev', rev);
+    }
     localStorage.setItem('jk_theme_cfg', JSON.stringify({ d, s: allow ? '1' : '0' }));
   } catch {
     /* private mode */
@@ -31,10 +36,10 @@ function applyThemeConfig(def: string, allow: boolean) {
 
 export default function HeadingSpacing() {
   useEffect(() => {
-    fetch('/api/settings')
+    fetch('/api/settings', { cache: 'no-cache' })
       .then((r) => (r.ok ? r.json() : null))
       .then((s) => {
-        if (s && typeof s.theme_default === 'string') applyThemeConfig(s.theme_default, s.theme_switch !== '0');
+        if (s && typeof s.theme_default === 'string') applyThemeConfig(s.theme_default, s.theme_switch !== '0', String(s.theme_rev ?? '0'));
         const o = s && typeof s.orbit_seconds === 'string' ? Number(s.orbit_seconds) : NaN;
         if (o >= 5 && o <= 120) {
           document.documentElement.style.setProperty('--orbit-s', `${o}s`);

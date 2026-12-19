@@ -28,6 +28,8 @@ export interface SiteSettings {
   theme_default: string;
   /** '1' = visitors may switch dark/light (their choice is remembered); '0' = everyone sees theme_default */
   theme_switch: string;
+  /** changes whenever the admin changes the theme settings; browsers drop their own saved choice when it changes */
+  theme_rev: string;
   /** seconds the hero ring's light takes for one turn (5–120) */
   orbit_seconds: string;
   hero_badge: string;
@@ -58,6 +60,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   show_clock: '1',
   theme_default: 'dark',
   theme_switch: '1',
+  theme_rev: '0',
   orbit_seconds: '30',
   hero_badge: 'সেবা চালু আছে আপনার এলাকায়',
   hero_line1: 'জনতার কথা',
@@ -88,6 +91,7 @@ const STRING_KEYS = [
   'show_clock',
   'theme_default',
   'theme_switch',
+  'theme_rev',
   'orbit_seconds',
   'hero_badge',
   'hero_line1',
@@ -211,7 +215,14 @@ function cleanOrbit(v: string): string {
 /** Admin write path. Only known keys are accepted; unknown keys are dropped. */
 export async function updateSettings(patch: Record<string, unknown>): Promise<SiteSettings> {
   const rows: { key: string; value: string }[] = [];
+  // a changed theme default / switch starts a new "revision": every browser then forgets its own
+  // saved dark/light choice once and shows the new default (theme_rev is never taken from the client)
+  const before = await getSettings();
+  const norm = (k: string, v: unknown) => (k === 'theme_default' ? (v === 'light' || v === 'system' ? v : 'dark') : v === '0' ? '0' : '1');
+  const themeChanged = (['theme_default', 'theme_switch'] as const).some((k) => typeof patch[k] === 'string' && norm(k, (patch[k] as string).trim()) !== before[k]);
+  if (themeChanged) rows.push({ key: 'theme_rev', value: String(Date.now()) });
   for (const k of STRING_KEYS) {
+    if (k === 'theme_rev') continue;
     if (typeof patch[k] !== 'string') continue;
     const v = (patch[k] as string).trim();
     rows.push({ key: k, value: LINK_KEYS.has(k) ? cleanLink(v) : k === 'heading_lh' ? cleanLh(v) : k === 'show_clock' || k === 'theme_switch' ? (v === '0' ? '0' : '1') : k === 'theme_default' ? (v === 'light' || v === 'system' ? v : 'dark') : k === 'orbit_seconds' ? cleanOrbit(v) : v.slice(0, 600) });

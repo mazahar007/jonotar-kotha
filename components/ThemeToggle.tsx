@@ -26,8 +26,13 @@ function applyTheme(next: 'dark' | 'light') {
 export default function ThemeToggle() {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
+  // follow the <html> class: the admin's theme settings can flip it after this button has mounted
   useEffect(() => {
-    setTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+    const read = () => setTheme(document.documentElement.classList.contains('dark') ? 'dark' : 'light');
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+    return () => mo.disconnect();
   }, []);
 
   const toggle = () => {

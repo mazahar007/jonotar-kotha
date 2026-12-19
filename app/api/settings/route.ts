@@ -10,7 +10,7 @@ import { getSettings, updateSettings } from '@/lib/settings';
  *        for all non-GET, non-citizen writes). Body = partial SiteSettings.
  */
 export async function GET() {
-  return okCached(await getSettings(), 60);
+  return okCached(await getSettings(), 20);
 }
 
 export async function PUT(req: NextRequest) {
