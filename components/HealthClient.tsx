@@ -414,7 +414,7 @@ export default function HealthClient() {
         </p>
 
         {/* on phones the tabs + search stay under the top bar while the list scrolls */}
-        <div className="sticky top-[4.9rem] z-30 -mx-4 mt-3 border-b border-line/60 bg-cream/95 px-4 pb-2.5 pt-2 backdrop-blur-md sm:static sm:mx-0 sm:mt-6 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none" data-testid="health-sticky">
+        <div className="sticky top-[calc(4.9rem+var(--clock-h,0px))] z-30 -mx-4 mt-3 border-b border-line/60 bg-cream/95 px-4 pb-2.5 pt-2 backdrop-blur-md sm:static sm:mx-0 sm:mt-6 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none" data-testid="health-sticky">
         {/* tabs: a 5-tile grid on phones (nothing hidden off-screen), pills from sm */}
         <div className="grid grid-cols-5 gap-1.5 sm:flex sm:flex-wrap sm:gap-2" role="tablist" aria-label="স্বাস্থ্য সেবার ধরন">
           {TABS.map((t) => {

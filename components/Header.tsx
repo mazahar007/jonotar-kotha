@@ -96,8 +96,8 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
     <header
       className={
         overlay
-          ? 'fixed inset-x-0 top-0 z-50 px-3 pt-3 lg:px-6'
-          : 'sticky top-0 z-40 px-3 pt-3 lg:px-6'
+          ? 'fixed inset-x-0 top-[var(--clock-h,0px)] z-50 px-3 pt-3 lg:px-6'
+          : 'sticky top-[var(--clock-h,0px)] z-40 px-3 pt-3 lg:px-6'
       }
     >
       <nav className="glass menu-bar mx-auto flex max-w-7xl items-center justify-between gap-1 rounded-2xl px-3 py-2.5 sm:gap-2 sm:px-4 shadow-lg shadow-black/10">

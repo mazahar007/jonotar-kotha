@@ -1,4 +1,5 @@
 import HeadingSpacing from '@/components/HeadingSpacing';
+import ClockBar from '@/components/ClockBar';
 import { Suspense } from 'react';
 import NavProgress from '@/components/NavProgress';
 import type { Metadata, Viewport } from 'next';
@@ -77,6 +78,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </Suspense>
         <SwRegister />
         <HeadingSpacing />
+        <ClockBar />
         <WelcomePopup />
         <BadgeToast />
         {/* Phase 21d — desktop sidebar removed; its nav moved into the

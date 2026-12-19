@@ -181,7 +181,7 @@ function Dashboard() {
     <main className="mx-auto w-full max-w-7xl px-4 pb-12 pt-4 lg:flex lg:gap-8 lg:px-6">
       {/* ===== সদস্য মেনু (desktop sidebar) ===== */}
       <aside className="hidden w-64 shrink-0 lg:block">
-        <div className="sticky top-24 rounded-3xl border border-line bg-surface p-4">
+        <div className="sticky top-[calc(6rem+var(--clock-h,0px))] rounded-3xl border border-line bg-surface p-4">
           <p className="px-2 text-lg font-bold text-ink">সদস্য মেনু</p>
           <div className="mt-3 flex items-center gap-3 rounded-2xl bg-overlay p-2.5">
             <Avatar m={member} size="h-10 w-10 text-sm" />
