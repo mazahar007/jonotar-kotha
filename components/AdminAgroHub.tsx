@@ -4,10 +4,12 @@ import { useCallback, useEffect, useState } from 'react';
 import AdminCropPrices from './AdminCropPrices';
 import AdminListings from './AdminListings';
 import { AgroAlertsPanel, AgroQAPanel, AgroTrustPanel } from './AdminAgroExtras';
+import AdminAgroOptions from './AdminAgroOptions';
+import type { HubOption } from '@/lib/agro-hub-extra';
 
-type Sub = 'prices' | 'alerts' | 'qa' | 'trust' | 'coop' | 'services' | 'ads';
+type Sub = 'prices' | 'alerts' | 'qa' | 'trust' | 'coop' | 'services' | 'ads' | 'options';
 
-const CARDS: { id: Exclude<Sub, 'ads'>; emoji: string; title: string; text: string; badge?: 'coop' | 'agrosvc' }[] = [
+const CARDS: { id: Exclude<Sub, 'ads' | 'options'>; emoji: string; title: string; text: string; badge?: 'coop' | 'agrosvc' }[] = [
   { id: 'prices', emoji: '🌾', title: 'ইউনিয়নভিত্তিক ফসলের দাম', text: 'ফসলের তালিকা আর সদস্যদের জানানো দাম — ভুল/স্প্যাম দাম মুছে দিন' },
   { id: 'alerts', emoji: '📢', title: 'মৌসুমি সতর্কবার্তা', text: 'এলাকা ধরে বীজ বোনা, সার, বন্যা-খরার সতর্কতা — চাইলে নোটিফিকেশনও যায়' },
   { id: 'qa', emoji: '🧑‍🌾', title: 'কৃষি পরামর্শ — প্রশ্নোত্তর', text: 'প্রশ্ন ও উত্তর লুকান / মুছুন; উত্তর দিন; পরামর্শদাতা যোগ করুন' },
@@ -19,7 +21,7 @@ const CARDS: { id: Exclude<Sub, 'ads'>; emoji: string; title: string; text: stri
 const read = (): Sub | null => {
   try {
     const s = new URLSearchParams(location.search).get('sub');
-    return s && [...CARDS.map((c) => c.id), 'ads'].includes(s) ? (s as Sub) : null;
+    return s && [...CARDS.map((c) => c.id), 'ads', 'options'].includes(s) ? (s as Sub) : null;
   } catch {
     return null;
   }
@@ -32,6 +34,7 @@ const read = (): Sub | null => {
 export default function AdminAgroHub() {
   const [sub, setSubState] = useState<Sub | null>(null);
   const [pending, setPending] = useState<Record<string, number>>({});
+  const [extra, setExtra] = useState<HubOption[]>([]);
 
   const setSub = useCallback((s: Sub | null) => {
     setSubState(s);
@@ -63,13 +66,17 @@ export default function AdminAgroHub() {
 
   useEffect(() => {
     if (sub) return;
+    fetch(`/api/agro/hub-options?fresh=${Date.now()}`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => setExtra(Array.isArray(d) ? d : []))
+      .catch(() => {});
     fetch(`/api/admin/listings?kind=agro&status=pending&limit=1&fresh=${Date.now()}`)
       .then((r) => r.json())
       .then((d) => setPending(d?.pending ?? {}))
       .catch(() => {});
   }, [sub]);
 
-  const title = sub === 'ads' ? '📢 বেচা-কেনার বিজ্ঞাপন' : CARDS.find((c) => c.id === sub);
+  const title = sub === 'ads' ? '📢 বেচা-কেনার বিজ্ঞাপন' : sub === 'options' ? '➕ হাবের নতুন অপশন' : CARDS.find((c) => c.id === sub);
 
   return (
     <div className="space-y-4" data-testid="admin-agro-hub">
@@ -100,6 +107,23 @@ export default function AdminAgroHub() {
                 </button>
               );
             })}
+            {extra.map((o, i) => (
+              <a key={`${o.href}-${i}`} href={o.href} target={o.href.startsWith('http') ? '_blank' : undefined} rel="noreferrer" className="group flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 text-left transition hover:-translate-y-0.5 hover:border-emerald-500/50 hover:shadow-lg" data-testid="agro-card-custom">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-emerald-500/15 text-3xl" aria-hidden>
+                  {o.emoji}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold text-ink group-hover:text-emerald-600">{o.title}</span>
+                  <span className="mt-0.5 block truncate text-xs text-ink-soft">{o.text || o.href}</span>
+                </span>
+                <span className="text-xl text-ink-soft" aria-hidden>
+                  ↗
+                </span>
+              </a>
+            ))}
+            <button type="button" onClick={() => setSub('options')} className="flex min-h-[5.5rem] items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-line-strong text-sm font-bold text-ink-soft hover:border-emerald-500/60 hover:text-emerald-600" data-testid="agro-card-options">
+              ＋ নতুন অপশন যোগ / পরিচালনা করুন
+            </button>
           </div>
           <button type="button" onClick={() => setSub('ads')} className="flex w-full items-center gap-3 rounded-2xl border border-dashed border-line bg-surface/60 p-3 text-left hover:border-emerald-500/50" data-testid="agro-card-ads">
             <span className="text-2xl" aria-hidden>
@@ -130,6 +154,7 @@ export default function AdminAgroHub() {
           {sub === 'coop' && <AdminListings key="coop" kind="coop" />}
           {sub === 'services' && <AdminListings key="agrosvc" kind="agrosvc" />}
           {sub === 'ads' && <AdminListings key="agro" kind="agro" />}
+          {sub === 'options' && <AdminAgroOptions />}
         </>
       )}
     </div>

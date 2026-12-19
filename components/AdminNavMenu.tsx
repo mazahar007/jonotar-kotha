@@ -9,7 +9,7 @@ const inputCls = 'min-h-10 w-full rounded-xl border border-line bg-surface px-3 
 const PAGES: [string, string][] = [
   ['হোম', '/'], ['রিপোর্ট', '/reports'], ['রিপোর্ট করুন', '/report'], ['রোড', '/roads'], ['রক্তদাতা', '/blood'], ['স্বাস্থ্য', '/health'],
   ['বাজারদর', '/bazar'], ['জরিপ', '/surveys'], ['SOS', '/sos'], ['চাকরির বাজার', '/jobs'], ['এগ্রো বিজনেস হাব', '/agro'], ['কৃষি পরামর্শ', '/agro/qa'],
-  ['যন্ত্র ভাড়া', '/agro/machines'], ['যৌথ বিক্রি', '/agro/coop'], ['সরকারি কৃষি সেবা', '/agro/services'], ['ভ্রমণ গাইড', '/travel'], ['সোশ্যাল লাইভ', '/social'],
+  ['যন্ত্র ভাড়া', '/agro/machines'], ['যৌথ বিক্রি', '/agro/coop'], ['সরকারি কৃষি সেবা', '/agro/services'], ['ভ্রমণ গাইড', '/travel'], ['ট্যুর সেবা', '/travel/tours'], ['সোশ্যাল লাইভ', '/social'],
   ['ম্যাপ', '/map'], ['জরুরি ঘোষণা', '/broadcasts'], ['পরিবার', '/family'], ['আমার এলাকার মানুষ', '/amar-elaka'], ['প্রমাণ লকার', '/locker'], ['আমার ড্যাশবোর্ড', '/dashboard'],
 ];
 

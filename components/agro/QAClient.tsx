@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import BottomNav from '../BottomNav';
 import SectionHeader from '../SectionHeader';
 import ScrollRow from '../ScrollRow';
-import AreaFilter, { type AreaValue } from '../listings/AreaFilter';
+import AreaFilter, { NO_AREA, type AreaValue } from '../listings/AreaFilter';
 import { useAreaDefault } from '../listings/useAreaDefault';
 import { QuestionCard, topicEmoji } from './AgroHubTop';
 import { IconX } from '../icons';
@@ -23,7 +23,7 @@ const inputCls = 'w-full rounded-xl border border-line bg-surface px-3 py-2.5 te
 /** /agro/qa — কৃষি পরামর্শ প্রশ্নোত্তর: list with filters, ask form, and a question sheet with answers. */
 export default function QAClient() {
   const { member } = useMember();
-  const ad = useAreaDefault('jk_area_qa');
+  const ad = useAreaDefault('jk_area_qa_v2');
   const { area, ready } = ad;
   const setArea = ad.setArea;
   const [topic, setTopic] = useState('');
@@ -45,8 +45,10 @@ export default function QAClient() {
   const url = useCallback(
     (cursor?: string | null) => {
       const u = new URLSearchParams();
-      if (area.upazila) u.set('upazila', String(area.upazila));
+      if (area.union) u.set('union', String(area.union));
+      else if (area.upazila) u.set('upazila', String(area.upazila));
       else if (area.district) u.set('district', String(area.district));
+      else if (area.division) u.set('division', String(area.division));
       if (topic) u.set('topic', topic);
       if (q.trim()) u.set('q', q.trim());
       if (cursor) u.set('cursor', cursor);
@@ -83,6 +85,7 @@ export default function QAClient() {
     setRows((c) => [...(c ?? []), ...(d?.rows ?? [])]);
     setNext(d?.next ?? null);
   }
+  const areaActive = !!(area.division || area.district || area.upazila || area.union);
   const open = (id: number | null) => {
     setOpenId(id);
     const u = new URL(location.href);
@@ -130,7 +133,32 @@ export default function QAClient() {
               </button>
             ))}
           </ScrollRow>
-          <AreaFilter value={area} onChange={setArea} depth="upazila" />
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <AreaFilter value={area} onChange={setArea} depth="union" testId="qa-area" />
+            {areaActive && (
+              <button onClick={() => setArea(NO_AREA)} className="min-h-10 self-start rounded-xl px-3 text-sm font-bold text-brand underline underline-offset-2" data-testid="qa-all-areas">
+                ✕ সব এলাকা
+              </button>
+            )}
+            {ad.changed && (
+              <button onClick={ad.reset} className="min-h-10 self-start rounded-xl px-3 text-sm font-bold text-emerald-500 underline underline-offset-2">
+                📍 আমার এলাকা
+              </button>
+            )}
+          </div>
+        </div>
+
+        <div className="mt-4 grid gap-2 text-xs sm:grid-cols-3" aria-label="কীভাবে কাজ করে">
+          {[
+            ['📸', 'ছবিসহ প্রশ্ন করুন', 'রোগ-পোকার ছবি দিলে সঠিক পরামর্শ পাওয়া সহজ'],
+            ['✅', 'সবুজ ব্যাজের উত্তর', 'যাচাইকৃত পরামর্শদাতার উত্তর সবার আগে'],
+            ['🔒', 'ফোন নম্বর নয়', 'উত্তরে ফোন/ইমেইল লেখা যায় না — সবাই নিরাপদ'],
+          ].map(([e, t, x]) => (
+            <p key={t} className="flex items-start gap-2 rounded-2xl bg-overlay/60 px-3 py-2.5">
+              <span className="text-lg" aria-hidden>{e}</span>
+              <span><b className="block text-ink">{t}</b><span className="text-ink-soft">{x}</span></span>
+            </p>
+          ))}
         </div>
 
         <div className="mt-5">
@@ -141,7 +169,26 @@ export default function QAClient() {
               ))}
             </div>
           ) : rows.length === 0 ? (
-            <p className="rounded-3xl border border-dashed border-line px-6 py-12 text-center text-sm text-ink-soft">কোনো প্রশ্ন পাওয়া যায়নি। {member ? 'প্রশ্নটা আপনিই করুন।' : ''}</p>
+            <div className="rounded-3xl border border-dashed border-line px-6 py-12 text-center" data-testid="qa-empty">
+              <p className="text-4xl" aria-hidden>🌱</p>
+              <p className="mt-3 font-bold text-ink">{areaActive || topic || q ? 'এই ফিল্টারে কোনো প্রশ্ন নেই' : 'এখনো কোনো প্রশ্ন নেই'}</p>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {areaActive && (
+                  <button onClick={() => setArea(NO_AREA)} className="min-h-11 rounded-xl border border-line-strong px-5 text-sm font-bold text-ink hover:bg-overlay">
+                    সারা দেশের প্রশ্ন দেখুন
+                  </button>
+                )}
+                {member ? (
+                  <button onClick={() => setAsking(true)} className="min-h-11 rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white hover:bg-emerald-700">
+                    ＋ প্রশ্নটা আপনিই করুন
+                  </button>
+                ) : (
+                  <Link href="/signin?returnTo=/agro/qa" className="inline-flex min-h-11 items-center rounded-xl bg-emerald-600 px-5 text-sm font-bold text-white">
+                    লগইন করে প্রশ্ন করুন
+                  </Link>
+                )}
+              </div>
+            </div>
           ) : (
             <div className="grid gap-3 md:grid-cols-2">
               {rows.map((r) => (
@@ -164,7 +211,7 @@ export default function QAClient() {
       {openId && <QuestionSheet id={openId} onClose={() => open(null)} />}
       {asking && (
         <AskForm
-          defaultArea={area}
+          defaultArea={ad.hasHome ? ad.homeArea : area}
           onClose={() => setAsking(false)}
           onDone={(qq) => {
             setAsking(false);

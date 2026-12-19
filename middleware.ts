@@ -102,6 +102,7 @@ export async function middleware(req: NextRequest) {
         /^\/api\/jobs\/applications\/\d+$/.test(pathname) ||
         // member ↔ member chat (handlers check the member session)
         pathname === '/api/dm' ||
+        pathname === '/api/tours/ratings' ||
         /^\/api\/dm\/\d+$/.test(pathname) ||
         isRoadUpdate ||
         isQuickPost ||

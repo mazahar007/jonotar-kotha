@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { IconBell } from './icons';
 import { bnNum } from '@/lib/time';
+import { useMember } from '@/lib/member';
 
 export const NOTIF_LAST_READ_KEY = 'jk_notif_last_read';
 
@@ -13,9 +14,15 @@ export const NOTIF_LAST_READ_KEY = 'jk_notif_last_read';
  * in localStorage (same pattern as lib/voter.ts / lib/member.ts).
  */
 export default function NotificationBell() {
+  const { member } = useMember();
   const [unread, setUnread] = useState(0);
+  const loggedIn = !!member;
 
   useEffect(() => {
+    if (!loggedIn) {
+      setUnread(0);
+      return;
+    }
     let alive = true;
     async function load() {
       try {
@@ -36,7 +43,10 @@ export default function NotificationBell() {
       alive = false;
       clearInterval(t);
     };
-  }, []);
+  }, [loggedIn]);
+
+  // no notifications (and no bell) without a login
+  if (!loggedIn) return null;
 
   return (
     <Link

@@ -10,8 +10,12 @@ import { useAreaDefault } from './useAreaDefault';
 import ListingCard, { ListingDetail } from './ListingCard';
 import ListingForm from './ListingForm';
 import AgroHubTop from '../agro/AgroHubTop';
+import TravelTabs from '../travel/TravelTabs';
+import { bnNum } from '@/lib/time';
 import { useMember } from '@/lib/member';
 import { KINDS, type Listing, type ListingKind, type ListingPage } from '@/lib/listings-types';
+
+const PAGE_SIZE = 15;
 
 const TILE: Record<ListingKind, string> = {
   job: 'bg-sky-500/15 text-sky-300',
@@ -19,6 +23,7 @@ const TILE: Record<ListingKind, string> = {
   travel: 'bg-orange-500/15 text-orange-300',
   coop: 'bg-teal-500/15 text-teal-300',
   agrosvc: 'bg-blue-500/15 text-blue-300',
+  tour: 'bg-sky-500/15 text-sky-300',
 };
 
 /**
@@ -56,6 +61,12 @@ export default function ListingsClient({
   const [toast, setToast] = useState('');
   const [areaName, setAreaName] = useState('');
   const reqId = useRef(0);
+  // ভ্রমণ গাইড / ট্যুর সেবা: numbered-style pages of PAGE_SIZE instead of "আরও দেখুন"
+  const paged = kind === 'travel' || kind === 'tour';
+  const [pageIdx, setPageIdx] = useState(0);
+  const [pageBusy, setPageBusy] = useState(false);
+  const cursors = useRef<(string | null)[]>([null]);
+  const listTop = useRef<HTMLDivElement | null>(null);
 
   // the member's own area by default (like the roads list); their choice is remembered per section
   const ad = useAreaDefault(`jk_area_${kind}`);
@@ -75,15 +86,18 @@ export default function ListingsClient({
       if (cat) u.set('category', cat);
       if (q.trim()) u.set('q', q.trim());
       if (cursor) u.set('cursor', cursor);
+      if (paged) u.set('limit', String(PAGE_SIZE));
       return `/api/listings?${u}`;
     },
-    [kind, area, cat, q]
+    [kind, area, cat, q, paged]
   );
 
   useEffect(() => {
     if (!ready) return;
     const id = ++reqId.current;
     setRows(null);
+    cursors.current = [null];
+    setPageIdx(0);
     const t = setTimeout(
       () => {
         fetch(url())
@@ -109,6 +123,25 @@ export default function ListingsClient({
     setRows((cur) => [...(cur ?? []), ...(d?.rows ?? [])]);
     setNext(d?.next ?? null);
     setMore(false);
+  }
+
+  async function goPage(delta: 1 | -1) {
+    const target = pageIdx + delta;
+    if (target < 0 || pageBusy) return;
+    if (delta === 1) {
+      if (!next) return;
+      cursors.current[target] = next;
+    }
+    setPageBusy(true);
+    const d: ListingPage | null = await fetch(url(cursors.current[target]))
+      .then((r) => (r.ok ? r.json() : null))
+      .catch(() => null);
+    setPageBusy(false);
+    if (!d) return;
+    setRows(d.rows);
+    setNext(d.next);
+    setPageIdx(target);
+    listTop.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   const areaActive = !!(area.division || area.district || area.upazila || area.union);
@@ -146,6 +179,8 @@ export default function ListingsClient({
           }
         />
 
+        {(kind === 'travel' || kind === 'tour') && <TravelTabs active={kind} />}
+
         <div className="mt-6 space-y-3 rounded-3xl border border-line bg-surface/70 p-3 sm:p-4">
           <label className="relative block">
             <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft" aria-hidden>
@@ -154,7 +189,7 @@ export default function ListingsClient({
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder={kind === 'job' ? 'পদের নাম লিখে খুঁজুন' : kind === 'agro' ? 'পণ্যের নাম লিখে খুঁজুন' : 'জায়গার নাম লিখে খুঁজুন'}
+              placeholder={kind === 'job' ? 'পদের নাম লিখে খুঁজুন' : kind === 'agro' ? 'পণ্যের নাম লিখে খুঁজুন' : kind === 'tour' ? 'প্রতিষ্ঠানের নাম লিখে খুঁজুন' : 'জায়গার নাম লিখে খুঁজুন'}
               className="min-h-12 w-full rounded-2xl border border-line bg-surface pl-11 pr-4 text-[15px] text-ink outline-none focus:border-brand"
               data-testid="listing-search"
             />
@@ -210,7 +245,7 @@ export default function ListingsClient({
         )}
 
         {hub && <h2 className="mt-8 text-lg font-extrabold text-ink">📢 বেচা-কেনার বিজ্ঞাপন</h2>}
-        <div className={hub ? 'mt-3' : 'mt-5'}>
+        <div ref={listTop} className={`scroll-mt-28 ${hub ? 'mt-3' : 'mt-5'}`}>
           {rows === null ? (
             <div className={`grid gap-4 ${imageGrid ? 'sm:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-3'}`}>
               {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -232,7 +267,20 @@ export default function ListingsClient({
                   <ListingCard key={l.id} l={l} onOpen={setOpen} />
                 ))}
               </div>
-              {next && (
+              {paged && (pageIdx > 0 || next) && (
+                <nav className="mt-6 flex items-center justify-center gap-3" aria-label="পাতা" data-testid="listing-pager">
+                  <button onClick={() => goPage(-1)} disabled={pageIdx === 0 || pageBusy} className="min-h-11 rounded-xl border border-line-strong px-5 text-sm font-bold text-ink hover:bg-overlay disabled:opacity-40" data-testid="page-prev">
+                    ← আগের
+                  </button>
+                  <span className="rounded-xl bg-overlay px-4 py-2.5 text-sm font-bold text-ink" data-testid="page-now">
+                    পাতা {bnNum(pageIdx + 1)}
+                  </span>
+                  <button onClick={() => goPage(1)} disabled={!next || pageBusy} className="min-h-11 rounded-xl border border-line-strong px-5 text-sm font-bold text-ink hover:bg-overlay disabled:opacity-40" data-testid="page-next">
+                    পরের →
+                  </button>
+                </nav>
+              )}
+              {!paged && next && (
                 <div className="mt-6 flex justify-center">
                   <button onClick={loadMore} disabled={more} className="min-h-11 rounded-xl border border-line-strong px-6 text-sm font-bold text-ink hover:bg-overlay disabled:opacity-60" data-testid="listing-more">
                     {more ? 'আনা হচ্ছে…' : 'আরও দেখুন'}

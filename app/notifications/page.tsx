@@ -7,6 +7,7 @@ import BottomNav from '@/components/BottomNav';
 import SectionHeader from '@/components/SectionHeader';
 import { IconBell, IconChevronRight } from '@/components/icons';
 import { NOTIF_LAST_READ_KEY } from '@/components/NotificationBell';
+import { useMember } from '@/lib/member';
 
 interface Notif {
   id: number;
@@ -23,6 +24,7 @@ interface Notif {
  * Works WITHOUT VAPID keys: every broadcast is recorded here.
  */
 export default function NotificationsPage() {
+  const { member } = useMember();
   const [items, setItems] = useState<Notif[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -40,8 +42,9 @@ export default function NotificationsPage() {
   }, []);
 
   useEffect(() => {
-    load();
-  }, [load]);
+    if (member) load();
+    else if (member === null) setLoading(false);
+  }, [load, member]);
 
   function markAllRead() {
     localStorage.setItem(NOTIF_LAST_READ_KEY, new Date().toISOString());
@@ -69,7 +72,16 @@ export default function NotificationsPage() {
           }
         />
 
-        {loading ? (
+        {member === null ? (
+          <div className="mt-6 rounded-2xl border border-dashed border-line bg-surface p-8 text-center" data-testid="notif-login">
+            <p className="text-3xl" aria-hidden>🔔</p>
+            <p className="mt-2 font-bold text-ink">নোটিফিকেশন দেখতে লগইন করুন</p>
+            <p className="mt-1 text-sm text-ink-soft">আপনার এলাকার খবর, উত্তর, বার্তা আর আবেদনের আপডেট লগইন করলে এখানে আসবে।</p>
+            <Link href="/signin?returnTo=/notifications" className="btn-gradient mt-4 inline-flex min-h-11 items-center rounded-xl px-6 text-sm font-bold text-white">
+              লগইন করুন
+            </Link>
+          </div>
+        ) : loading || member === undefined ? (
           <ListSkeleton rows={4} />
         ) : items.length === 0 ? (
           <p className="mt-6 rounded-2xl bg-surface border border-line p-8 text-center text-sm text-ink-soft">

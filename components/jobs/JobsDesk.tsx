@@ -15,7 +15,7 @@ const hdr = (): Record<string, string> => {
   const t = getStoredToken();
   return { 'Content-Type': 'application/json', ...(t ? { 'x-member-token': t } : {}) };
 };
-const inputCls = 'w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-brand';
+const inputCls = 'w-full rounded-2xl border border-line bg-surface px-4 py-3 text-[15px] text-ink outline-none transition placeholder:text-ink-soft/70 focus:border-brand focus:ring-2 focus:ring-brand/20';
 const TABS = [
   { id: 'profile', label: '🧾 আমার প্রোফাইল' },
   { id: 'applied', label: '📨 আমার আবেদন' },
@@ -42,36 +42,52 @@ export default function JobsDesk() {
 
   return (
     <>
-      <main className="mx-auto w-full max-w-4xl px-4 pb-10 pt-4" data-testid="jobs-desk">
+      <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-4 lg:pb-12" data-testid="jobs-desk">
         <Link href="/jobs" className="mb-2 inline-flex items-center gap-1 text-sm font-bold text-brand">
           ← চাকরির বাজার
         </Link>
         <SectionHeader as="h1" gradient icon={<span className="text-2xl">🧾</span>} tileClassName="bg-sky-500/15 text-sky-300" title="আমার চাকরির ডেস্ক" subtitle="প্রোফাইল একবার বানান, এক ক্লিকে আবেদন করুন — অবস্থা আর বার্তা এখানেই দেখুন।" />
         {!member ? (
-          <p className="mt-6 rounded-2xl border border-dashed border-line p-6 text-center text-sm text-ink">
-            এটা দেখতে{' '}
-            <Link href="/signin?returnTo=/jobs/me" className="font-bold text-brand underline">
+          <div className="mt-6 rounded-3xl border border-dashed border-line p-8 text-center">
+            <p className="text-3xl" aria-hidden>🔐</p>
+            <p className="mt-2 font-bold text-ink">চাকরির ডেস্ক দেখতে লগইন করুন</p>
+            <Link href="/signin?returnTo=/jobs/me" className="btn-gradient mt-4 inline-flex min-h-11 items-center rounded-xl px-6 text-sm font-bold text-white">
               লগইন করুন
             </Link>
-            ।
-          </p>
+          </div>
         ) : (
-          <>
-            <div className="no-scrollbar -mx-4 mt-5 flex gap-1.5 overflow-x-auto px-4">
+          <div className="mt-6 grid gap-5 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start">
+            {/* phones: scrolling pills · wide screens: a menu card on the left */}
+            <nav className="no-scrollbar -mx-4 flex gap-1.5 overflow-x-auto px-4 lg:hidden" aria-label="ডেস্কের অংশ">
               {TABS.map((t) => (
-                <button key={t.id} onClick={() => go(t.id)} aria-pressed={tab === t.id} className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-bold transition ${tab === t.id ? 'bg-brand text-white' : 'bg-overlay text-ink-soft hover:text-ink'}`} data-testid={`desk-tab-${t.id}`}>
+                <button key={t.id} onClick={() => go(t.id)} aria-pressed={tab === t.id} className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-bold transition ${tab === t.id ? 'bg-brand text-white shadow' : 'bg-overlay text-ink-soft hover:text-ink'}`} data-testid={`desk-tab-${t.id}`}>
                   {t.label}
                 </button>
               ))}
-            </div>
-            <div className="mt-5">
+            </nav>
+            <aside className="hidden lg:sticky lg:top-28 lg:block">
+              <div className="rounded-3xl border border-line bg-surface p-3">
+                <p className="px-3 pb-2 pt-1 text-xs font-bold text-ink-soft">আমার ডেস্ক</p>
+                <nav className="space-y-1" aria-label="ডেস্কের অংশ">
+                  {TABS.map((t) => (
+                    <button key={t.id} onClick={() => go(t.id)} aria-pressed={tab === t.id} className={`flex min-h-11 w-full items-center rounded-2xl px-3 text-left text-sm font-bold transition ${tab === t.id ? 'bg-brand/15 text-brand' : 'text-ink hover:bg-overlay'}`} data-testid={`desk-tab-side-${t.id}`}>
+                      {t.label}
+                    </button>
+                  ))}
+                </nav>
+                <Link href="/jobs" className="btn-gradient mt-3 flex min-h-11 items-center justify-center rounded-2xl text-sm font-bold text-white">
+                  🔍 চাকরি খুঁজুন
+                </Link>
+              </div>
+            </aside>
+            <div className="min-w-0">
               {tab === 'profile' && <Profile />}
               {tab === 'applied' && <Applied />}
               {tab === 'saved' && <Saved />}
               {tab === 'alerts' && <Alerts />}
               {tab === 'posts' && <Posts />}
             </div>
-          </>
+          </div>
         )}
       </main>
       <BottomNav />
@@ -122,50 +138,77 @@ function Profile() {
     setMsg(res?.ok ? { ok: true, text: '✅ প্রোফাইল সংরক্ষণ হয়েছে — এখন যেকোনো চাকরিতে এক ক্লিকে আবেদন করতে পারবেন' } : { ok: false, text: d?.error || 'সংরক্ষণ হয়নি' });
   }
   if (!loaded) return <div className="h-60 animate-pulse rounded-2xl bg-overlay" />;
-  const L = ({ label, children }: { label: string; children: React.ReactNode }) => (
+  const L = ({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) => (
     <label className="block">
-      <span className="mb-1 block text-xs font-bold text-ink-soft">{label}</span>
+      <span className="mb-1.5 block text-sm font-semibold text-ink">{label}</span>
       {children}
+      {hint && <span className="mt-1 block text-[11px] text-ink-soft">{hint}</span>}
     </label>
   );
+  const Card = ({ icon, title, sub, children }: { icon: string; title: string; sub?: string; children: React.ReactNode }) => (
+    <section className="rounded-3xl border border-line bg-surface p-4 sm:p-6">
+      <div className="mb-4 flex items-center gap-3">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sky-500/12 text-xl" aria-hidden>
+          {icon}
+        </span>
+        <div className="min-w-0">
+          <h3 className="font-extrabold text-ink">{title}</h3>
+          {sub && <p className="text-xs text-ink-soft">{sub}</p>}
+        </div>
+      </div>
+      <div className="space-y-4">{children}</div>
+    </section>
+  );
   return (
-    <div className="space-y-3 rounded-3xl border border-line bg-surface p-4 sm:p-5" data-testid="job-profile-form">
-      <p className="text-xs leading-relaxed text-ink-soft">নিয়োগকর্তা শুধু এই তথ্য দেখবেন। আপনার ফোন নম্বর বা ইমেইল কখনো দেখানো হয় না।</p>
-      <L label="এক লাইনে পরিচয়">
-        <input value={f.headline} onChange={(e) => setF({ ...f, headline: e.target.value })} maxLength={80} placeholder="যেমন: এইচএসসি পাশ, গাড়ি চালক / হিসাব সহকারী" className={inputCls} data-testid="pf-headline" />
-      </L>
-      <div className="grid gap-3 sm:grid-cols-2">
-        <L label="শিক্ষাগত যোগ্যতা">
-          <input value={f.education} onChange={(e) => setF({ ...f, education: e.target.value })} maxLength={200} placeholder="যেমন: এইচএসসি (২০২২), ময়মনসিংহ কলেজ" className={inputCls} data-testid="pf-education" />
+    <div className="space-y-4" data-testid="job-profile-form">
+      <p className="flex items-start gap-2 rounded-2xl bg-emerald-500/10 px-4 py-3 text-sm text-ink">
+        <span aria-hidden>🔒</span>
+        <span>নিয়োগকর্তা শুধু এই তথ্য দেখবেন। আপনার ফোন নম্বর বা ইমেইল কখনো দেখানো হয় না।</span>
+      </p>
+      <Card icon="🪪" title="পরিচয়" sub="নিয়োগকর্তা প্রথমে এটাই দেখবেন">
+        <L label="এক লাইনে পরিচয়">
+          <input value={f.headline} onChange={(e) => setF({ ...f, headline: e.target.value })} maxLength={80} placeholder="যেমন: এইচএসসি পাশ, গাড়ি চালক / হিসাব সহকারী" className={inputCls} data-testid="pf-headline" />
         </L>
         <L label="প্রত্যাশিত বেতন">
           <input value={f.expected_salary} onChange={(e) => setF({ ...f, expected_salary: e.target.value })} maxLength={60} placeholder="যেমন: ১৫,০০০ ৳ / আলোচনা সাপেক্ষে" className={inputCls} />
         </L>
-      </div>
-      <L label="দক্ষতা">
-        <input value={f.skills} onChange={(e) => setF({ ...f, skills: e.target.value })} maxLength={300} placeholder="যেমন: কম্পিউটার, ড্রাইভিং, হিসাব, ইংরেজি" className={inputCls} />
-      </L>
-      <L label="অভিজ্ঞতা">
-        <textarea value={f.experience} onChange={(e) => setF({ ...f, experience: e.target.value })} rows={3} maxLength={600} placeholder="কোথায়, কতদিন, কী কাজ" className={inputCls} />
-      </L>
-      <L label="নিজের সম্পর্কে (ঐচ্ছিক)">
-        <textarea value={f.about} onChange={(e) => setF({ ...f, about: e.target.value })} rows={2} maxLength={800} className={inputCls} />
-      </L>
-      <div>
-        <span className="mb-1 block text-xs font-bold text-ink-soft">কোন এলাকায় কাজ করতে চান</span>
+      </Card>
+      <Card icon="🎓" title="শিক্ষা ও দক্ষতা">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <L label="শিক্ষাগত যোগ্যতা">
+            <input value={f.education} onChange={(e) => setF({ ...f, education: e.target.value })} maxLength={200} placeholder="যেমন: এইচএসসি (২০২২), ময়মনসিংহ কলেজ" className={inputCls} data-testid="pf-education" />
+          </L>
+          <L label="দক্ষতা" hint="কমা দিয়ে আলাদা করুন">
+            <input value={f.skills} onChange={(e) => setF({ ...f, skills: e.target.value })} maxLength={300} placeholder="যেমন: কম্পিউটার, ড্রাইভিং, হিসাব, ইংরেজি" className={inputCls} />
+          </L>
+        </div>
+      </Card>
+      <Card icon="💼" title="অভিজ্ঞতা ও পরিচিতি">
+        <L label="অভিজ্ঞতা" hint={`${f.experience.length}/৬০০`}>
+          <textarea value={f.experience} onChange={(e) => setF({ ...f, experience: e.target.value })} rows={4} maxLength={600} placeholder="কোথায়, কতদিন, কী কাজ" className={inputCls} />
+        </L>
+        <L label="নিজের সম্পর্কে (ঐচ্ছিক)">
+          <textarea value={f.about} onChange={(e) => setF({ ...f, about: e.target.value })} rows={3} maxLength={800} className={inputCls} />
+        </L>
+      </Card>
+      <Card icon="📍" title="কোন এলাকায় কাজ করতে চান" sub="এই এলাকার চাকরি আগে দেখানো হবে">
         <AreaFilter value={area} onChange={setArea} depth="upazila" allLabel="বাছুন —" compact />
+      </Card>
+      <section className="rounded-3xl border border-line bg-surface p-4 sm:p-6">
+        <label className="flex cursor-pointer items-start gap-3">
+          <input type="checkbox" checked={f.visible} onChange={(e) => setF({ ...f, visible: e.target.checked })} className="mt-1 h-5 w-5 shrink-0 accent-[var(--color-brand)]" />
+          <span className="text-sm font-semibold text-ink">
+            আবেদন করলে নিয়োগকর্তা আমার প্রোফাইলের বিস্তারিত দেখতে পারবেন
+            <span className="mt-0.5 block text-xs font-normal text-ink-soft">বন্ধ করলে শুধু আপনার নাম আর বার্তা যাবে।</span>
+          </span>
+        </label>
+      </section>
+      <div className="sticky bottom-24 z-10 space-y-2 rounded-3xl border border-line bg-surface/95 p-3 shadow-lg backdrop-blur lg:bottom-4">
+        {msg && <p className={`rounded-xl px-3 py-2 text-sm font-semibold ${msg.ok ? 'bg-emerald-500/12 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>{msg.text}</p>}
+        <button onClick={save} disabled={busy} className="btn-gradient min-h-12 w-full rounded-2xl text-sm font-bold text-white disabled:opacity-60" data-testid="pf-save">
+          {busy ? 'সংরক্ষণ হচ্ছে…' : 'প্রোফাইল সংরক্ষণ করুন'}
+        </button>
       </div>
-      <label className="flex items-start gap-2 text-sm text-ink">
-        <input type="checkbox" checked={f.visible} onChange={(e) => setF({ ...f, visible: e.target.checked })} className="mt-0.5 h-4 w-4" />
-        <span>
-          আবেদন করলে নিয়োগকর্তা আমার প্রোফাইলের বিস্তারিত দেখতে পারবেন
-          <span className="block text-[11px] text-ink-soft">বন্ধ করলে শুধু আপনার নাম আর বার্তা যাবে।</span>
-        </span>
-      </label>
-      {msg && <p className={`rounded-xl px-3 py-2 text-sm font-semibold ${msg.ok ? 'bg-emerald-500/12 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>{msg.text}</p>}
-      <button onClick={save} disabled={busy} className="btn-gradient min-h-12 w-full rounded-2xl text-sm font-bold text-white disabled:opacity-60" data-testid="pf-save">
-        {busy ? 'সংরক্ষণ হচ্ছে…' : 'প্রোফাইল সংরক্ষণ করুন'}
-      </button>
     </div>
   );
 }

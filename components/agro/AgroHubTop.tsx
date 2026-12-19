@@ -13,6 +13,8 @@ const SEV: Record<AgroAlert['severity'], string> = {
   danger: 'border-red-500/40 bg-red-500/12',
 };
 
+import type { HubOption } from '@/lib/agro-hub-extra';
+
 export const AGRO_TILES = [
   { href: '/agro/qa', emoji: '🧑‍🌾', title: 'কৃষি পরামর্শ', text: 'ছবিসহ প্রশ্ন করুন' },
   { href: '/agro/machines', emoji: '🚜', title: 'যন্ত্র ভাড়া', text: 'খালি দিন দেখে বুক করুন' },
@@ -66,7 +68,7 @@ export function AgroAlerts({ area, compact = false }: { area: AreaValue; compact
 /** A question as a compact card. */
 export function QuestionCard({ q, href }: { q: Question; href: string }) {
   return (
-    <Link href={href} className="group flex min-w-0 gap-3 rounded-2xl border border-line bg-surface p-3 transition hover:border-brand/40" data-testid="qa-card">
+    <Link href={href} className="group flex min-w-0 gap-3 rounded-2xl border border-line bg-surface p-3.5 transition hover:-translate-y-0.5 hover:border-brand/40 hover:shadow-md" data-testid="qa-card">
       {q.image ? (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={q.image} alt="" loading="lazy" className="h-16 w-16 shrink-0 rounded-xl object-cover" />
@@ -89,8 +91,14 @@ export function QuestionCard({ q, href }: { q: Question; href: string }) {
           ) : (
             <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-bold text-amber-500">উত্তরের অপেক্ষায়</span>
           )}
-          <span>
-            {q.area_label} · {timeAgoBn(q.created_at)}
+        </span>
+        <span className="mt-1.5 flex items-center gap-1.5 text-[11px] text-ink-soft">
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-[10px] font-bold text-white" aria-hidden>
+            {(q.asker ?? 'স').charAt(0)}
+          </span>
+          <b className="truncate text-ink">{q.asker ?? 'সদস্য'}</b>
+          <span className="truncate">
+            · {q.area_label} · {timeAgoBn(q.created_at)}
           </span>
         </span>
       </span>
@@ -101,6 +109,14 @@ export function QuestionCard({ q, href }: { q: Question; href: string }) {
 /** /agro: alerts, the feature tiles, today's crop prices and the latest farm questions. */
 export default function AgroHubTop({ area, areaName }: { area: AreaValue; areaName: string }) {
   const [qs, setQs] = useState<Question[] | null>(null);
+  const [extra, setExtra] = useState<HubOption[]>([]);
+  // options the admin added to the hub
+  useEffect(() => {
+    fetch('/api/agro/hub-options')
+      .then((r) => (r.ok ? r.json() : []))
+      .then((d) => setExtra(Array.isArray(d) ? d : []))
+      .catch(() => setExtra([]));
+  }, []);
   useEffect(() => {
     const u = areaQuery(area);
     u.delete('division');
@@ -116,7 +132,7 @@ export default function AgroHubTop({ area, areaName }: { area: AreaValue; areaNa
       <AgroAlerts area={area} />
 
       <nav className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5" aria-label="এগ্রো হাবের সেবা" data-testid="agro-tiles">
-        {AGRO_TILES.map((t) => (
+        {[...AGRO_TILES, ...extra.map((o) => ({ href: o.href, emoji: o.emoji, title: o.title, text: o.text }))].map((t) => (
           <Link key={t.href} href={t.href} className="group flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 transition hover:-translate-y-0.5 hover:border-emerald-500/50">
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-2xl" aria-hidden>
               {t.emoji}

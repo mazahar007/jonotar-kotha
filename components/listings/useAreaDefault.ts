@@ -66,6 +66,8 @@ export function useAreaDefault(key: string) {
     changed: saved !== null && !!home,
     reset,
     hasHome: !!home,
+    /** the member's own registered area (null for guests) */
+    homeArea: home ?? NO_AREA,
     homeLabel: member && typeof member === 'object' ? member.home_breadcrumb || '' : '',
   };
 }

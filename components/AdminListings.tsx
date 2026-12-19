@@ -23,7 +23,7 @@ const CHIP: Record<ListingStatus, string> = {
 /** Admin for চাকরির বাজার / এগ্রো বিজনেস হাব / ভ্রমণ গাইড: approve members' posts, add, edit, delete. */
 export default function AdminListings({ kind }: { kind: ListingKind }) {
   const cfg = KINDS[kind];
-  const [status, setStatus] = useState<StatusTab>('pending');
+  const [status, setStatus] = useState<StatusTab>(cfg.memberCanPost ? 'pending' : 'approved');
   const [area, setArea] = useState<AreaValue>(NO_AREA);
   const [cat, setCat] = useState('');
   const [q, setQ] = useState('');

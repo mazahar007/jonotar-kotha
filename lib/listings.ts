@@ -77,7 +77,24 @@ export interface ListQuery {
 export async function listListings(o: ListQuery): Promise<ListingPage> {
   const page = await listListingsRaw(o);
   if (o.kind === 'agro' || o.kind === 'coop' || o.kind === 'job') await attachSellers(page.rows);
+  if (o.kind === 'tour') await attachTourRatings(page.rows);
   return page;
+}
+
+/** ট্যুর সেবা cards: members' average stars + count, one indexed query for the page. */
+async function attachTourRatings(rows: Listing[]): Promise<void> {
+  const ids = rows.map((r) => r.id);
+  if (!ids.length) return;
+  const supa = getSupabase();
+  const map = new Map<number, { avg: number | null; count: number }>();
+  if (supa) {
+    const { data } = await supa.rpc('tour_rating_stats', { ids });
+    for (const r of (data ?? []) as { listing_id: number; avg_stars: number | null; n: number }[]) map.set(Number(r.listing_id), { avg: r.avg_stars == null ? null : Number(r.avg_stars), count: r.n });
+  } else {
+    const { tourStatsDemo } = await import('./tours');
+    for (const id of ids) map.set(id, tourStatsDemo(id));
+  }
+  for (const r of rows) r.rating = map.get(r.id) ?? { avg: null, count: 0 };
 }
 
 /** One small indexed query for the whole page: each seller's average stars, rating count and verified badge. */
@@ -154,7 +171,7 @@ export async function getListing(id: number): Promise<Listing | null> {
 
 /** Pending count per kind, for the admin badges (partial index on status='pending'). */
 export async function pendingCounts(): Promise<Record<ListingKind, number>> {
-  const out: Record<ListingKind, number> = { job: 0, agro: 0, travel: 0, coop: 0, agrosvc: 0 };
+  const out: Record<ListingKind, number> = { job: 0, agro: 0, travel: 0, coop: 0, agrosvc: 0, tour: 0 };
   const supa = getSupabase();
   if (!supa) {
     for (const r of demo().rows) if (r.status === 'pending') out[r.kind]++;
@@ -254,13 +271,18 @@ async function normalize(kind: ListingKind, b: ListingInput, strict: boolean) {
       if (Number.isFinite(n) && n >= 0 && n < 1e9) extra[f.key] = Math.round(n * 100) / 100;
     } else if (f.type === 'select') {
       if (f.options?.includes(String(raw))) extra[f.key] = String(raw);
-    } else if (f.key === 'map' || f.key === 'source') {
+    } else if (f.type === 'url' || f.key === 'map' || f.key === 'source') {
       const l = cleanLink(raw);
       if (l) extra[f.key] = l;
     } else {
       const s = cleanText(raw, 200);
       if (s) extra[f.key] = s;
     }
+  }
+  if (typeof extra.google_rating === 'number' && extra.google_rating > 5) delete extra.google_rating;
+  if (!extra.google_link) {
+    delete extra.google_rating;
+    delete extra.google_count;
   }
   if (kind === 'agrosvc' && !extra.source) throw new ListingError('তথ্যের উৎসের লিংক দিন (সরকারি ওয়েবসাইট বা প্রকাশিত নোটিশ, https://…)');
   // no phone numbers or email addresses in public text

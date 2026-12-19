@@ -413,3 +413,17 @@ export async function setFooterMenu(value: unknown): Promise<FooterColumn[]> {
   await writeRows([{ key: 'footer_menu', value: JSON.stringify(clean) }]);
   return clean;
 }
+
+/* ---------------- এগ্রো হাবের অতিরিক্ত অপশন ---------------- */
+
+import { cleanHubOptions, type HubOption } from './agro-hub-extra';
+
+export async function getAgroHubExtra(): Promise<HubOption[]> {
+  return cleanHubOptions((await loadRaw()).agro_hub_extra ?? null);
+}
+
+export async function setAgroHubExtra(value: unknown): Promise<HubOption[]> {
+  const clean = cleanHubOptions(value);
+  await writeRows([{ key: 'agro_hub_extra', value: JSON.stringify(clean) }]);
+  return clean;
+}

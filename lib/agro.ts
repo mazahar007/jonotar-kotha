@@ -64,7 +64,7 @@ function demo() {
 
 /* ---------- member names ---------- */
 
-async function names(ids: (number | null | undefined)[]): Promise<Map<number, string>> {
+export async function names(ids: (number | null | undefined)[]): Promise<Map<number, string>> {
   const want = [...new Set(ids.filter((x): x is number => typeof x === 'number'))];
   const out = new Map<number, string>();
   if (!want.length) return out;
@@ -90,6 +90,9 @@ async function expertTitle(memberId: number): Promise<string | null> {
 const Q_COLS = 'id,member_id,topic,crop,title,body,image,area_label,status,answers,expert_answered,created_at';
 
 export async function listQuestions(o: {
+  division?: number | null;
+  union?: number | null;
+  member_id?: number | null;
   district?: number | null;
   upazila?: number | null;
   topic?: string | null;
@@ -105,14 +108,18 @@ export async function listQuestions(o: {
   let rows: Question[];
   if (!supa) {
     rows = demo()
-      .q.filter((r) => (status === 'all' || r.status === status) && (!o.upazila || r.upazila_id === o.upazila) && (!o.district || r.district_id === o.district) && (!o.topic || r.topic === o.topic) && (!q || r.title.includes(q)) && (!o.cursor || r.id < o.cursor))
+      .q.filter((r) => (status === 'all' || r.status === status) && (!o.member_id || r.member_id === o.member_id) && (!o.union || r.union_id === o.union) && (!o.division || r.division_id === o.division) && (!o.upazila || r.upazila_id === o.upazila) && (!o.district || r.district_id === o.district) && (!o.topic || r.topic === o.topic) && (!q || r.title.includes(q)) && (!o.cursor || r.id < o.cursor))
       .sort((a, b) => b.id - a.id)
       .slice(0, limit + 1);
   } else {
     let qb = supa.from('agro_questions').select(Q_COLS);
     if (status !== 'all') qb = qb.eq('status', status);
-    if (o.upazila) qb = qb.eq('upazila_id', o.upazila);
+    if (o.member_id) qb = qb.eq('member_id', o.member_id);
+    // the narrowest area only (each level has its own index)
+    if (o.union) qb = qb.eq('union_id', o.union);
+    else if (o.upazila) qb = qb.eq('upazila_id', o.upazila);
     else if (o.district) qb = qb.eq('district_id', o.district);
+    else if (o.division) qb = qb.eq('division_id', o.division);
     if (o.topic) qb = qb.eq('topic', o.topic);
     if (q) qb = qb.ilike('title', `%${q.replace(/[%_,()]/g, ' ')}%`);
     if (o.cursor) qb = qb.lt('id', o.cursor);
@@ -830,4 +837,65 @@ export async function listSellers(o: { q?: string; cursor?: number | null }): Pr
     for (const m of rows) if (ids.includes(m.id)) places.set(m.id, upas.find((u) => u.id === (m.current_upazila_id ?? m.home_upazila_id))?.name_bn ?? '');
   }
   return { rows: base.map((b) => ({ ...b, name: nm.get(b.member_id) ?? null, place: places.get(b.member_id) ?? '' })), next };
+}
+
+
+/* ============ admin: questions grouped by the member who asked ============ */
+
+export interface QAUser {
+  member_id: number;
+  name: string | null;
+  count: number;
+  last_at: string | null;
+}
+
+/** Members who asked questions, newest member first, 20 per page (keyset on member id). */
+export async function questionUsers(before: number | null, limit = 20): Promise<{ rows: QAUser[]; next: string | null }> {
+  const lim = Math.min(Math.max(limit, 1), 50);
+  const supa = getSupabase();
+  let base: { member_id: number; n: number; last_at: string | null }[];
+  if (!supa) {
+    const by = new Map<number, { n: number; last_at: string }>();
+    for (const q of demo().q) if (q.member_id && (!before || q.member_id < before)) by.set(q.member_id, { n: (by.get(q.member_id)?.n ?? 0) + 1, last_at: q.created_at });
+    base = [...by].map(([member_id, v]) => ({ member_id, ...v })).sort((a, b) => b.member_id - a.member_id).slice(0, lim + 1);
+  } else {
+    const { data, error } = await supa.rpc('agro_question_users', { p_before: before, p_lim: lim + 1 });
+    if (error) {
+      if (missing(error)) throw NEED_SQL;
+      throw new AgroError('তালিকা আনা যায়নি', 500);
+    }
+    base = ((data ?? []) as { member_id: number; n: number; last_at: string | null }[]).map((r) => ({ ...r, member_id: Number(r.member_id) }));
+  }
+  const page = base.slice(0, lim);
+  const nm = await names(page.map((r) => r.member_id));
+  return {
+    rows: page.map((r) => ({ member_id: r.member_id, name: nm.get(r.member_id) ?? null, count: r.n, last_at: r.last_at })),
+    next: base.length > lim ? String(page[page.length - 1].member_id) : null,
+  };
+}
+
+/** A question's answers for the admin: `limit` at a time, oldest first, keyset on answer id ("আরও উত্তর"). */
+export async function listAnswers(questionId: number, after: number | null, limit = 3): Promise<{ rows: (Answer & { author: string | null })[]; next: string | null; total: number }> {
+  const lim = Math.min(Math.max(limit, 1), 20);
+  const supa = getSupabase();
+  let rows: Answer[];
+  let total = 0;
+  if (!supa) {
+    const all = demo().a.filter((a) => a.question_id === questionId).sort((a, b) => a.id - b.id);
+    total = all.length;
+    rows = all.filter((a) => !after || a.id > after).slice(0, lim + 1);
+  } else {
+    let qb = supa.from('agro_answers').select('id,question_id,member_id,by_admin,expert,expert_title,body,helpful,status,created_at').eq('question_id', questionId);
+    if (after) qb = qb.gt('id', after);
+    const [r, c] = await Promise.all([qb.order('id', { ascending: true }).limit(lim + 1), supa.from('agro_questions').select('answers').eq('id', questionId).maybeSingle()]);
+    rows = (r.data ?? []) as Answer[];
+    total = Number((c.data as { answers?: number } | null)?.answers ?? rows.length);
+  }
+  const page = rows.slice(0, lim);
+  const nm = await names(page.map((a) => a.member_id));
+  return {
+    rows: page.map((a) => ({ ...a, author: a.by_admin ? 'জনতার কথা (এডমিন)' : a.member_id ? nm.get(a.member_id) ?? null : null })),
+    next: rows.length > lim ? String(page[page.length - 1].id) : null,
+    total,
+  };
 }

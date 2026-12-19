@@ -213,7 +213,7 @@ function Dashboard() {
             <Avatar m={member} size="h-10 w-10 text-sm" />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-ink">{member.name}</p>
-              <p className="truncate text-[11px] text-ink-soft">{fullyVerified ? <span className="font-semibold text-emerald-400">✓ ভেরিফাইড সদস্য</span> : <span className="text-amber-500">ভেরিফাইড সদস্য নন · প্রোফাইল অসম্পূর্ণ</span>}</p>
+              <p className="truncate text-[11px] text-ink-soft">{fullyVerified ? <span className="font-semibold text-emerald-400">✓ ভেরিফাইড সদস্য</span> : <span className="text-amber-500">ভেরিফাইড সদস্য নন</span>}</p>
             </div>
           </div>
           <nav className="mt-3 space-y-0.5 border-t border-line pt-3">
@@ -309,12 +309,7 @@ function Dashboard() {
           {/* stats line (Facebook-style) */}
           <p className="mt-3 text-sm text-ink-soft sm:px-6">
             <b className="text-ink">{bnNum(reports?.length ?? 0)}</b> রিপোর্ট · <b className="text-ink">{bnNum(member.points ?? 0)}</b> পয়েন্ট ·{' '}
-            <b className="text-ink">{bnNum(pct)}%</b> প্রোফাইল সম্পূর্ণ ·{' '}
-            {fullyVerified ? (
-              <b className="text-emerald-500">✓ ভেরিফাইড সদস্য</b>
-            ) : (
-              <span className="font-semibold text-amber-500">ভেরিফাইড সদস্য নন — প্রোফাইল অসম্পূর্ণ</span>
-            )}
+            <b className="text-ink">{bnNum(pct)}%</b> প্রোফাইল {fullyVerified ? 'সম্পূর্ণ' : 'অসম্পূর্ণ'}
           </p>
 
           {/* phones: primary actions + compact tabs instead of a big menu */}
@@ -359,7 +354,7 @@ function Dashboard() {
               </svg>
               <div>
                 <p className="text-2xl font-bold">{bnNum(pct)}%</p>
-                <p className="text-xs text-white/60">প্রোফাইল সম্পূর্ণ</p>
+                <p className="text-xs text-white/60">{fullyVerified ? 'প্রোফাইল সম্পূর্ণ' : 'প্রোফাইল অসম্পূর্ণ'}</p>
               </div>
             </div>
             <ul className="-mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:mx-0 lg:block lg:space-y-1 lg:overflow-visible lg:px-0 lg:pb-0">
@@ -429,11 +424,7 @@ function Dashboard() {
                       : 'তথ্য লিখে “সংরক্ষণ করুন” চাপলে জমা হয়।'}
                 </p>
               </div>
-              {fullyVerified ? (
-                <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-400">✓ ভেরিফাইড সদস্য</span>
-              ) : (
-                <button type="button" onClick={() => go('home')} className="shrink-0 rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-500">প্রোফাইল অসম্পূর্ণ</button>
-              )}
+              {fullyVerified && <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-400">✓ ভেরিফাইড সদস্য</span>}
             </div>
             <div className="mt-5">
               {tab === 'home' && <Overview member={member} reports={reports} steps={steps} pct={pct} go={go} />}

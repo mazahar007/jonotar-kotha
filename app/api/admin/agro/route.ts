@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { err, ok, requireAdmin } from '@/lib/api';
 import {
   activeAlerts, AgroError, answerQuestion, createAlert, deleteAlert, deleteRating, listExperts, listQuestions, listVerified, moderate,
-  listSellers, recentAnswers, recentRatings, searchMembers, setExpert, setVerified,
+  listSellers, listAnswers, questionUsers, recentAnswers, recentRatings, searchMembers, setExpert, setVerified,
 } from '@/lib/agro';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +16,12 @@ export async function GET(req: NextRequest) {
     switch (sp.get('what')) {
       case 'questions':
         return ok(await listQuestions({ status: 'all', cursor, limit: 30 }));
+      case 'qa_users':
+        return ok(await questionUsers(cursor));
+      case 'qa_user_questions':
+        return ok(await listQuestions({ status: 'all', member_id: Number(sp.get('member_id')) || -1, cursor, limit: 20 }));
+      case 'qa_answers':
+        return ok(await listAnswers(Number(sp.get('question_id')), cursor, Number(sp.get('limit')) || 3));
       case 'answers':
         return ok(await recentAnswers());
       case 'experts':

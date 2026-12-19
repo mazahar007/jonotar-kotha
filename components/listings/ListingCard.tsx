@@ -6,6 +6,7 @@ import { KINDS, type Listing } from '@/lib/listings-types';
 import MessageButton from '@/components/dm/MessageButton';
 import AgroDetailPanel from '../agro/AgroDetailPanel';
 import JobDetailPanel from '../jobs/JobDetailPanel';
+import TourPanel, { TourMeta } from '../travel/TourPanel';
 
 export const catEmoji = (l: Pick<Listing, 'kind' | 'category'>) => KINDS[l.kind].categories.find((c) => c.key === l.category)?.emoji ?? KINDS[l.kind].emoji;
 
@@ -106,6 +107,12 @@ export default function ListingCard({ l, onOpen }: { l: Listing; onOpen: (l: Lis
           </span>
         )}
         {l.kind === 'travel' && l.body && <span className="mt-1 line-clamp-2 text-sm text-ink-soft">{l.body}</span>}
+        {l.kind === 'tour' && (
+          <>
+            {e.services && <span className="mt-1 line-clamp-2 text-sm text-ink-soft">{String(e.services)}</span>}
+            <TourMeta l={l} />
+          </>
+        )}
         {l.kind === 'coop' && (
           <span className="mt-1 text-sm text-ink-soft">
             {[e.product, e.target ? `লক্ষ্য ${bnNum(Number(e.target))} ${e.unit ?? ''}`.trim() : ''].filter(Boolean).join(' · ')}
@@ -123,14 +130,17 @@ export default function ListingCard({ l, onOpen }: { l: Listing; onOpen: (l: Lis
           </span>
         )}
         {l.kind === 'agrosvc' && e.office && <span className="mt-1 text-sm font-semibold text-ink-soft">🏢 {String(e.office)}</span>}
-        <span className="mt-auto flex items-center justify-between gap-2 pt-3 text-xs text-ink-soft">
-          <span className="flex min-w-0 items-center gap-1">
-            <IconPin className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{l.area_label}</span>
+        <span className="mt-auto block pt-3 text-xs text-ink-soft">
+          <span className="flex items-start gap-1.5">
+            <IconPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span className="min-w-0 flex-1 break-words leading-snug">{l.area_label}</span>
+            {l.kind !== 'travel' && l.kind !== 'tour' && <span className="shrink-0 pl-2">{timeAgoBn(l.created_at)}</span>}
           </span>
-          {l.kind === 'travel' && e.best_time ? (
-            <span className="shrink-0 rounded-full bg-orange-500/12 px-2 py-0.5 font-semibold text-orange-500">🗓 {String(e.best_time)}</span>
-          ) : (
-            <span className="shrink-0">{timeAgoBn(l.created_at)}</span>
+          {l.kind === 'travel' && e.best_time && (
+            <span className="mt-2 flex items-start gap-1.5 rounded-xl bg-orange-500/10 px-2.5 py-1.5 font-semibold text-orange-600 dark:text-orange-400">
+              <IconClock className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span className="min-w-0 flex-1 leading-snug">যাওয়ার ভালো সময়: {String(e.best_time)}</span>
+            </span>
           )}
         </span>
       </span>
@@ -144,13 +154,39 @@ function Chip({ children, tone = 'bg-overlay text-ink-soft' }: { children: React
   return <span className={`max-w-full truncate rounded-full px-2.5 py-1 text-[11px] font-semibold ${tone}`}>{children}</span>;
 }
 
+/** "কোথায়": ইউনিয়ন · উপজেলা · জেলা as separate labelled boxes (taken from the saved area label). */
+function Where({ l }: { l: Listing }) {
+  const parts = l.area_label.split(', ').filter(Boolean);
+  const levels: string[] = [];
+  if (l.union_id) levels.push('ইউনিয়ন');
+  if (l.upazila_id) levels.push('উপজেলা');
+  levels.push('জেলা');
+  const rows = levels.map((lv, i) => ({ lv, name: parts[i] })).filter((r) => r.name);
+  if (!rows.length) return null;
+  return (
+    <div className="rounded-2xl bg-overlay p-3" data-testid="listing-where">
+      <p className="flex items-center gap-1.5 text-[11px] font-bold text-ink-soft">
+        <IconPin className="h-3.5 w-3.5" /> কোথায়
+      </p>
+      <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-1.5">
+        {rows.map((r) => (
+          <p key={r.lv} className="text-sm">
+            <span className="text-[11px] font-semibold text-ink-soft">{r.lv}: </span>
+            <b className="text-ink">{r.name}</b>
+          </p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Full view in a sheet (phones) / dialog (wide screens). */
 export function ListingDetail({ l, onClose }: { l: Listing; onClose: () => void }) {
   const cfg = KINDS[l.kind];
   const e = l.extra ?? {};
   const dl = l.kind !== 'travel' ? deadline(l.expires_at) : null;
   const facts = cfg.extra
-    .filter((f) => f.key !== 'map' && f.key !== 'source' && e[f.key] !== undefined && e[f.key] !== '')
+    .filter((f) => f.type !== 'url' && !f.key.startsWith('google_') && f.key !== 'map' && f.key !== 'source' && e[f.key] !== undefined && e[f.key] !== '')
     .map((f) => ({ label: f.label, value: f.type === 'number' ? (f.key === 'price' ? money(e[f.key]) : bnNum(Number(e[f.key]))) : String(e[f.key]) }));
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={l.title} data-testid="listing-detail">
@@ -177,10 +213,11 @@ export function ListingDetail({ l, onClose }: { l: Listing; onClose: () => void 
               {dl && <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${dl.tone}`}>{dl.text}</span>}
             </p>
           </div>
+          {(l.kind === 'travel' || l.kind === 'tour') && <Where l={l} />}
           {facts.length > 0 && (
             <dl className="grid grid-cols-2 gap-2">
               {facts.map((f) => (
-                <div key={f.label} className="rounded-2xl bg-overlay px-3 py-2.5">
+                <div key={f.label} className={`rounded-2xl bg-overlay px-3 py-2.5 ${(f.value ?? '').length > 32 ? 'col-span-2' : ''}`}>
                   <dt className="text-[11px] font-semibold text-ink-soft">{f.label}</dt>
                   <dd className="mt-0.5 break-words text-sm font-bold text-ink">{f.value}</dd>
                 </div>
@@ -190,6 +227,7 @@ export function ListingDetail({ l, onClose }: { l: Listing; onClose: () => void 
           {l.body && <p className="whitespace-pre-line break-words leading-relaxed text-ink">{l.body}</p>}
           {(l.kind === 'agro' || l.kind === 'coop') && <AgroDetailPanel l={l} />}
           {l.kind === 'job' && <JobDetailPanel l={l} />}
+          {l.kind === 'tour' && <TourPanel l={l} />}
           {l.kind === 'agrosvc' && e.source && (
             <a href={String(e.source)} target="_blank" rel="noopener noreferrer" className="block break-all text-xs font-semibold text-brand underline">
               📄 তথ্যের উৎস: {String(e.source)}

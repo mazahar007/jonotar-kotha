@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
   try {
-    const page = await listQuestions({ district: num(sp.get('district')), upazila: num(sp.get('upazila')), topic: sp.get('topic'), q: sp.get('q'), cursor: num(sp.get('cursor')), limit: num(sp.get('limit')) ?? undefined });
+    const page = await listQuestions({ division: num(sp.get('division')), union: num(sp.get('union')), district: num(sp.get('district')), upazila: num(sp.get('upazila')), topic: sp.get('topic'), q: sp.get('q'), cursor: num(sp.get('cursor')), limit: num(sp.get('limit')) ?? undefined });
     return sp.get('fresh') ? ok(page) : okCached(page, 20, 300);
   } catch (e) {
     return err(e instanceof AgroError ? e.message : 'আনা যায়নি', e instanceof AgroError ? e.status : 500);

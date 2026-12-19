@@ -4,16 +4,16 @@
  * One table (`listings`, schema-v32) holds all three; `kind` tells them apart.
  */
 
-export type ListingKind = 'job' | 'agro' | 'travel' | 'coop' | 'agrosvc';
+export type ListingKind = 'job' | 'agro' | 'travel' | 'coop' | 'agrosvc' | 'tour';
 export type ListingStatus = 'pending' | 'approved' | 'rejected';
-export const LISTING_KINDS: ListingKind[] = ['job', 'agro', 'travel', 'coop', 'agrosvc'];
+export const LISTING_KINDS: ListingKind[] = ['job', 'agro', 'travel', 'coop', 'agrosvc', 'tour'];
 
 export interface ExtraField {
   key: string;
   label: string;
   placeholder?: string;
   /** number fields are stored as numbers */
-  type?: 'text' | 'number' | 'select';
+  type?: 'text' | 'number' | 'select' | 'url';
   options?: string[];
   /** show on the card (not just the detail view) */
   onCard?: boolean;
@@ -127,8 +127,8 @@ export const KINDS: Record<ListingKind, KindConfig> = {
     path: '/travel',
     title: 'ভ্রমণ গাইড',
     emoji: '🧭',
-    subtitle: 'এলাকার দর্শনীয় স্থান — কীভাবে যাবেন, কখন যাবেন, কী দেখবেন।',
-    depth: 'upazila',
+    subtitle: 'এলাকার দর্শনীয় স্থান — কোন উপজেলার কোন ইউনিয়নে, কীভাবে যাবেন, কখন যাবেন, কী দেখবেন।',
+    depth: 'union',
     categories: [
       { key: 'প্রাকৃতিক', emoji: '🌳' },
       { key: 'নদী ও হাওর', emoji: '🛶' },
@@ -139,10 +139,14 @@ export const KINDS: Record<ListingKind, KindConfig> = {
       { key: 'খাবার ও বাজার', emoji: '🍲' },
     ],
     extra: [
-      { key: 'best_time', label: 'যাওয়ার ভালো সময়', placeholder: 'যেমন: অক্টোবর–মার্চ, বিকেল', onCard: true },
+      { key: 'best_time', label: 'যাওয়ার ভালো সময়', placeholder: 'যেমন: অক্টোবর–মার্চ, বিকেল' },
       { key: 'how_to_go', label: 'কীভাবে যাবেন', placeholder: 'যেমন: শহর থেকে অটোতে ২০ মিনিট' },
       { key: 'entry', label: 'প্রবেশ / খরচ', placeholder: 'যেমন: বিনামূল্যে' },
-      { key: 'map', label: 'ম্যাপ লিংক (https://…)', placeholder: 'https://maps.google.com/…' },
+      { key: 'hours', label: 'খোলা থাকে', placeholder: 'যেমন: সকাল ৮টা – সন্ধ্যা ৬টা' },
+      { key: 'see', label: 'কী কী দেখবেন', placeholder: 'যেমন: পুরনো ভবন, নদীর ঘাট, জাদুঘর' },
+      { key: 'stay_food', label: 'থাকা ও খাওয়া', placeholder: 'যেমন: কাছেই হোটেল ও রেস্তোরাঁ আছে' },
+      { key: 'tips', label: 'সতর্কতা / পরামর্শ', placeholder: 'যেমন: বর্ষায় রাস্তা পিচ্ছিল থাকে' },
+      { key: 'map', label: 'ম্যাপ লিংক (https://…)', placeholder: 'https://maps.google.com/…', type: 'url' },
     ],
     dateLabel: null,
     titleLabel: 'স্থানের নাম',
@@ -154,6 +158,43 @@ export const KINDS: Record<ListingKind, KindConfig> = {
     postCta: '＋ জায়গার খবর দিন',
     emptyText: 'এই এলাকার কোনো দর্শনীয় স্থান এখনো যোগ হয়নি।',
     tone: 'from-orange-500 to-rose-600',
+  },
+  tour: {
+    kind: 'tour',
+    path: '/travel/tours',
+    title: 'ট্যুর সেবা',
+    emoji: '🚌',
+    subtitle: 'ট্যুর অপারেটর, ট্রাভেল এজেন্ট, ট্যুর গাইড, গাড়ি ও হোটেল — রেটিং, সোশ্যাল পেজ আর গুগল রিভিউসহ।',
+    depth: 'union',
+    categories: [
+      { key: 'ট্যুর অপারেটর', emoji: '🚌' },
+      { key: 'ট্রাভেল এজেন্ট (টিকেট/ভিসা)', emoji: '✈️' },
+      { key: 'ট্যুর গাইড', emoji: '🧭' },
+      { key: 'গাড়ি ও বাস ভাড়া', emoji: '🚐' },
+      { key: 'হোটেল ও রিসোর্ট', emoji: '🏨' },
+      { key: 'নৌভ্রমণ', emoji: '⛴️' },
+    ],
+    extra: [
+      { key: 'services', label: 'কী কী সেবা দেয়', placeholder: 'যেমন: দেশ-বিদেশ ট্যুর প্যাকেজ, বিমান টিকেট, হোটেল বুকিং', onCard: true },
+      { key: 'address', label: 'ঠিকানা (অফিস)', placeholder: 'যেমন: ব্রাহ্মপুত্র রোড, ময়মনসিংহ' },
+      { key: 'facebook', label: 'ফেসবুক পেজ (https://…)', placeholder: 'https://facebook.com/…', type: 'url' },
+      { key: 'instagram', label: 'ইনস্টাগ্রাম (https://…)', placeholder: 'https://instagram.com/…', type: 'url' },
+      { key: 'youtube', label: 'ইউটিউব চ্যানেল (https://…)', placeholder: 'https://youtube.com/@…', type: 'url' },
+      { key: 'website', label: 'ওয়েবসাইট (https://…)', placeholder: 'https://…', type: 'url' },
+      { key: 'google_link', label: 'গুগল রিভিউ/ম্যাপ পেজের লিংক (https://…)', placeholder: 'https://g.page/… বা https://maps.app.goo.gl/…', type: 'url' },
+      { key: 'google_rating', label: 'গুগলে রেটিং (১–৫, গুগল পেজ দেখে লিখুন)', type: 'number', placeholder: '৪.৫' },
+      { key: 'google_count', label: 'গুগলে রিভিউ সংখ্যা', type: 'number', placeholder: '১২০' },
+    ],
+    dateLabel: null,
+    titleLabel: 'প্রতিষ্ঠানের নাম',
+    titlePlaceholder: 'যেমন: সাগরিকা ট্রাভেলস',
+    bodyLabel: 'পরিচিতি (কী সেবা, কত বছরের অভিজ্ঞতা, কোথায় কোথায় ট্যুর করান)',
+    linkLabel: 'যোগাযোগের লিংক (https://…)',
+    linkCta: 'যোগাযোগ করুন',
+    memberCanPost: false,
+    postCta: '',
+    emptyText: 'এই এলাকার ট্যুর সেবার তালিকা এখনো যোগ হয়নি।',
+    tone: 'from-sky-500 to-indigo-600',
   },
   coop: {
     kind: 'coop',
@@ -248,6 +289,8 @@ export interface Listing {
   sample?: boolean;
   /** agro / group-sale ads: the seller's rating, shown on the card */
   seller?: { avg: number | null; count: number; verified: boolean } | null;
+  /** ট্যুর সেবা: members' average stars + count (Google's numbers sit in `extra`) */
+  rating?: { avg: number | null; count: number } | null;
 }
 
 export interface ListingPage {

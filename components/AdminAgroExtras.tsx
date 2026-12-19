@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import AdminAgroQA from './AdminAgroQA';
 import AreaFilter, { NO_AREA, type AreaValue } from './listings/AreaFilter';
 import { bnNum, timeAgoBn } from '@/lib/time';
 import { ALERT_KINDS, type AgroAlert, type Answer, type Question } from '@/lib/agro-types';
@@ -245,74 +246,7 @@ function QA() {
           ))}
         </ul>
       </div>
-      <div>
-        <h4 className="mb-2 font-bold text-ink">সর্বশেষ প্রশ্ন</h4>
-        <ul className="divide-y divide-line rounded-2xl border border-line">
-          {(qs ?? []).map((q) => (
-            <li key={q.id} className={`flex flex-wrap items-start gap-3 p-3 ${q.status === 'hidden' ? 'opacity-50' : ''}`}>
-              <a href={`/agro/qa?q=${q.id}`} target="_blank" className="min-w-0 flex-1 text-sm">
-                <b className="text-ink">{q.title}</b>
-                <span className="block text-xs text-ink-soft">
-                  {q.topic} · {q.asker ?? 'সদস্য'} · {q.area_label} · {bnNum(q.answers)} উত্তর · {timeAgoBn(q.created_at)}
-                  {q.status === 'hidden' && ' · লুকানো'}
-                </span>
-              </a>
-              <button onClick={() => setReplyTo(replyTo === q.id ? null : q.id)} className="text-xs font-bold text-emerald-600" data-testid="admin-qa-reply">
-                উত্তর দিন
-              </button>
-              <button onClick={() => mod('question', q.id, q.status === 'hidden' ? 'show' : 'hide')} className="text-xs font-bold text-amber-600">
-                {q.status === 'hidden' ? 'দেখান' : 'লুকান'}
-              </button>
-              <button onClick={() => mod('question', q.id, 'delete')} className="text-xs font-bold text-red-500">
-                মুছুন
-              </button>
-              {replyTo === q.id && (
-                <div className="basis-full space-y-2 pt-2">
-                  <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} placeholder="অফিসিয়াল উত্তর — “জনতার কথা · অফিসিয়াল উত্তর” নামে দেখাবে" className={`${inputCls} py-2`} data-testid="admin-qa-reply-text" />
-                  <button
-                    onClick={async () => {
-                      const r = await post({ action: 'answer', question_id: q.id, body: reply });
-                      if (!r.ok) return setMsg((await r.json().catch(() => ({}))).error || 'হয়নি');
-                      setReply('');
-                      setReplyTo(null);
-                      load();
-                    }}
-                    disabled={reply.trim().length < 5}
-                    className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
-                    data-testid="admin-qa-reply-send"
-                  >
-                    উত্তর প্রকাশ করুন
-                  </button>
-                </div>
-              )}
-            </li>
-          ))}
-          {qs && !qs.length && <li className="p-4 text-center text-sm text-ink-soft">কোনো প্রশ্ন নেই</li>}
-        </ul>
-      </div>
-      <div>
-        <h4 className="mb-2 font-bold text-ink">সর্বশেষ উত্তর</h4>
-        <ul className="divide-y divide-line rounded-2xl border border-line">
-          {(as ?? []).map((a) => (
-            <li key={a.id} className={`flex items-start gap-3 p-3 ${a.status === 'hidden' ? 'opacity-50' : ''}`}>
-              <a href={`/agro/qa?q=${a.question_id}`} target="_blank" className="min-w-0 flex-1 text-sm">
-                <span className="line-clamp-2 text-ink">{a.body}</span>
-                <span className="block text-xs text-ink-soft">
-                  {a.by_admin ? 'এডমিন' : a.author ?? 'সদস্য'}
-                  {a.expert && ' · ✓ পরামর্শদাতা'} · 👍 {bnNum(a.helpful)} · {timeAgoBn(a.created_at)}
-                </span>
-              </a>
-              <button onClick={() => mod('answer', a.id, a.status === 'hidden' ? 'show' : 'hide')} className="text-xs font-bold text-amber-600">
-                {a.status === 'hidden' ? 'দেখান' : 'লুকান'}
-              </button>
-              <button onClick={() => mod('answer', a.id, 'delete')} className="text-xs font-bold text-red-500">
-                মুছুন
-              </button>
-            </li>
-          ))}
-          {as && !as.length && <li className="p-4 text-center text-sm text-ink-soft">কোনো উত্তর নেই</li>}
-        </ul>
-      </div>
+      <AdminAgroQA />
     </>
   );
 }

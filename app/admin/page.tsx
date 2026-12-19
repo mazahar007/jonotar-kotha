@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { MODERATION_LABEL, STATUS_LABEL, STATUS_OPTIONS, type ReportStatus } from '@/lib/types';
 import { IconCheck, IconLogout, IconMegaphone, IconX } from '@/components/icons';
 import AdminDashboard from '@/components/AdminDashboard';
+import AdminTravel from '@/components/AdminTravel';
 import AdminHomeSections from '@/components/AdminHomeSections';
 import AdminBroadcasts from '@/components/AdminBroadcasts';
 import AdminComments from '@/components/AdminComments';import AdminLocations from '@/components/AdminLocations';
@@ -34,7 +35,7 @@ import AdminVoice from '@/components/AdminVoice';
 import { ConfirmProvider, useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from '@/components/adminStyles';
 
-type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'guides' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'admins' | 'services' | 'health' | 'bazar' | 'jobs' | 'agro' | 'coop' | 'agrosvc' | 'travelguide' | 'messages' | 'homesections' | 'navmenu' | 'settings';
+type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'admins' | 'services' | 'health' | 'bazar' | 'jobs' | 'agro' | 'coop' | 'agrosvc' | 'travelguide' | 'messages' | 'homesections' | 'navmenu' | 'settings';
 
 const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'dashboard', label: 'ড্যাশবোর্ড', endpoint: '' },
@@ -44,7 +45,6 @@ const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'donors', label: 'রক্তদাতা', endpoint: '/api/blood-donors' },
   { id: 'sos', label: 'SOS ইনবক্স', endpoint: '/api/sos-alerts' },
   { id: 'evidence', label: 'প্রমাণ', endpoint: '/api/evidence' },
-  { id: 'guides', label: 'গাইড', endpoint: '/api/guides' },
   { id: 'shelters', label: 'আশ্রয়', endpoint: '/api/shelters' },
   { id: 'locations', label: 'লোকেশন', endpoint: '' },
   { id: 'surveys', label: 'জরিপ', endpoint: '' },
@@ -104,12 +104,6 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
     { key: 'media_url', label: 'মিডিয়া URL' },
     { key: 'encrypted', label: 'এনক্রিপ্টেড', type: 'check' },
   ],
-  guides: [
-    { key: 'name', label: 'নাম' },
-    { key: 'rating', label: 'রেটিং', type: 'number' },
-    { key: 'distance_m', label: 'দূরত্ব (মি)', type: 'number' },
-    { key: 'verified', label: 'যাচাইকৃত', type: 'check' },
-  ],
   shelters: [
     { key: 'name', label: 'নাম' },
     { key: 'shelter_type', label: 'ধরন' },
@@ -150,7 +144,7 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
 const NAV_GROUPS: { title: string; tabs: Tab[] }[] = [
   { title: 'অনুমোদন', tabs: ['reports', 'social', 'comments', 'members', 'messages', 'sos'] },
   { title: 'প্রকাশ করুন', tabs: ['broadcasts', 'push', 'surveys', 'roads', 'welcome'] },
-  { title: 'তথ্য ব্যবস্থাপনা', tabs: ['services', 'health', 'bazar', 'jobs', 'agro', 'travelguide', 'categories', 'volunteers', 'donors', 'evidence', 'guides', 'shelters'] },
+  { title: 'তথ্য ব্যবস্থাপনা', tabs: ['services', 'health', 'bazar', 'jobs', 'agro', 'travelguide', 'categories', 'volunteers', 'donors', 'evidence', 'shelters'] },
   { title: 'এলাকা ও সেটিংস', tabs: ['locations', 'admins', 'homesections', 'navmenu', 'settings'] },
 ];
 
@@ -186,7 +180,7 @@ function AdminPageInner() {
   }, [tab]);
   const [navOpen, setNavOpen] = useState(false);
   // All sidebar groups start closed; the admin clicks a group to open it.
-  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
+  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set(NAV_GROUPS.map((g) => g.title)));
   const [addNext, setAddNext] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
@@ -220,7 +214,7 @@ function AdminPageInner() {
     agro: <AdminAgroHub />,
     coop: <AdminListings key="coop" kind="coop" />,
     agrosvc: <AdminListings key="agrosvc" kind="agrosvc" />,
-    travelguide: <AdminListings key="travel" kind="travel" />,
+    travelguide: <AdminTravel />,
     admins: <AdminUsers />,
     homesections: <AdminHomeSections />,
     navmenu: (
@@ -363,7 +357,7 @@ function AdminPageInner() {
     if (t && t !== 'dashboard' && TABS.some((x) => x.id === t)) {
       setTab(t as Tab);
       const group = NAV_GROUPS.find((g) => g.tabs.includes(t as Tab));
-      if (group) setOpenGroups(new Set([group.title]));
+      if (group) setOpenGroups((prev) => new Set(prev).add(group.title));
     }
   }, []);
 
@@ -485,7 +479,7 @@ function AdminPageInner() {
 
         <div className="mx-auto w-full max-w-6xl px-4 py-6 lg:px-10 lg:py-10">
         {tab !== 'dashboard' && <h1 className="mb-6 hidden text-2xl font-bold text-ink lg:block">{labelOf(tab)}</h1>}
-        {tab === 'dashboard' && <AdminDashboard onGo={go} />}
+        {tab === 'dashboard' && <AdminDashboard onGo={go} groups={NAV_GROUPS.map((g) => ({ title: g.title, items: g.tabs.map((t) => ({ id: t, label: labelOf(t) })) }))} />}
         {(Object.keys(PANELS) as Tab[])
           .filter((id) => visited.includes(id))
           .map((id) => (
