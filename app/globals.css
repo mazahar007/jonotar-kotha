@@ -841,7 +841,7 @@ body { padding-top: var(--clock-h); }
 .dark .brand-teal { color: #22d3a6; }
 
 /* Hero: a bright arc travelling round the outer ring. One turn every 5 s,
-   and a new colour at the start of each turn (5 colours, 25 s cycle). */
+   and a new colour at the start of each turn (7 colours, 35 s cycle, then red again). */
 @property --arc-c {
   syntax: '<color>';
   inherits: true;
@@ -850,7 +850,7 @@ body { padding-top: var(--clock-h); }
 .orbit-arc {
   --arc-c: #ef4444;
   pointer-events: none;
-  animation: orbit-spin 5s linear infinite, orbit-colour 25s step-end infinite;
+  animation: orbit-spin 5s linear infinite, orbit-colour 35s step-end infinite;
 }
 .orbit-arc-dot {
   position: absolute;
@@ -877,12 +877,14 @@ body { padding-top: var(--clock-h); }
   to { transform: rotate(360deg); }
 }
 @keyframes orbit-colour {
-  0% { --arc-c: #ef4444; }
-  20% { --arc-c: #3b82f6; }
-  40% { --arc-c: #10b981; }
-  60% { --arc-c: #f59e0b; }
-  80% { --arc-c: #a855f7; }
+  0.0% { --arc-c: #ef4444; }
+  14.286% { --arc-c: #f97316; }
+  28.571% { --arc-c: #eab308; }
+  42.857% { --arc-c: #10b981; }
+  57.143% { --arc-c: #06b6d4; }
+  71.429% { --arc-c: #3b82f6; }
+  85.714% { --arc-c: #a855f7; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .orbit-arc { animation: orbit-colour 25s step-end infinite; }
+  .orbit-arc { animation: orbit-colour 35s step-end infinite; }
 }
