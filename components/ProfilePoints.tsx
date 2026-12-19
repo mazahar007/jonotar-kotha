@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { bnNum } from '@/lib/time';
 
 import { useEffect, useState } from 'react';
@@ -113,7 +114,7 @@ export default function ProfilePoints({
       )}
 
       {loading ? (
-        <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>
+        <ListSkeleton rows={2} />
       ) : (
         <div className="mt-4 grid gap-3 md:grid-cols-2">
           {/* ➕ অর্জিত পয়েন্ট */}

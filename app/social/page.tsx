@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
+import { PageSkeleton } from '@/components/Skeleton';
 import SocialFeedClient from '@/components/SocialFeedClient';
+
+// Rendered per request so the page arrives with its content (not a "লোড হচ্ছে…" placeholder that waits for JavaScript).
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'সোশ্যাল মিডিয়া লাইভ পোস্ট — জনতার কথা',
@@ -9,7 +13,7 @@ export const metadata: Metadata = {
 
 export default function SocialPage() {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-7xl px-4 py-16 text-center text-sm text-ink-soft">লোড হচ্ছে…</main>}>
+    <Suspense fallback={<PageSkeleton />}>
       <SocialFeedClient />
     </Suspense>
   );

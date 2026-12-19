@@ -20,6 +20,7 @@ export function getStoredToken(): string | null {
 /** Tell every useMember() on the page (header, menus …) that login state changed. */
 const CHANGE_EVENT = 'jk-member-change';
 function announce() {
+  mePending = null;
   try {
     window.dispatchEvent(new Event(CHANGE_EVENT));
   } catch {
@@ -81,7 +82,29 @@ export async function loginMember(phone: string): Promise<MemberSelfPayload> {
   return data.member as MemberSelfPayload;
 }
 
-export async function fetchMe(): Promise<MemberSelfPayload | null> {
+/** The member saved in this browser at the last check — shown at once while a fresh check runs. */
+export function cachedMember(): MemberSelfPayload | null {
+  try {
+    if (!getStoredToken()) return null;
+    const raw = localStorage.getItem(MEMBER_KEY);
+    return raw ? (JSON.parse(raw) as MemberSelfPayload) : null;
+  } catch {
+    return null;
+  }
+}
+
+// Header, dashboard and menus all ask "who am I" when a page opens: one request answers them all.
+let mePending: Promise<MemberSelfPayload | null> | null = null;
+export function fetchMe(): Promise<MemberSelfPayload | null> {
+  if (!mePending) {
+    mePending = fetchMeNow().finally(() => {
+      setTimeout(() => (mePending = null), 1500);
+    });
+  }
+  return mePending;
+}
+
+async function fetchMeNow(): Promise<MemberSelfPayload | null> {
   if (!getStoredToken()) return null;
   const res = await call('/api/members/me');
   if (!res.ok) {
@@ -200,6 +223,10 @@ export function useMember() {
 
   useEffect(() => {
     let alive = true;
+    // Show the member saved in this browser right away (no "লোড হচ্ছে…"); the fresh check below corrects it.
+    const saved = getStoredToken() ? cachedMember() : null;
+    if (saved) setMember(saved);
+    else if (!getStoredToken()) setMember(null);
     const load = () =>
       fetchMe().then((m) => {
         if (alive) setMember(m);

@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getStoredToken } from '@/lib/member';
 import { IconSend } from './icons';
@@ -129,7 +130,7 @@ export default function ChatWindow({
       )}
       <div ref={listRef} className="flex-1 space-y-2 overflow-y-auto bg-overlay/40 p-3 sm:p-4">
         {msgs === null ? (
-          <p className="py-8 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>
+          <ListSkeleton rows={3} />
         ) : msgs.length === 0 ? (
           <p className="py-8 text-center text-sm text-ink-soft">
             {as === 'member' ? 'অ্যাডমিনকে আপনার প্রশ্ন বা সমস্যা লিখুন — উত্তর এখানেই আসবে।' : 'এখনো কোনো বার্তা নেই। প্রথম বার্তাটা পাঠান।'}

@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import BottomNav from '@/components/BottomNav';
@@ -48,7 +49,7 @@ export default function SurveysPage() {
         />
 
         <div className="mt-10 space-y-8">
-          {surveys === null && <p className="py-10 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>}
+          {surveys === null && <ListSkeleton rows={2} />}
           {surveys !== null && surveys.length === 0 && (
             <p className="rounded-2xl bg-surface border border-line p-8 text-center text-sm text-ink-soft">এখন কোনো সক্রিয় জরিপ নেই।</p>
           )}

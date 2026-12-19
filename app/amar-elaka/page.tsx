@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import BottomNav from '@/components/BottomNav';
@@ -47,7 +48,7 @@ export default function AmarElakaPage() {
           নিবন্ধিত সদস্যদের তথ্য থেকে স্বয়ংক্রিয়ভাবে তৈরি। এলাকা = সদস্যের নিজের দেওয়া বর্তমান এলাকা (GPS নয়)।
         </p>
 
-        {member === undefined && <p className="py-10 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>}
+        {member === undefined && <ListSkeleton />}
         {failed && <p className="mt-4 rounded-2xl bg-surface border border-line p-6 text-center text-sm text-ink-soft">তথ্য লোড করা যায়নি।</p>}
 
         {member && <div className="mt-4"><AmarElakaPanel /></div>}

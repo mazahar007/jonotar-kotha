@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { IconAlert, IconClock, IconDroplet, IconNav, IconPhone, IconUsers } from '@/components/icons';
@@ -77,7 +78,7 @@ export default function LiveShareViewer({ id }: { id: string }) {
   if (!data) {
     return (
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
-        <p className="py-10 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>
+        <ListSkeleton rows={2} />
       </main>
     );
   }

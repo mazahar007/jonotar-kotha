@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useCallback, useEffect, useState } from 'react';
 import { resolveVoterKey } from '@/lib/voter';
 import { COMMENT_MAX_LEN } from '@/lib/report-comments';
@@ -87,7 +88,7 @@ export default function ReportComments({ reportId }: { reportId: number }) {
         মন্তব্য <span className="text-sm font-semibold text-ink-soft">({comments.length})</span>
       </h2>
 
-      {loading && <p className="py-4 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>}
+      {loading && <ListSkeleton rows={2} />}
 
       {!loading && comments.length === 0 && (
         <p className="mt-3 rounded-xl bg-cream px-4 py-3 text-center text-sm text-ink-soft">

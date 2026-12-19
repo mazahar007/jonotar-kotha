@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton, PageSkeleton } from '@/components/Skeleton';
 import { areaFilled, areaMissing, isAreaComplete } from '@/lib/area-complete';
 import { setHeaderArea, useHeaderArea } from '@/lib/header-area';
 import Link from 'next/link';
@@ -151,7 +152,7 @@ function Dashboard() {
     ];
   }, [member, reports, areaDone]);
 
-  if (!member) return <main className="py-20 text-center text-sm text-ink-soft">লোড হচ্ছে…</main>;
+  if (!member) return <PageSkeleton />;
 
   const pct = Math.round((steps.filter((s) => s.done).length / steps.length) * 100);
   const firstName = member.name.split(/\s+/)[0];
@@ -909,7 +910,7 @@ function PhotosForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: S
 /* ---------------- আমার রিপোর্ট ---------------- */
 
 function MyReports({ reports, compact = false, onNew }: { reports: Report[] | null; compact?: boolean; onNew?: () => void }) {
-  if (reports === null) return <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>;
+  if (reports === null) return <ListSkeleton />;
   return (
     <div className="space-y-3">
       {!compact && (
@@ -1002,7 +1003,7 @@ function AccountPanel({ member, onSaved, onSettings }: { member: MemberSelfPaylo
 export default function DashboardPage() {
   return (
     <>
-      <Suspense fallback={<main className="py-20 text-center text-sm text-ink-soft">লোড হচ্ছে…</main>}>
+      <Suspense fallback={<PageSkeleton />}>
         <Dashboard />
       </Suspense>
       <BottomNav />
@@ -1039,7 +1040,7 @@ function MySurveys() {
     </Link>
   );
 
-  if (list === null) return <p className="py-8 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>;
+  if (list === null) return <ListSkeleton />;
   return (
     <div className="space-y-4" data-testid="my-surveys">
       {list.length === 0 ? (

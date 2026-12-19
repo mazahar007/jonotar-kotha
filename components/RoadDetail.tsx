@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import MediaPicker, { type MediaItem } from '@/components/MediaPicker';
@@ -127,7 +128,7 @@ export default function RoadDetail({ id }: { id: number }) {
   if (!road) {
     return (
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
-        <p className="py-10 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>
+        <ListSkeleton rows={3} />
       </main>
     );
   }

@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import CardSlider from '@/components/CardSlider';
@@ -197,7 +198,7 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
   const list = (
     <>
       {display === null ? (
-        <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>
+        <ListSkeleton rows={4} />
       ) : items !== null && items.length === 0 ? (
         <p className="rounded-2xl bg-surface border border-line p-6 text-center text-sm text-ink-soft">
           এই এলাকায় এখনো কোনো রোড বা মোড় যোগ হয়নি।

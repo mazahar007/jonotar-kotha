@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useCallback, useEffect, useState } from 'react';
 import { IconSend, IconShield } from '@/components/icons';
 import { getStoredToken } from '@/lib/member';
@@ -111,7 +112,7 @@ export default function TrustedContacts() {
       </p>
 
       {contacts === null ? (
-        <p className="py-4 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>
+        <ListSkeleton rows={2} />
       ) : (
         <>
           {contacts.length > 0 && (

@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { getStoredToken } from '@/lib/member';
@@ -29,7 +30,7 @@ export default function AmarElakaPanel({ embedded = false }: { embedded?: boolea
   }, []);
 
   if (failed) return <p className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-ink-soft">তথ্য লোড করা যায়নি।</p>;
-  if (!data) return <p className="py-8 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>;
+  if (!data) return <ListSkeleton />;
 
   return (
     <div className={embedded ? '' : ''}>

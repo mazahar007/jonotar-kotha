@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { IconAlert } from './icons';
@@ -38,7 +39,7 @@ export default function BroadcastDetail({ id }: { id: number }) {
         ঘোষণাটি পাওয়া যায়নি। <Link href="/broadcasts" className="font-bold text-brand">সব ঘোষণা দেখুন</Link>
       </p>
     );
-  if (!b) return <p className="py-10 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>;
+  if (!b) return <ListSkeleton rows={2} />;
 
   const active = new Date(b.expires_at).getTime() > Date.now();
   return (

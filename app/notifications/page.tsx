@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import BottomNav from '@/components/BottomNav';
@@ -69,7 +70,7 @@ export default function NotificationsPage() {
         />
 
         {loading ? (
-          <p className="py-10 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>
+          <ListSkeleton rows={4} />
         ) : items.length === 0 ? (
           <p className="mt-6 rounded-2xl bg-surface border border-line p-8 text-center text-sm text-ink-soft">
             এখনো কোনো নোটিফিকেশন নেই।
