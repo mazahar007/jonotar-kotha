@@ -18,10 +18,16 @@ export interface SiteSettings {
   site_name: string;
   /** footer line; {year} becomes the current year */
   footer_text: string;
+  /** text under the logo on the footer's left side */
+  footer_blurb: string;
   /** line height of every big headline, e.g. '1.2' (admin → হোম সেকশন) */
   heading_lh: string;
   /** '1' = show the date/clock bar above the header, '0' = hide it */
   show_clock: string;
+  /** the theme visitors see first: 'dark' | 'light' | 'system' (follow the phone/computer) */
+  theme_default: string;
+  /** '1' = visitors may switch dark/light (their choice is remembered); '0' = everyone sees theme_default */
+  theme_switch: string;
   /** seconds the hero ring's light takes for one turn (5–120) */
   orbit_seconds: string;
   hero_badge: string;
@@ -47,8 +53,11 @@ export interface SiteSettings {
 export const DEFAULT_SETTINGS: SiteSettings = {
   site_name: 'জনতার কথা',
   footer_text: 'Jonotar Kotha | জনতার কথা {year}',
+  footer_blurb: 'ময়মনসিংহের নাগরিক নিরাপত্তা ও সমস্যা রিপোর্টিং প্ল্যাটফর্ম। সমস্যা জানান, রোডের অবস্থা দেখুন, জরুরি মুহূর্তে SOS — সব এক জায়গায়।',
   heading_lh: '1.2',
   show_clock: '1',
+  theme_default: 'dark',
+  theme_switch: '1',
   orbit_seconds: '30',
   hero_badge: 'সেবা চালু আছে আপনার এলাকায়',
   hero_line1: 'জনতার কথা',
@@ -74,8 +83,11 @@ export const DEFAULT_SETTINGS: SiteSettings = {
 const STRING_KEYS = [
   'site_name',
   'footer_text',
+  'footer_blurb',
   'heading_lh',
   'show_clock',
+  'theme_default',
+  'theme_switch',
   'orbit_seconds',
   'hero_badge',
   'hero_line1',
@@ -202,7 +214,7 @@ export async function updateSettings(patch: Record<string, unknown>): Promise<Si
   for (const k of STRING_KEYS) {
     if (typeof patch[k] !== 'string') continue;
     const v = (patch[k] as string).trim();
-    rows.push({ key: k, value: LINK_KEYS.has(k) ? cleanLink(v) : k === 'heading_lh' ? cleanLh(v) : k === 'show_clock' ? (v === '0' ? '0' : '1') : k === 'orbit_seconds' ? cleanOrbit(v) : v.slice(0, 600) });
+    rows.push({ key: k, value: LINK_KEYS.has(k) ? cleanLink(v) : k === 'heading_lh' ? cleanLh(v) : k === 'show_clock' || k === 'theme_switch' ? (v === '0' ? '0' : '1') : k === 'theme_default' ? (v === 'light' || v === 'system' ? v : 'dark') : k === 'orbit_seconds' ? cleanOrbit(v) : v.slice(0, 600) });
   }
   for (const k of JSON_KEYS) {
     if (patch[k] !== undefined) rows.push({ key: k, value: JSON.stringify(patch[k]) });

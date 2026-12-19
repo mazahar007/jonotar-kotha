@@ -88,6 +88,18 @@ export default function AdminSettings() {
           <input value={form.site_name} onChange={(e) => set('site_name', e.target.value)} className={inputCls} />
         </label>
         <label className="mt-3 block">
+          <span className="mb-1 block text-xs font-bold text-ink-soft">ফুটারের বাম পাশের লেখা (লোগোর নিচে)</span>
+          <textarea
+            value={form.footer_blurb}
+            onChange={(e) => set('footer_blurb', e.target.value)}
+            rows={3}
+            maxLength={600}
+            className={`${inputCls} py-2`}
+            data-testid="settings-footer-blurb"
+          />
+          <span className="mt-1 block text-[11px] text-ink-soft">নতুন লাইন দিলে ফুটারেও নতুন লাইনে দেখাবে। ফাঁকা রাখলে ডিফল্ট লেখা দেখাবে।</span>
+        </label>
+        <label className="mt-3 block">
           <span className="mb-1 block text-xs font-bold text-ink-soft">ফুটারের লেখা (সবার নিচে)</span>
           <input
             value={form.footer_text}
@@ -113,6 +125,35 @@ export default function AdminSettings() {
             <span className="text-[11px] text-ink-soft">বাংলাদেশের সময়ে, সব পাবলিক পেজে। বন্ধ করলে বারটা পুরো সরে যায়; সেভ করার পর সাইটে কয়েক সেকেন্ডের মধ্যে কাজ করে।</span>
           </span>
         </label>
+        <div className="mt-4 rounded-xl border border-line bg-overlay p-3" data-testid="settings-theme">
+          <b className="block text-sm text-ink">🌗 ডার্ক / লাইট মোড</b>
+          <span className="mt-2 block text-xs font-bold text-ink-soft">নতুন ভিজিটর প্রথমে কোনটা দেখবেন (ডিফল্ট)</span>
+          <span className="mt-1 flex flex-wrap gap-2">
+            {[
+              ['dark', '🌙 ডার্ক'],
+              ['light', '☀️ লাইট'],
+              ['system', '📱 ডিভাইস যেটা ব্যবহার করে'],
+            ].map(([v, l]) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => set('theme_default', v)}
+                aria-pressed={form.theme_default === v}
+                className={`rounded-xl px-4 py-2 text-sm font-bold transition ${form.theme_default === v ? 'bg-brand text-white' : 'border border-line bg-surface text-ink-soft'}`}
+                data-testid={`theme-default-${v}`}
+              >
+                {l}
+              </button>
+            ))}
+          </span>
+          <label className="mt-3 flex items-start gap-3">
+            <input type="checkbox" checked={form.theme_switch !== '0'} onChange={(e) => set('theme_switch', e.target.checked ? '1' : '0')} className="mt-0.5 h-4 w-4 accent-[var(--color-brand)]" data-testid="theme-switch" />
+            <span>
+              <b className="block text-sm text-ink">ভিজিটর নিজে ডার্ক/লাইট বদলাতে পারবেন (হেডারে ☀️/🌙 বোতাম)</b>
+              <span className="text-[11px] text-ink-soft">বন্ধ করলে বোতামটা সরে যায়, সবাই ওপরের ডিফল্ট মোডই দেখবেন। চালু থাকলে যিনি একবার নিজে বদলেছেন তাঁর বাছাইটাই মনে থাকে — যাঁরা কখনো বদলাননি তাঁরা ডিফল্ট দেখেন। এডমিন প্যানেল সবসময় লাইট।</span>
+            </span>
+          </label>
+        </div>
         <label className="mt-4 block rounded-xl border border-line bg-overlay p-3">
           <b className="block text-sm text-ink">💫 হিরোর রিংয়ের আলো — এক পাক ঘুরতে কত সেকেন্ড</b>
           <span className="mt-2 flex items-center gap-3">

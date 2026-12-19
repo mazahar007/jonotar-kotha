@@ -13,12 +13,17 @@ export default function ForceLightTheme() {
     root.classList.remove('dark');
     return () => {
       let t: string | null = null;
+      let cfg: { d?: string; s?: string } = {};
       try {
         t = localStorage.getItem('jk-theme');
+        cfg = JSON.parse(localStorage.getItem('jk_theme_cfg') || '{}');
       } catch {
         /* ignore */
       }
-      root.classList.toggle('dark', t !== 'light');
+      const saved = cfg.s === '0' ? null : t;
+      const d = cfg.d === 'light' || cfg.d === 'system' ? cfg.d : 'dark';
+      const dark = saved === 'light' ? false : saved === 'dark' ? true : d === 'light' ? false : d === 'system' ? !window.matchMedia('(prefers-color-scheme: light)').matches : true;
+      root.classList.toggle('dark', dark);
     };
   }, []);
   return null;

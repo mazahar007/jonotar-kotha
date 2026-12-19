@@ -831,6 +831,8 @@ select.input-dark option {
 
 /* headline line height, set in admin → হোম সেকশন (read from the saved choice before first paint) */
 :root { --head-lh: 1.2; --clock-h: 0px; }
+/* the admin turned the dark/light switch off */
+html[data-theme-lock='1'] [data-theme-toggle] { display: none !important; }
 body { padding-top: var(--clock-h); }
 
 /* brand logo: one image per theme */

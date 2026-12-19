@@ -41,6 +41,7 @@ export function SiteFooterAuto() {
   const [siteName, setSiteName] = useState(DEFAULT_SETTINGS.site_name);
   const [numbers, setNumbers] = useState<EmergencyNumber[]>(DEFAULT_SETTINGS.emergency_numbers);
   const [footerText, setFooterText] = useState(DEFAULT_SETTINGS.footer_text);
+  const [blurb, setBlurb] = useState(DEFAULT_SETTINGS.footer_blurb);
   const show = isInner(pathname);
 
   useEffect(() => {
@@ -52,6 +53,7 @@ export function SiteFooterAuto() {
         if (!alive || !s) return;
         if (typeof s.site_name === 'string' && s.site_name) setSiteName(s.site_name);
         if (typeof s.footer_text === 'string' && s.footer_text) setFooterText(s.footer_text);
+        if (typeof s.footer_blurb === 'string' && s.footer_blurb) setBlurb(s.footer_blurb);
         if (Array.isArray(s.emergency_numbers) && s.emergency_numbers.length > 0) setNumbers(s.emergency_numbers);
       })
       .catch(() => {});
@@ -63,7 +65,7 @@ export function SiteFooterAuto() {
   if (!show) return null;
   return (
     <div className="mt-12">
-      <SiteFooter siteName={siteName} numbers={numbers} footerText={footerText} />
+      <SiteFooter siteName={siteName} numbers={numbers} footerText={footerText} blurb={blurb} />
     </div>
   );
 }

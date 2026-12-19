@@ -43,6 +43,7 @@ export default function ThemeToggle() {
       onClick={toggle}
       aria-label={dark ? 'লাইট মোড চালু করুন' : 'ডার্ক মোড চালু করুন'}
       title={dark ? 'লাইট মোড' : 'ডার্ক মোড'}
+      data-theme-toggle
       className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-soft transition hover:bg-overlay hover:text-ink"
     >
       {dark ? (

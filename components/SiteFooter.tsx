@@ -10,7 +10,7 @@ import FooterColumns from './FooterColumns';
  * (logo, blurb, quick-call chips in place of social icons) + three link
  * columns, then a hairline bottom bar.
  */
-export default function SiteFooter({ siteName, numbers, footerText }: { siteName: string; numbers: EmergencyNumber[]; footerText?: string }) {
+export default function SiteFooter({ siteName, numbers, footerText, blurb }: { siteName: string; numbers: EmergencyNumber[]; footerText?: string; blurb?: string }) {
   const line = (footerText || DEFAULT_SETTINGS.footer_text).replace(/\{year\}/g, String(new Date().getFullYear()));
   return (
     <footer className="site-footer section-fullbleed relative overflow-hidden" aria-labelledby="footer-heading">
@@ -24,9 +24,8 @@ export default function SiteFooter({ siteName, numbers, footerText }: { siteName
               <BrandLogo className="h-12 w-12" />
               <BrandName name={siteName} className="text-2xl font-extrabold text-ink" />
             </Link>
-            <p className="max-w-xs text-sm leading-7 text-ink-soft">
-              ময়মনসিংহের নাগরিক নিরাপত্তা ও সমস্যা রিপোর্টিং প্ল্যাটফর্ম। সমস্যা জানান, রোডের অবস্থা দেখুন,
-              জরুরি মুহূর্তে SOS — সব এক জায়গায়।
+            <p className="max-w-xs whitespace-pre-line text-sm leading-7 text-ink-soft" data-testid="footer-blurb">
+              {blurb || DEFAULT_SETTINGS.footer_blurb}
             </p>
             {/* Emergency numbers — clearly visible but in the footer's quiet style. */}
             <div className="sm:max-w-md" data-testid="footer-emergency">

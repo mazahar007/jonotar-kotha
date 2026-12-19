@@ -30,6 +30,7 @@ export default function HomeFeed({
   categories,
   siteName,
   footerText,
+  footerBlurb,
   emergencyNumbers,
   sections = DEFAULT_HOME_SECTIONS,
 }: {
@@ -38,6 +39,7 @@ export default function HomeFeed({
   categories: Category[];
   siteName: string;
   footerText?: string;
+  footerBlurb?: string;
   emergencyNumbers: EmergencyNumber[];
   /** order, visibility and headings from admin → হোম সেকশন */
   sections?: HomeSectionConfig[];
@@ -75,7 +77,7 @@ export default function HomeFeed({
   return (
     <>
       {blocks}
-      <SiteFooter siteName={siteName} numbers={emergencyNumbers} footerText={footerText} />
+      <SiteFooter siteName={siteName} numbers={emergencyNumbers} footerText={footerText} blurb={footerBlurb} />
     </>
   );
 }
