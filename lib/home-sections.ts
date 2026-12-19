@@ -150,6 +150,11 @@ export function cleanHomeSections(raw: unknown): HomeSectionConfig[] {
       if (!KEYS.includes(key as HomeSectionKey)) continue;
       seen.add(key);
       const d = DEFAULT_HOME_SECTIONS.find((s) => s.key === key)!;
+      // the banner saved before it had editable text kept empty title/subtext: show its normal text
+      if (key === 'emergency' && !('button_text' in o)) {
+        out.push({ ...d, visible: typeof o.visible === 'boolean' ? o.visible : true });
+        continue;
+      }
       out.push({
         key: d.key,
         visible: typeof o.visible === 'boolean' ? o.visible : true,
