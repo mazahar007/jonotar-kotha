@@ -11,6 +11,7 @@ export default function AdminFooterMenu() {
   const [cols, setCols] = useState<FooterColumn[] | null>(null);
   const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState(false);
+  const [openCol, setOpenCol] = useState<number | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
@@ -71,16 +72,27 @@ export default function AdminFooterMenu() {
 
       <div className="grid gap-3 lg:grid-cols-3">
         {cols.map((c, ci) => (
-          <div key={ci} className="space-y-2 rounded-2xl border border-line bg-surface p-3" data-testid="footer-col">
+          <div key={ci} className={`space-y-2 rounded-2xl border p-3 transition ${openCol === ci ? 'border-brand/60 bg-brand/[0.06] shadow-lg ring-2 ring-brand/20' : 'border-line bg-surface'}`} data-testid="footer-col">
             <div className="flex items-center gap-1.5">
-              <input value={c.title} onChange={(e) => setCol(ci, { ...c, title: e.target.value })} placeholder="কলামের নাম" maxLength={40} className={`${inputCls} font-bold`} data-testid="footer-col-title" />
+              {openCol === ci ? (
+                <input value={c.title} onChange={(e) => setCol(ci, { ...c, title: e.target.value })} placeholder="কলামের নাম" maxLength={40} className={`${inputCls} font-bold`} data-testid="footer-col-title" />
+              ) : (
+                <button type="button" onClick={() => setOpenCol(ci)} className="min-w-0 flex-1 text-left" data-testid="footer-col-toggle">
+                  <span className="block truncate text-sm font-bold text-ink">{c.title || 'নাম নেই'}</span>
+                  <span className="block truncate text-[11px] text-ink-soft">{c.links.length}টা লিংক{c.links.length ? ` — ${c.links.slice(0, 3).map((l) => l.label).join(', ')}…` : ''}</span>
+                </button>
+              )}
               <button type="button" aria-label="বাঁয়ে" disabled={ci === 0} onClick={() => moveCol(ci, -1)} className="rounded-lg px-2 py-1 text-ink-soft hover:bg-overlay disabled:opacity-30">
                 ←
               </button>
               <button type="button" aria-label="ডানে" disabled={ci === cols.length - 1} onClick={() => moveCol(ci, 1)} className="rounded-lg px-2 py-1 text-ink-soft hover:bg-overlay disabled:opacity-30">
                 →
               </button>
+              <button type="button" onClick={() => setOpenCol(openCol === ci ? null : ci)} className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-bold ${openCol === ci ? 'bg-brand text-white' : 'text-ink-soft hover:bg-overlay'}`}>
+                {openCol === ci ? '▲ বন্ধ' : '✎ এডিট'}
+              </button>
             </div>
+            {openCol === ci && (<>
             <ul className="space-y-1.5">
               {c.links.map((l, li) => {
                 const hb = !cleanNavHref(l.href);
@@ -127,6 +139,7 @@ export default function AdminFooterMenu() {
                 কলাম মুছুন
               </button>
             </div>
+            </>)}
           </div>
         ))}
       </div>
@@ -135,7 +148,10 @@ export default function AdminFooterMenu() {
         <button
           type="button"
           disabled={cols.length >= MAX_FOOTER_COLUMNS}
-          onClick={() => setCols([...cols, { title: 'নতুন কলাম', links: [] }])}
+          onClick={() => {
+            setCols([...cols, { title: 'নতুন কলাম', links: [] }]);
+            setOpenCol(cols.length);
+          }}
           className="rounded-xl border border-line bg-surface px-4 py-2 text-sm font-bold text-ink disabled:opacity-40"
           data-testid="footer-col-add"
         >

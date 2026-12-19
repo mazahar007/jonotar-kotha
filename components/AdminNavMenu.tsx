@@ -23,6 +23,7 @@ export default function AdminNavMenu() {
   const [busy, setBusy] = useState(false);
   const [drag, setDrag] = useState<number | null>(null);
   const [pick, setPick] = useState('');
+  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     fetch(`/api/nav-menu?fresh=${Date.now()}`)
@@ -47,7 +48,9 @@ export default function AdminNavMenu() {
   };
   const add = (label: string, href: string) => {
     if (list.length >= MAX_NAV) return setMsg({ ok: false, text: `সর্বোচ্চ ${MAX_NAV}টা লিংক` });
-    setList([...list, { id: newId(), label, href, place: 'more', tablet: false, phone: true, visible: true }]);
+    const id = newId();
+    setList([...list, { id, label, href, place: 'more', tablet: false, phone: true, visible: true }]);
+    setOpenId(id);
   };
 
   async function save() {
@@ -96,41 +99,47 @@ export default function AdminNavMenu() {
         </div>
       </div>
 
+      <div className="flex flex-wrap gap-2 text-xs">
+        <button type="button" onClick={() => setOpenId(null)} className="rounded-lg border border-line px-3 py-1.5 font-bold text-ink-soft hover:bg-overlay">
+          সব বন্ধ করুন
+        </button>
+        <span className="py-1.5 text-ink-soft">লিংকের সারিতে চাপলে শুধু সেটাই খোলে — সেখানে নাম, লিংক আর কোথায় দেখাবে বদলাতে পারবেন।</span>
+      </div>
+
       <ol className="space-y-2">
         {list.map((x, i) => {
-          const hrefBad = !cleanNavHref(x.href);
+          const hrefBad = !cleanNavHref(x.href) || !x.label.trim();
+          const open = openId === x.id;
           return (
             <li
               key={x.id}
-              draggable
+              draggable={!open}
               onDragStart={() => setDrag(i)}
               onDragOver={(e) => e.preventDefault()}
               onDrop={() => {
                 if (drag !== null) move(drag, i);
                 setDrag(null);
               }}
-              className={`rounded-2xl border bg-surface p-3 ${drag === i ? 'opacity-40' : ''} ${x.visible ? 'border-line' : 'border-line opacity-60'}`}
+              className={`overflow-hidden rounded-2xl border bg-surface transition ${drag === i ? 'opacity-40' : ''} ${open ? 'border-brand/60 bg-brand/[0.06] shadow-lg ring-2 ring-brand/20' : hrefBad ? 'border-red-500' : 'border-line'} ${x.visible ? '' : 'opacity-60'}`}
               data-testid="nav-row"
             >
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-2 p-2.5">
                 <span className="cursor-grab select-none px-1 text-lg text-ink-soft" title="টেনে সরান" aria-hidden>
                   ⠿
                 </span>
                 <span className="w-5 text-center text-xs font-bold text-ink-soft">{i + 1}</span>
-                <input value={x.label} onChange={(e) => patch(i, { label: e.target.value })} placeholder="নাম" maxLength={40} className={`${inputCls} w-40 flex-1 sm:flex-none`} aria-label="নাম" data-testid="nav-label" />
-                <input
-                  value={x.href}
-                  onChange={(e) => patch(i, { href: e.target.value })}
-                  placeholder="/page বা https://…"
-                  className={`${inputCls} min-w-0 flex-1 ${hrefBad ? 'border-red-500' : ''}`}
-                  aria-label="লিংক"
-                  data-testid="nav-href"
-                />
-                <select value={x.place} onChange={(e) => patch(i, { place: e.target.value as NavItem['place'] })} className={`${inputCls} w-auto`} aria-label="কোথায়">
-                  <option value="main">ওপরের সারি</option>
-                  <option value="more">☰ মেনুর ভেতরে</option>
-                </select>
-                <div className="flex flex-col">
+                <button type="button" onClick={() => setOpenId(open ? null : x.id)} aria-expanded={open} className="min-w-0 flex-1 text-left" data-testid="nav-toggle">
+                  <span className="block truncate text-sm font-bold text-ink">{x.label || 'নাম নেই'}</span>
+                  <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-soft">
+                    <span className="max-w-[16rem] truncate">{x.href}</span>
+                    <span className="rounded-full bg-overlay px-2 py-0.5 font-semibold">{x.place === 'main' ? 'ওপরের সারি' : '☰ মেনুতে'}</span>
+                    {x.tablet && <span className="rounded-full bg-overlay px-2 py-0.5 font-semibold">ট্যাবলেট</span>}
+                    {!x.phone && <span className="rounded-full bg-overlay px-2 py-0.5 font-semibold">ফোনে নেই</span>}
+                    {!x.visible && <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-bold text-amber-600">লুকানো</span>}
+                    {hrefBad && <span className="font-bold text-red-500">ঠিক করুন</span>}
+                  </span>
+                </button>
+                <div className="flex shrink-0 flex-col">
                   <button type="button" aria-label="উপরে" disabled={i === 0} onClick={() => move(i, i - 1)} className="rounded px-2 text-sm text-ink-soft hover:bg-overlay disabled:opacity-30">
                     ↑
                   </button>
@@ -138,22 +147,47 @@ export default function AdminNavMenu() {
                     ↓
                   </button>
                 </div>
-              </div>
-              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 pl-9 text-xs font-semibold text-ink-soft">
-                <label className="flex items-center gap-1">
-                  <input type="checkbox" checked={x.visible} onChange={(e) => patch(i, { visible: e.target.checked })} className="h-4 w-4" /> দেখান
-                </label>
-                <label className="flex items-center gap-1">
-                  <input type="checkbox" checked={x.tablet} onChange={(e) => patch(i, { tablet: e.target.checked })} className="h-4 w-4" /> ট্যাবলেট
-                </label>
-                <label className="flex items-center gap-1">
-                  <input type="checkbox" checked={x.phone} onChange={(e) => patch(i, { phone: e.target.checked })} className="h-4 w-4" /> মোবাইল মেনু
-                </label>
-                {hrefBad && <span className="text-red-500">লিংক / দিয়ে (যেমন /bazar) বা https:// দিয়ে শুরু হবে</span>}
-                <button type="button" onClick={() => confirm(`"${x.label}" মুছবেন?`) && setList(list.filter((_, j) => j !== i))} className="ml-auto rounded-lg px-2 py-1 font-bold text-red-500 hover:bg-red-500/10" data-testid="nav-delete">
-                  মুছুন
+                <button type="button" onClick={() => setOpenId(open ? null : x.id)} className={`shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-bold transition ${open ? 'bg-brand text-white' : 'text-ink-soft hover:bg-overlay'}`}>
+                  {open ? '▲ বন্ধ' : '✎ এডিট'}
                 </button>
               </div>
+
+              {open && (
+                <div className="space-y-3 border-t border-brand/30 p-3">
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-bold text-ink-soft">নাম</span>
+                      <input value={x.label} onChange={(e) => patch(i, { label: e.target.value })} placeholder="নাম" maxLength={40} className={inputCls} data-testid="nav-label" />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-bold text-ink-soft">লিংক</span>
+                      <input value={x.href} onChange={(e) => patch(i, { href: e.target.value })} placeholder="/page বা https://…" className={`${inputCls} ${!cleanNavHref(x.href) ? 'border-red-500' : ''}`} data-testid="nav-href" />
+                      {!cleanNavHref(x.href) && <span className="mt-1 block text-[11px] font-semibold text-red-500">লিংক / দিয়ে (যেমন /bazar) বা https:// দিয়ে শুরু হবে</span>}
+                    </label>
+                    <label className="block sm:col-span-2">
+                      <span className="mb-1 block text-xs font-bold text-ink-soft">কোথায় দেখাবে</span>
+                      <select value={x.place} onChange={(e) => patch(i, { place: e.target.value as NavItem['place'] })} className={inputCls}>
+                        <option value="main">ওপরের সারি</option>
+                        <option value="more">☰ মেনুর ভেতরে</option>
+                      </select>
+                    </label>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold text-ink">
+                    <label className="flex items-center gap-1.5">
+                      <input type="checkbox" checked={x.visible} onChange={(e) => patch(i, { visible: e.target.checked })} className="h-4 w-4" /> দেখান
+                    </label>
+                    <label className="flex items-center gap-1.5">
+                      <input type="checkbox" checked={x.tablet} onChange={(e) => patch(i, { tablet: e.target.checked })} className="h-4 w-4" /> ট্যাবলেট
+                    </label>
+                    <label className="flex items-center gap-1.5">
+                      <input type="checkbox" checked={x.phone} onChange={(e) => patch(i, { phone: e.target.checked })} className="h-4 w-4" /> মোবাইল মেনু
+                    </label>
+                    <button type="button" onClick={() => confirm(`"${x.label}" মুছবেন?`) && setList(list.filter((_, j) => j !== i))} className="ml-auto rounded-lg px-3 py-1.5 font-bold text-red-500 hover:bg-red-500/10" data-testid="nav-delete">
+                      মুছুন
+                    </button>
+                  </div>
+                </div>
+              )}
             </li>
           );
         })}
