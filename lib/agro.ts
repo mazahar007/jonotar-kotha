@@ -675,3 +675,107 @@ export async function agroMeta(listingId: number, viewer: number | null): Promis
   await Promise.all(jobs);
   return out;
 }
+
+
+/** demo-store seller stats (no database) */
+export function sellerStatsDemo(memberId: number): { avg: number | null; count: number; verified: boolean } {
+  const d = demo();
+  const rs = d.ratings.filter((r) => r.seller_id === memberId);
+  return { avg: rs.length ? Math.round((rs.reduce((s, r) => s + r.stars, 0) / rs.length) * 10) / 10 : null, count: rs.length, verified: d.verified.has(memberId) };
+}
+
+/** Admin: find a member by name, username, phone or id — to give a badge or make them an advisor. */
+export async function searchMembers(q: string): Promise<{ id: number; name: string; username: string | null; place: string; phone_tail: string | null }[]> {
+  const s = q.trim().slice(0, 40);
+  if (s.length < 1) return [];
+  const supa = getSupabase();
+  type Row = { id: number; name: string; username?: string | null; phone?: string | null; current_upazila_id?: number | null; home_upazila_id?: number | null };
+  let rows: Row[];
+  if (!supa) {
+    const l = s.toLowerCase();
+    rows = (demoDb().members as unknown as Row[]).filter((m) => String(m.id) === s || m.name.toLowerCase().includes(l) || (m.username ?? '').toLowerCase().includes(l) || (m.phone ?? '').includes(s)).slice(0, 8);
+  } else {
+    const safe = s.replace(/[%_,()]/g, ' ');
+    const digits = s.replace(/\D/g, '');
+    const ors = [`name.ilike.%${safe}%`, `username.ilike.%${safe}%`];
+    if (digits.length >= 3) ors.push(`phone.ilike.%${digits}%`);
+    if (/^\d{1,9}$/.test(s)) ors.push(`id.eq.${s}`);
+    const { data } = await supa.from('members').select('id,name,username,phone,current_upazila_id,home_upazila_id').or(ors.join(',')).limit(8);
+    rows = (data ?? []) as Row[];
+  }
+  const { getUpazilas } = await import('./store');
+  const upas = await getUpazilas().catch(() => []);
+  return rows.map((m) => ({
+    id: m.id,
+    name: m.name,
+    username: m.username ?? null,
+    place: upas.find((u) => u.id === (m.current_upazila_id ?? m.home_upazila_id))?.name_bn ?? '',
+    phone_tail: m.phone ? `…${String(m.phone).slice(-3)}` : null,
+  }));
+}
+
+
+export interface SellerRow {
+  member_id: number;
+  name: string | null;
+  place: string;
+  ads: number;
+  avg: number | null;
+  count: number;
+  verified: boolean;
+}
+
+/** Admin: sellers (members with approved agro / group-sale ads) with ad count, rating and badge. Keyset-paged by member id; or search by name/phone/id. */
+export async function listSellers(o: { q?: string; cursor?: number | null }): Promise<{ rows: SellerRow[]; next: string | null }> {
+  const q = (o.q ?? '').trim();
+  const supa = getSupabase();
+  const { getUpazilas } = await import('./store');
+  const upas = await getUpazilas().catch(() => []);
+  type Base = { member_id: number; ads: number; avg: number | null; count: number; verified: boolean };
+  let base: Base[] = [];
+  let next: string | null = null;
+  const LIM = 30;
+  if (q) {
+    const found = await searchMembers(q);
+    const ids = found.map((m) => m.id);
+    if (!ids.length) return { rows: [], next: null };
+    if (!supa) {
+      const d = demo();
+      const { listListings } = await import('./listings');
+      const all = [...(await listListings({ kind: 'agro', status: 'approved', limit: 60 })).rows, ...(await listListings({ kind: 'coop', status: 'approved', limit: 60 })).rows];
+      base = ids.map((id) => ({ member_id: id, ads: all.filter((l) => l.member_id === id).length, ...(() => { const s = sellerStatsDemo(id); return { avg: s.avg, count: s.count, verified: s.verified }; })() })).filter((b) => b.ads > 0 || d.verified.has(b.member_id));
+    } else {
+      const [st, ads] = await Promise.all([
+        supa.rpc('agro_seller_stats', { ids }),
+        supa.from('listings').select('member_id').in('member_id', ids).in('kind', ['agro', 'coop']).eq('status', 'approved').limit(2000),
+      ]);
+      const cnt = new Map<number, number>();
+      for (const r of (ads.data ?? []) as { member_id: number }[]) cnt.set(r.member_id, (cnt.get(r.member_id) ?? 0) + 1);
+      base = ((st.data ?? []) as { seller_id: number; avg_stars: number | null; n: number; verified: boolean }[]).map((r) => ({ member_id: Number(r.seller_id), ads: cnt.get(Number(r.seller_id)) ?? 0, avg: r.avg_stars == null ? null : Number(r.avg_stars), count: r.n, verified: r.verified }));
+    }
+  } else if (!supa) {
+    const { listListings } = await import('./listings');
+    const all = [...(await listListings({ kind: 'agro', status: 'approved', limit: 60 })).rows, ...(await listListings({ kind: 'coop', status: 'approved', limit: 60 })).rows];
+    const ids = [...new Set(all.map((l) => l.member_id).filter((x): x is number => typeof x === 'number'))].sort((a, b) => a - b).filter((id) => !o.cursor || id > o.cursor);
+    base = ids.slice(0, LIM).map((id) => ({ member_id: id, ads: all.filter((l) => l.member_id === id).length, ...(() => { const s = sellerStatsDemo(id); return { avg: s.avg, count: s.count, verified: s.verified }; })() }));
+    if (ids.length > LIM) next = String(base[base.length - 1].member_id);
+  } else {
+    const { data, error } = await supa.rpc('agro_sellers', { after_id: o.cursor ?? 0, lim: LIM });
+    if (error) {
+      if (missing(error) || error.code === 'PGRST202') throw NEED_SQL;
+      throw new AgroError('তালিকা আনা যায়নি', 500);
+    }
+    base = ((data ?? []) as { member_id: number; ads: number; avg_stars: number | null; n: number; verified: boolean }[]).map((r) => ({ member_id: Number(r.member_id), ads: r.ads, avg: r.avg_stars == null ? null : Number(r.avg_stars), count: r.n, verified: r.verified }));
+    if (base.length === LIM) next = String(base[base.length - 1].member_id);
+  }
+  const nm = await names(base.map((b) => b.member_id));
+  const places = new Map<number, string>();
+  if (base.length) {
+    const ids = base.map((b) => b.member_id);
+    const rows: { id: number; current_upazila_id?: number | null; home_upazila_id?: number | null }[] = supa
+      ? (((await supa.from('members').select('id,current_upazila_id,home_upazila_id').in('id', ids)).data ?? []) as never)
+      : (demoDb().members as never);
+    for (const m of rows) if (ids.includes(m.id)) places.set(m.id, upas.find((u) => u.id === (m.current_upazila_id ?? m.home_upazila_id))?.name_bn ?? '');
+  }
+  return { rows: base.map((b) => ({ ...b, name: nm.get(b.member_id) ?? null, place: places.get(b.member_id) ?? '' })), next };
+}

@@ -75,6 +75,29 @@ export interface ListQuery {
 }
 
 export async function listListings(o: ListQuery): Promise<ListingPage> {
+  const page = await listListingsRaw(o);
+  if (o.kind === 'agro' || o.kind === 'coop') await attachSellers(page.rows);
+  return page;
+}
+
+/** One small indexed query for the whole page: each seller's average stars, rating count and verified badge. */
+async function attachSellers(rows: Listing[]): Promise<void> {
+  const ids = [...new Set(rows.map((r) => r.member_id).filter((x): x is number => typeof x === 'number'))];
+  if (!ids.length) return;
+  const supa = getSupabase();
+  const map = new Map<number, { avg: number | null; count: number; verified: boolean }>();
+  if (supa) {
+    const { data } = await supa.rpc('agro_seller_stats', { ids });
+    for (const r of (data ?? []) as { seller_id: number; avg_stars: number | null; n: number; verified: boolean }[])
+      map.set(Number(r.seller_id), { avg: r.avg_stars == null ? null : Number(r.avg_stars), count: r.n, verified: r.verified });
+  } else {
+    const { sellerStatsDemo } = await import('./agro');
+    for (const id of ids) map.set(id, sellerStatsDemo(id));
+  }
+  for (const r of rows) if (r.member_id && map.has(r.member_id)) r.seller = map.get(r.member_id)!;
+}
+
+async function listListingsRaw(o: ListQuery): Promise<ListingPage> {
   const limit = Math.min(60, Math.max(1, o.limit ?? LISTING_PAGE));
   const status = o.status ?? 'approved';
   const cur = decodeCursor(o.cursor);

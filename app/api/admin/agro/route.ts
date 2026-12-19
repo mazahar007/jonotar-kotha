@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server';
 import { err, ok, requireAdmin } from '@/lib/api';
 import {
   activeAlerts, AgroError, answerQuestion, createAlert, deleteAlert, deleteRating, listExperts, listQuestions, listVerified, moderate,
-  recentAnswers, recentRatings, setExpert, setVerified,
+  listSellers, recentAnswers, recentRatings, searchMembers, setExpert, setVerified,
 } from '@/lib/agro';
 
 export const dynamic = 'force-dynamic';
@@ -26,6 +26,10 @@ export async function GET(req: NextRequest) {
         return ok(await listVerified());
       case 'ratings':
         return ok(await recentRatings());
+      case 'sellers':
+        return ok(await listSellers({ q: sp.get('q') ?? '', cursor }));
+      case 'members':
+        return ok(await searchMembers(sp.get('q') ?? ''));
       default:
         return err('what লাগবে');
     }

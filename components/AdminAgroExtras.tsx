@@ -28,6 +28,59 @@ function Fold({ emoji, title, sub, children, testId }: { emoji: string; title: s
   );
 }
 
+
+type Found = { id: number; name: string; username: string | null; place: string; phone_tail: string | null };
+
+/** Type a name, username, phone or id → pick the member from the list (no need to know the id). */
+function MemberPicker({ onPick, placeholder = 'সদস্যের নাম, ইউজারনেম, ফোন বা আইডি লিখে খুঁজুন', testId }: { onPick: (m: Found) => void; placeholder?: string; testId?: string }) {
+  const [q, setQ] = useState('');
+  const [res, setRes] = useState<Found[] | null>(null);
+  useEffect(() => {
+    if (!q.trim()) return setRes(null);
+    const t = setTimeout(() => {
+      fetch(`/api/admin/agro?what=members&q=${encodeURIComponent(q.trim())}`)
+        .then((r) => r.json())
+        .then((d) => setRes(Array.isArray(d) ? d : []))
+        .catch(() => setRes([]));
+    }, 250);
+    return () => clearTimeout(t);
+  }, [q]);
+  return (
+    <div className="relative min-w-0 flex-1">
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} className={inputCls} data-testid={testId} />
+      {res && (
+        <ul className="absolute left-0 right-0 top-full z-20 mt-1 max-h-64 overflow-y-auto rounded-xl border border-line bg-surface p-1 shadow-xl">
+          {res.map((m) => (
+            <li key={m.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  onPick(m);
+                  setQ('');
+                  setRes(null);
+                }}
+                className="flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-overlay"
+                data-testid="member-result"
+              >
+                <span className="min-w-0">
+                  <b className="text-ink">{m.name}</b> {m.username && <span className="text-xs text-ink-soft">@{m.username}</span>}
+                  <span className="block text-[11px] text-ink-soft">
+                    #{m.id}
+                    {m.place && ` · ${m.place}`}
+                    {m.phone_tail && ` · ফোন ${m.phone_tail}`}
+                  </span>
+                </span>
+                <span className="shrink-0 text-xs font-bold text-emerald-600">বাছুন</span>
+              </button>
+            </li>
+          ))}
+          {!res.length && <li className="px-3 py-3 text-sm text-ink-soft">কোনো সদস্য পাওয়া যায়নি</li>}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 /** Admin → এগ্রো বিজনেস হাব: seasonal alerts, Q&A moderation, advisors, verified sellers and ratings. */
 export default function AdminAgroExtras() {
   return (
@@ -137,7 +190,7 @@ function QA() {
   const [qs, setQs] = useState<Question[] | null>(null);
   const [as, setAs] = useState<Answer[] | null>(null);
   const [ex, setEx] = useState<{ member_id: number; title: string; name: string | null }[]>([]);
-  const [nw, setNw] = useState({ member_id: '', title: 'উপজেলা কৃষি কর্মকর্তা' });
+  const [nw, setNw] = useState({ member_id: '', name: '', title: 'উপজেলা কৃষি কর্মকর্তা' });
   const [replyTo, setReplyTo] = useState<number | null>(null);
   const [reply, setReply] = useState('');
   const [msg, setMsg] = useState('');
@@ -158,14 +211,20 @@ function QA() {
         <h4 className="mb-2 font-bold text-ink">যাচাইকৃত পরামর্শদাতা</h4>
         <p className="mb-2 text-xs text-ink-soft">এঁদের উত্তর সবার ওপরে সবুজ ব্যাজসহ দেখায়। সদস্যের আইডি এডমিন → সদস্য ট্যাবে পাবেন। অফিসিয়াল উত্তর দিতে নিচের প্রশ্নের পাশে “উত্তর দিন” চাপুন — সাইটে সদস্য হিসেবে লগইন থাকলে সেখান থেকে দেওয়া উত্তর আপনার সদস্য নামেই যায়।</p>
         <div className="flex flex-wrap gap-2">
-          <input value={nw.member_id} onChange={(e) => setNw({ ...nw, member_id: e.target.value })} placeholder="সদস্য আইডি" inputMode="numeric" className={`${inputCls} w-28`} data-testid="expert-id" />
+          {nw.member_id ? (
+            <span className="flex min-h-10 items-center gap-2 rounded-xl bg-emerald-500/12 px-3 text-sm font-bold text-ink" data-testid="expert-picked">
+              {nw.name} <button type="button" onClick={() => setNw({ ...nw, member_id: '', name: '' })} className="text-xs text-red-500" aria-label="বদলান">✕</button>
+            </span>
+          ) : (
+            <MemberPicker onPick={(m) => setNw({ ...nw, member_id: String(m.id), name: m.name })} testId="expert-search" />
+          )}
           <input value={nw.title} onChange={(e) => setNw({ ...nw, title: e.target.value })} placeholder="পদবি" className={`${inputCls} min-w-0 flex-1`} />
           <button
             onClick={async () => {
               setMsg('');
               const r = await post({ action: 'expert', member_id: Number(nw.member_id), title: nw.title });
               if (!r.ok) return setMsg((await r.json().catch(() => ({}))).error || 'হয়নি');
-              setNw({ ...nw, member_id: '' });
+              setNw({ ...nw, member_id: '', name: '' });
               load();
             }}
             className="rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white"
@@ -258,50 +317,117 @@ function QA() {
   );
 }
 
+type Seller = { member_id: number; name: string | null; place: string; ads: number; avg: number | null; count: number; verified: boolean };
+
 function Trust() {
-  const [vs, setVs] = useState<{ member_id: number; note: string; name: string | null }[]>([]);
+  const [rows, setRows] = useState<Seller[] | null>(null);
+  const [next, setNext] = useState<string | null>(null);
+  const [q, setQ] = useState('');
   const [rs, setRs] = useState<{ id: number; stars: number; comment: string; seller: string | null; rater: string | null; listing_id: number; created_at: string }[]>([]);
-  const [nw, setNw] = useState({ member_id: '', note: '' });
   const [msg, setMsg] = useState('');
-  const load = () => {
-    get('verified').then((d) => setVs(Array.isArray(d) ? d : [])).catch(() => setVs([]));
-    get('ratings').then((d) => setRs(Array.isArray(d) ? d : [])).catch(() => setRs([]));
+  const [busy, setBusy] = useState<number | null>(null);
+
+  const load = (query = q) => {
+    setRows(null);
+    fetch(`/api/admin/agro?what=sellers&q=${encodeURIComponent(query)}&fresh=${Date.now()}`)
+      .then((r) => r.json())
+      .then((d) => {
+        if (d?.error) setMsg(d.error);
+        setRows(d?.rows ?? []);
+        setNext(d?.next ?? null);
+      })
+      .catch(() => setRows([]));
   };
-  useEffect(load, []);
+  useEffect(() => {
+    const t = setTimeout(() => load(q), q ? 300 : 0);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [q]);
+  useEffect(() => {
+    get('ratings').then((d) => setRs(Array.isArray(d) ? d : [])).catch(() => setRs([]));
+  }, []);
+
+  async function more() {
+    if (!next) return;
+    const d = await fetch(`/api/admin/agro?what=sellers&cursor=${next}&fresh=${Date.now()}`).then((r) => r.json()).catch(() => null);
+    setRows((c) => [...(c ?? []), ...(d?.rows ?? [])]);
+    setNext(d?.next ?? null);
+  }
+  async function badge(id: number, on: boolean) {
+    setBusy(id);
+    setMsg('');
+    const r = await post({ action: 'verify', member_id: id, on });
+    setBusy(null);
+    if (!r.ok) return setMsg((await r.json().catch(() => ({}))).error || 'হয়নি');
+    setRows((c) => (c ?? []).map((x) => (x.member_id === id ? { ...x, verified: on } : x)));
+  }
+  async function giveToAnyone(m: Found) {
+    setMsg('');
+    const r = await post({ action: 'verify', member_id: m.id, on: true });
+    if (!r.ok) return setMsg((await r.json().catch(() => ({}))).error || 'হয়নি');
+    setMsg(`✅ ${m.name}-কে ব্যাজ দেওয়া হয়েছে`);
+    load('');
+    setQ('');
+  }
+
   return (
     <>
       <div>
-        <h4 className="mb-1 font-bold text-ink">যাচাইকৃত বিক্রেতা</h4>
-        <p className="mb-2 text-xs text-ink-soft">যাঁর পরিচয় ও লেনদেন আপনি যাচাই করেছেন, তাঁর বিজ্ঞাপনে “✓ যাচাইকৃত বিক্রেতা” ব্যাজ দেখাবে।</p>
-        <div className="flex flex-wrap gap-2">
-          <input value={nw.member_id} onChange={(e) => setNw({ ...nw, member_id: e.target.value })} placeholder="সদস্য আইডি" inputMode="numeric" className={`${inputCls} w-28`} data-testid="verify-id" />
-          <input value={nw.note} onChange={(e) => setNw({ ...nw, note: e.target.value })} placeholder="নোট (শুধু এডমিন দেখে)" className={`${inputCls} min-w-0 flex-1`} />
-          <button
-            onClick={async () => {
-              setMsg('');
-              const r = await post({ action: 'verify', member_id: Number(nw.member_id), note: nw.note, on: true });
-              if (!r.ok) return setMsg((await r.json().catch(() => ({}))).error || 'হয়নি');
-              setNw({ member_id: '', note: '' });
-              load();
-            }}
-            className="rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white"
-            data-testid="verify-add"
-          >
-            ব্যাজ দিন
-          </button>
-        </div>
-        {msg && <p className="mt-1 text-sm text-red-500">{msg}</p>}
-        <ul className="mt-2 flex flex-wrap gap-2">
-          {vs.map((v) => (
-            <li key={v.member_id} className="flex items-center gap-2 rounded-full bg-emerald-500/12 px-3 py-1 text-sm">
-              <b className="text-ink">✓ {v.name ?? `#${v.member_id}`}</b> {v.note && <span className="text-xs text-ink-soft">{v.note}</span>}
-              <button onClick={async () => (await post({ action: 'verify', member_id: v.member_id, on: false }), load())} className="text-xs font-bold text-red-500" aria-label="সরান">
-                ✕
-              </button>
+        <h4 className="mb-1 font-bold text-ink">বিক্রেতার তালিকা</h4>
+        <p className="mb-2 text-xs text-ink-soft">যাঁদের অনুমোদিত বিজ্ঞাপন বা যৌথ বিক্রির গ্রুপ আছে। গড় রেটিং ও রেটিংয়ের সংখ্যা দেখে “✓ ব্যাজ দিন” চাপুন — ওই বিক্রেতার বিজ্ঞাপনে “✓ যাচাইকৃত বিক্রেতা” দেখাবে।</p>
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 বিক্রেতার নাম, ফোন বা আইডি দিয়ে খুঁজুন" className={inputCls} data-testid="seller-search" />
+        {msg && <p className="mt-2 text-sm font-semibold text-ink">{msg}</p>}
+        <ul className="mt-2 divide-y divide-line rounded-2xl border border-line" data-testid="seller-list">
+          {rows === null && (
+            <li className="p-4">
+              <div className="h-12 animate-pulse rounded-xl bg-overlay" />
+            </li>
+          )}
+          {(rows ?? []).map((s) => (
+            <li key={s.member_id} className="flex flex-wrap items-center gap-3 p-3" data-testid="seller-row">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 font-bold text-emerald-600">{(s.name ?? '?').charAt(0)}</span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-1.5 font-bold text-ink">
+                  {s.name ?? `সদস্য #${s.member_id}`}
+                  {s.verified && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">✓ যাচাইকৃত</span>}
+                </span>
+                <span className="block text-xs text-ink-soft">
+                  #{s.member_id}
+                  {s.place && ` · ${s.place}`} · {bnNum(s.ads)}টি বিজ্ঞাপন ·{' '}
+                  {s.count ? (
+                    <>
+                      <span className="text-amber-500">{'★'.repeat(Math.round(s.avg ?? 0))}</span> {bnNum(s.avg ?? 0)} ({bnNum(s.count)}টি রেটিং)
+                    </>
+                  ) : (
+                    'রেটিং নেই'
+                  )}
+                </span>
+              </span>
+              {s.verified ? (
+                <button disabled={busy === s.member_id} onClick={() => badge(s.member_id, false)} className="rounded-xl border border-line px-3 py-1.5 text-xs font-bold text-red-500 disabled:opacity-50" data-testid="seller-unverify">
+                  ব্যাজ সরান
+                </button>
+              ) : (
+                <button disabled={busy === s.member_id} onClick={() => badge(s.member_id, true)} className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white disabled:opacity-50" data-testid="seller-verify">
+                  ✓ ব্যাজ দিন
+                </button>
+              )}
             </li>
           ))}
+          {rows && !rows.length && <li className="p-5 text-center text-sm text-ink-soft">{q ? 'এই নামে কোনো বিক্রেতা পাওয়া যায়নি' : 'এখনো কোনো বিক্রেতার অনুমোদিত বিজ্ঞাপন নেই'}</li>}
         </ul>
+        {next && !q && (
+          <button onClick={more} className="mt-2 rounded-xl border border-line px-4 py-2 text-sm font-bold text-ink hover:bg-overlay">
+            আরও দেখুন
+          </button>
+        )}
       </div>
+
+      <div>
+        <h4 className="mb-1 font-bold text-ink">বিজ্ঞাপন ছাড়া কাউকে ব্যাজ দিতে চান?</h4>
+        <MemberPicker onPick={giveToAnyone} testId="verify-search" />
+      </div>
+
       <div>
         <h4 className="mb-2 font-bold text-ink">সর্বশেষ রেটিং</h4>
         <ul className="divide-y divide-line rounded-2xl border border-line">
@@ -314,7 +440,7 @@ function Trust() {
                   দিয়েছেন {r.rater ?? 'সদস্য'} · বিজ্ঞাপন #{r.listing_id} · {timeAgoBn(r.created_at)}
                 </span>
               </span>
-              <button onClick={async () => confirm('রেটিংটা মুছবেন?') && (await post({ action: 'rating_delete', id: r.id }), load())} className="text-xs font-bold text-red-500">
+              <button onClick={async () => confirm('রেটিংটা মুছবেন?') && (await post({ action: 'rating_delete', id: r.id }), get('ratings').then((d) => setRs(Array.isArray(d) ? d : [])), load())} className="text-xs font-bold text-red-500">
                 মুছুন
               </button>
             </li>

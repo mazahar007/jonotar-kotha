@@ -108,6 +108,16 @@ export default function ListingCard({ l, onOpen }: { l: Listing; onOpen: (l: Lis
             {[e.product, e.target ? `লক্ষ্য ${bnNum(Number(e.target))} ${e.unit ?? ''}`.trim() : ''].filter(Boolean).join(' · ')}
           </span>
         )}
+        {(l.kind === 'agro' || l.kind === 'coop') && l.seller && (l.seller.count > 0 || l.seller.verified) && (
+          <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs" data-testid="card-seller">
+            {l.seller.count > 0 && (
+              <span className="font-semibold text-ink-soft">
+                <span className="text-amber-400">★</span> {bnNum(l.seller.avg ?? 0)} ({bnNum(l.seller.count)})
+              </span>
+            )}
+            {l.seller.verified && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">✓ যাচাইকৃত</span>}
+          </span>
+        )}
         {l.kind === 'agrosvc' && e.office && <span className="mt-1 text-sm font-semibold text-ink-soft">🏢 {String(e.office)}</span>}
         <span className="mt-auto flex items-center justify-between gap-2 pt-3 text-xs text-ink-soft">
           <span className="flex min-w-0 items-center gap-1">

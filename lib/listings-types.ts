@@ -246,6 +246,8 @@ export interface Listing {
   created_at: string;
   /** demo rows (no database) */
   sample?: boolean;
+  /** agro / group-sale ads: the seller's rating, shown on the card */
+  seller?: { avg: number | null; count: number; verified: boolean } | null;
 }
 
 export interface ListingPage {
