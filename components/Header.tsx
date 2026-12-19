@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useRef, useState } from 'react';
+import { DEFAULT_NAV, cleanNav, type NavItem } from '@/lib/nav-menu';
 import { IconHome, IconPin, IconUser } from './icons';
 import BrandLogo, { BrandName } from './BrandLogo';
 import { useHeaderArea } from '@/lib/header-area';
@@ -10,44 +11,7 @@ import NotificationBell from './NotificationBell';
 import { useMember, type MemberSelfPayload } from '@/lib/member';
 import ThemeToggle from './ThemeToggle';
 
-/** Primary desktop nav links (moved from the removed desktop sidebar). */
-const NAV_LINKS = [
-  { label: 'হোম', href: '/' },
-  { label: 'রিপোর্ট', href: '/reports' },
-  { label: 'রোড', href: '/roads' },
-  { label: 'রক্তদাতা', href: '/blood' },
-  { label: 'স্বাস্থ্য', href: '/health' },
-  { label: 'বাজারদর', href: '/bazar' },
-  { label: 'জরিপ', href: '/surveys' },
-  { label: 'SOS', href: '/sos' },
-];
-
-/** Shown in the header on tablets (first two always, third from md). */
-const TABLET_LINKS = [
-  { label: 'রিপোর্ট', href: '/reports' },
-  { label: 'স্বাস্থ্য', href: '/health' },
-  { label: 'বাজারদর', href: '/bazar' },
-];
-
-/**
- * Phase 21ah — links hidden from the MOBILE hamburger menu only
- * (user: "শুধু মোবাইল ভিউ এর জন্যে মেনু থেকে এই ৩টা অপশন বাদ দেও।
- * শুধু মোবাইল ভিউ। ওয়েবে থাকবে।"). These already live in the mobile
- * bottom nav, so the hamburger would just duplicate them.
- */
-const MOBILE_MENU_HIDDEN = new Set(['/blood', '/sos', '/map']);
-
-/** Secondary links inside the ☰ মেনু dropdown (moved from the removed sidebar). */
-const MENU_LINKS = [
-  { label: 'চাকরির বাজার', href: '/jobs' },
-  { label: 'এগ্রো বিজনেস হাব', href: '/agro' },
-  { label: 'ভ্রমণ গাইড', href: '/travel' },
-  { label: 'সোশ্যাল লাইভ', href: '/social' },
-  { label: 'ম্যাপ', href: '/map' },
-  { label: 'পরিবার', href: '/family' },
-  { label: 'আমার এলাকার মানুষ', href: '/amar-elaka' },
-  { label: 'প্রমাণ লকার', href: '/locker' },
-];
+// The menu lists come from admin → মেনু (lib/nav-menu.ts); DEFAULT_NAV until it loads.
 
 function ChevronDown({ className = '' }: { className?: string }) {
   return (
@@ -89,6 +53,33 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
       document.removeEventListener('keydown', onKey);
     };
   }, [menuOpen]);
+  // header menu from admin → মেনু: the last copy is kept in this browser so pages don't flicker
+  const [nav, setNav] = useState<NavItem[]>(DEFAULT_NAV);
+  useEffect(() => {
+    try {
+      const c = localStorage.getItem('jk_nav');
+      if (c) setNav(cleanNav(c));
+    } catch {
+      /* private mode */
+    }
+    fetch('/api/nav-menu')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!Array.isArray(d)) return;
+        setNav(cleanNav(d));
+        try {
+          localStorage.setItem('jk_nav', JSON.stringify(d));
+        } catch {
+          /* private mode */
+        }
+      })
+      .catch(() => {});
+  }, []);
+  const shown = nav.filter((x) => x.visible);
+  const NAV_LINKS = shown.filter((x) => x.place === 'main');
+  const MENU_LINKS = shown.filter((x) => x.place === 'more');
+  const TABLET_LINKS = shown.filter((x) => x.tablet);
+  const PHONE_LINKS = shown.filter((x) => x.phone);
   // undefined = still checking; null = logged out; otherwise the member.
   const { member } = useMember();
   const isActive = (href: string) =>
@@ -148,11 +139,11 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
         {/* tablets (sm–lg): a few main links in the spare space — 2 on small
             tablets, 3 from md; the rest stay in the ☰ menu */}
         <div className="hidden min-w-0 flex-1 items-center justify-center gap-0.5 sm:flex lg:hidden" data-testid="header-tablet-links">
-          {TABLET_LINKS.map((link, i) => {
+          {TABLET_LINKS.slice(0, 4).map((link, i) => {
             const active = isActive(link.href);
             return (
               <Link
-                key={link.href}
+                key={link.id}
                 href={link.href}
                 aria-current={active ? 'page' : undefined}
                 className={`${i < 2 ? 'inline-flex' : 'hidden md:inline-flex'} whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition ${
@@ -171,7 +162,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
             const active = isActive(link.href);
             return (
               <Link
-                key={link.href}
+                key={link.id}
                 href={link.href}
                 aria-current={active ? 'page' : undefined}
                 className={`whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition ${
@@ -186,7 +177,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
           })}
 
           {/* ☰ মেনু dropdown */}
-          <div className="group relative">
+          {MENU_LINKS.length > 0 && <div className="group relative">
             <button
               type="button"
               aria-haspopup="menu"
@@ -202,7 +193,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
                   const active = isActive(link.href);
                   return (
                     <Link
-                      key={link.href}
+                      key={link.id}
                       role="menuitem"
                       href={link.href}
                       className={`flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-medium transition ${
@@ -217,7 +208,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
                 })}
               </div>
             </div>
-          </div>
+          </div>}
         </div>
 
         {/* right cluster */}
@@ -247,15 +238,14 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
                     </Link>
                   </div>
                 )}
-                {[...NAV_LINKS, ...MENU_LINKS]
-                  .filter((link) => !MOBILE_MENU_HIDDEN.has(link.href))
+                {PHONE_LINKS
                   // guests already have হোম in the header; members start at হোম here
                   .filter((link) => !(member === null && link.href === '/'))
                   .map((link) => {
                   const active = isActive(link.href);
                   return (
                     <Link
-                      key={link.href}
+                      key={link.id}
                       href={link.href}
                       onClick={() => setMenuOpen(false)}
                       aria-current={active ? 'page' : undefined}
