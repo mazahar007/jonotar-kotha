@@ -6,3 +6,6 @@ create index if not exists idx_health_doctors_facility on health_doctors (facili
 create index if not exists idx_survey_responses_survey on survey_responses (survey_id, member_id);
 create index if not exists idx_members_current_district on members (current_district_id);
 create index if not exists idx_members_current_upazila on members (current_upazila_id);
+create index if not exists idx_member_messages_created on member_messages (created_at desc);
+create index if not exists idx_report_comments_created on report_comments (created_at desc);
+create index if not exists idx_sos_alerts_created on sos_alerts (created_at desc);

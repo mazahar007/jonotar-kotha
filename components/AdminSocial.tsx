@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { categoryOf, type SocialPost } from '@/lib/social';
 import { bnNum, timeAgoBn } from '@/lib/time';
@@ -131,7 +132,7 @@ export default function AdminSocial() {
       )}
 
       {rows === null ? (
-        <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>
+        <ListSkeleton rows={4} />
       ) : filtered.length === 0 ? (
         <p className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-ink-soft">
           {day !== 'all' ? 'এই দিনে কোনো পোস্ট নেই।' : view === 'pending' ? 'অপেক্ষমাণ কোনো পোস্ট নেই।' : 'কোনো পোস্ট নেই।'}

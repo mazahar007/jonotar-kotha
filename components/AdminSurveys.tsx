@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useCallback, useEffect, useState } from 'react';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
 import type { SurveyTargetLevel, SurveyWithState } from '@/lib/types';
@@ -194,7 +195,7 @@ export default function AdminSurveys() {
 
       {/* List */}
       <h2 className="mb-2 mt-6 font-bold text-ink">সব জরিপ</h2>
-      {loading && <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>}
+      {loading && <ListSkeleton rows={4} />}
       <div className="space-y-2">
         {surveys.map((s) => (
           <div key={s.id} className="rounded-2xl bg-surface border border-line p-4 shadow-sm">

@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useEffect, useState } from 'react';
 import { IconAlert, IconCheck, IconMegaphone, IconSend, IconX } from './icons';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from './LocationPicker';
@@ -256,7 +257,7 @@ export default function AdminBroadcasts() {
       {/* Past broadcasts */}
       <div className="rounded-2xl bg-surface border border-line p-4 shadow-sm">
         <p className="text-sm font-bold text-ink">পূর্বের ঘোষণা</p>
-        {loading && <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>}
+        {loading && <ListSkeleton rows={4} />}
         {!loading && list.length === 0 && (
           <p className="rounded-xl bg-cream p-6 text-center text-sm text-ink-soft">কোনো ঘোষণা নেই।</p>
         )}

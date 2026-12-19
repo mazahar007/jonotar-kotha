@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useCallback, useEffect, useState } from 'react';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
@@ -132,7 +133,7 @@ export default function AdminUsers() {
         </div>
 
         {rows === null ? (
-          <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>
+          <ListSkeleton rows={4} />
         ) : (
           rows.map((u) =>
             editId === u.id ? (

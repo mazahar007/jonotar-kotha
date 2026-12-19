@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
@@ -665,7 +666,7 @@ export default function AdminHealth() {
 
       {/* ---------- lists ---------- */}
       {data === null ? (
-        <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>
+        <ListSkeleton rows={4} />
       ) : view === 'feedback' ? (
         data.feedback.length === 0 ? (
           <Empty text="কোনো রিপোর্ট নেই।" />
@@ -700,7 +701,7 @@ export default function AdminHealth() {
         )
       ) : regMode ? (
         reg === null ? (
-          <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>
+          <ListSkeleton rows={4} />
         ) : (
           <AdminList
             per={MERGED_PER}

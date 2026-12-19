@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useCallback, useEffect, useState } from 'react';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
@@ -115,7 +116,7 @@ export default function AdminBazar() {
       {msg && <p className={`text-sm font-semibold ${msg.ok ? 'text-emerald-300' : 'text-red-300'}`}>{msg.text}</p>}
 
       {data === null ? (
-        <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>
+        <ListSkeleton rows={4} />
       ) : view === 'prices' ? (
         <>
           {/* admin price entry */}

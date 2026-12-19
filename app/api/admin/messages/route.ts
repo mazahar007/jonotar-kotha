@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { err, ok, requireAdmin } from '@/lib/api';
 import { ChatError, listThread, listThreads, markRead, sendMessage } from '@/lib/member-messages';
 import { getAllMemberRows } from '@/lib/members-store';
+import { getSupabase } from '@/lib/supabase';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,8 +19,9 @@ export async function GET(req: NextRequest) {
       await markRead(id, 'admin');
       return ok(list);
     }
-    const [threads, members] = await Promise.all([listThreads(), getAllMemberRows()]);
-    const names = new Map(members.map((m) => [m.id, m]));
+    // names for just the members who wrote, not the whole member table
+    const threads = await listThreads();
+    const names = await memberNames(threads.map((t) => t.member_id));
     return ok(
       threads.map((t) => {
         const m = names.get(t.member_id);
@@ -40,4 +42,16 @@ export async function POST(req: NextRequest) {
   } catch (e) {
     return e instanceof ChatError ? err(e.message, e.status) : err('পাঠানো যায়নি', 500);
   }
+}
+
+type NameRow = { id: number; name: string; phone: string | null; avatar_url: string | null };
+async function memberNames(ids: number[]): Promise<Map<number, NameRow>> {
+  const want = [...new Set(ids)];
+  const sb = getSupabase();
+  if (sb && want.length) {
+    const { data, error } = await sb.from('members').select('id,name,phone,avatar_url').in('id', want.slice(0, 1000));
+    if (!error && data) return new Map((data as NameRow[]).map((m) => [m.id, m]));
+  }
+  const rows = await getAllMemberRows(); // demo mode, or the narrow query failed
+  return new Map(rows.map((m) => [m.id, m as unknown as NameRow]));
 }

@@ -1,7 +1,8 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import Link from 'next/link';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MODERATION_LABEL, STATUS_LABEL, STATUS_OPTIONS, type ReportStatus } from '@/lib/types';
 import { IconCheck, IconLogout, IconMegaphone, IconX } from '@/components/icons';
@@ -146,6 +147,23 @@ function AdminPageInner() {
   const router = useRouter();
   const ask = useConfirm();
   const [tab, setTab] = useState<Tab>('dashboard');
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  // Panels once opened stay mounted (hidden) so switching back is instant and keeps their state.
+  // A panel left for more than a minute is opened afresh (new key → reloads its data), so the
+  // admin never works from an old list; a quick back-and-forth keeps it as it was.
+  const [visited, setVisited] = useState<Tab[]>([tab]);
+  const [epoch, setEpoch] = useState<Partial<Record<Tab, number>>>({});
+  const leftAt = useRef<Partial<Record<Tab, number>>>({});
+  const prevTab = useRef(tab);
+  useEffect(() => {
+    const prev = prevTab.current;
+    if (prev !== tab) leftAt.current[prev] = Date.now();
+    prevTab.current = tab;
+    const away = leftAt.current[tab];
+    if (away && Date.now() - away > 60_000) setEpoch((e) => ({ ...e, [tab]: (e[tab] ?? 0) + 1 }));
+    setVisited((v) => (v.includes(tab) ? v : [...v, tab]));
+  }, [tab]);
   const [navOpen, setNavOpen] = useState(false);
   // All sidebar groups start closed; the admin clicks a group to open it.
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
@@ -158,8 +176,29 @@ function AdminPageInner() {
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<Record<string, unknown>>({});
 
+  // Tabs with their own panel component (the rest are the generic list below).
+  const PANELS: Partial<Record<Tab, React.ReactNode>> = {
+    locations: <AdminLocations />,
+    surveys: <AdminSurveys />,
+    members: <AdminMembers />,
+    roads: <AdminRoads />,
+    comments: <AdminComments />,
+    push: <AdminPush />,
+    broadcasts: <AdminBroadcasts />,
+    social: <AdminSocial />,
+    welcome: <AdminWelcome />,
+    messages: <AdminInbox />,
+    services: <AdminServices />,
+    health: <AdminHealth />,
+    bazar: <AdminBazar />,
+    admins: <AdminUsers />,
+    settings: <AdminSettings />,
+  };
+
   const endpoint = TABS.find((t) => t.id === tab)!.endpoint;
 
+  // The last list each tab showed: going back to a tab shows it at once while a fresh copy loads.
+  const rowsCache = useRef<Record<string, Row[]>>({});
   const load = useCallback(async () => {
     if (!endpoint) {
       // Locations tab uses its own component & data flow.
@@ -167,13 +206,21 @@ function AdminPageInner() {
       setLoading(false);
       return;
     }
-    setLoading(true);
+    const cached = rowsCache.current[endpoint];
+    if (cached) {
+      setRows(cached);
+      setLoading(false);
+    } else {
+      setLoading(true);
+    }
     try {
       const res = await fetch(`${endpoint}${endpoint.includes('?') ? '&' : '?'}fresh=${Date.now()}`, { cache: 'no-store' });
       const data = await res.json();
-      setRows(Array.isArray(data) ? data : []);
+      const list = Array.isArray(data) ? data : [];
+      rowsCache.current[endpoint] = list;
+      if (endpoint === TABS.find((t) => t.id === tabRef.current)?.endpoint) setRows(list);
     } catch {
-      setRows([]);
+      if (!cached) setRows([]);
     } finally {
       setLoading(false);
     }
@@ -399,39 +446,15 @@ function AdminPageInner() {
 
         <div className="mx-auto w-full max-w-6xl px-4 py-6 lg:px-10 lg:py-10">
         {tab !== 'dashboard' && <h1 className="mb-6 hidden text-2xl font-bold text-ink lg:block">{labelOf(tab)}</h1>}
-        {tab === 'dashboard' ? (
-          <AdminDashboard onGo={go} />
-        ) : tab === 'locations' ? (
-          <AdminLocations />
-        ) : tab === 'surveys' ? (
-          <AdminSurveys />
-        ) : tab === 'members' ? (
-          <AdminMembers />
-        ) : tab === 'roads' ? (
-          <AdminRoads />
-        ) : tab === 'comments' ? (
-          <AdminComments />
-        ) : tab === 'push' ? (
-          <AdminPush />
-        ) : tab === 'broadcasts' ? (
-          <AdminBroadcasts />
-        ) : tab === 'social' ? (
-          <AdminSocial />
-        ) : tab === 'welcome' ? (
-          <AdminWelcome />
-        ) : tab === 'messages' ? (
-          <AdminInbox />
-        ) : tab === 'services' ? (
-          <AdminServices />
-        ) : tab === 'health' ? (
-          <AdminHealth />
-        ) : tab === 'bazar' ? (
-          <AdminBazar />
-        ) : tab === 'admins' ? (
-          <AdminUsers />
-        ) : tab === 'settings' ? (
-          <AdminSettings />
-        ) : (
+        {tab === 'dashboard' && <AdminDashboard onGo={go} />}
+        {(Object.keys(PANELS) as Tab[])
+          .filter((id) => visited.includes(id))
+          .map((id) => (
+            <div key={`${id}-${epoch[id] ?? 0}`} hidden={tab !== id}>
+              {PANELS[id]}
+            </div>
+          ))}
+        {!(tab in PANELS) && tab !== 'dashboard' && (
           <>
         {tab === 'sos' && <AdminLiveShares />}
         <button
@@ -441,7 +464,7 @@ function AdminPageInner() {
           + নতুন যোগ করুন
         </button>
 
-        {loading && <p className="py-10 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>}
+        {loading && <ListSkeleton rows={4} />}
 
         {tab === 'reports' && !loading && (
           <div className="mb-3 flex flex-wrap gap-2" role="tablist" aria-label="রিপোর্টের অবস্থা">

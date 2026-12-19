@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useEffect, useState } from 'react';
 import type { WelcomeConfig } from '@/lib/settings';
 import { normalizeSocialUrl, SOCIAL_PLATFORMS, type SocialPlatform } from '@/lib/social-links';
@@ -64,7 +65,7 @@ export default function AdminWelcome() {
       .catch(() => setMsg({ ok: false, text: 'সেটিংস লোড করা যায়নি' }));
   }, []);
 
-  if (!form || !saved) return <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>;
+  if (!form || !saved) return <ListSkeleton rows={4} />;
 
   const set = <K extends keyof WelcomeConfig>(k: K, v: WelcomeConfig[K]) => setForm({ ...form, [k]: v });
   const dirty = JSON.stringify(form) !== JSON.stringify(saved);

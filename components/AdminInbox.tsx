@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useCallback, useEffect, useState } from 'react';
 import ChatWindow from './ChatWindow';
 import { bnNum, timeAgoBn } from '@/lib/time';
@@ -49,7 +50,7 @@ export default function AdminInbox() {
         <p className="border-b border-line px-4 py-3 text-sm font-bold text-ink">কথোপকথন</p>
         {error && <p className="px-4 py-3 text-xs font-semibold text-red-300">{error}</p>}
         {threads === null ? (
-          <p className="p-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>
+          <ListSkeleton rows={4} className="p-4" />
         ) : threads.length === 0 ? (
           <p className="p-6 text-center text-sm text-ink-soft">এখনো কোনো বার্তা নেই। “সদস্য” তালিকা থেকে যে কাউকে বার্তা পাঠাতে পারেন।</p>
         ) : (

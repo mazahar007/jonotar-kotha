@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useCallback, useEffect, useState } from 'react';
 import DistrictPicker, { type DistrictValue } from './DistrictPicker';
 import { useConfirm } from '@/components/ConfirmProvider';
@@ -181,7 +182,7 @@ export default function AdminServices() {
       {editing === 'new' && formBox}
 
       {rows === null ? (
-        <p className="py-6 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>
+        <ListSkeleton rows={4} />
       ) : rows.length === 0 ? (
         <p className="rounded-2xl border border-dashed border-line p-6 text-center text-sm text-ink-soft">কোনো সেবা নেই।</p>
       ) : (

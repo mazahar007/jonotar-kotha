@@ -13,17 +13,6 @@ interface Card {
   tone: string;
 }
 
-async function count(url: string, pick: (d: unknown) => number): Promise<number | null> {
-  try {
-    const res = await fetch(url, { cache: 'no-store' });
-    if (!res.ok) return null;
-    return pick(await res.json());
-  } catch {
-    return null;
-  }
-}
-
-const len = (d: unknown) => (Array.isArray(d) ? d.length : 0);
 
 /** Quick-publish shortcuts: [label, tab, open the generic "add" form]. */
 const QUICK: [string, string, boolean][] = [
@@ -63,23 +52,15 @@ export default function AdminDashboard({ onGo }: { onGo: Go }) {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const now = Date.now();
-      const [reports, social, sos, comments, members, broadcasts, surveys, live, pendingMembers, unreadMsgs] = await Promise.all([
-        count('/api/reports', (d) => (Array.isArray(d) ? d.filter((r: { moderation?: string }) => r.moderation === 'pending').length : 0)),
-        count('/api/social-posts?status=pending&limit=100', len),
-        count('/api/sos-alerts', len),
-        count('/api/admin/comments', len),
-        count('/api/members/stats', (d) => Number((d as { total?: number })?.total ?? 0)),
-        count('/api/admin/broadcasts', (d) =>
-          Array.isArray(d) ? d.filter((b: { expires_at?: string }) => b.expires_at && new Date(b.expires_at).getTime() > now).length : 0
-        ),
-        count('/api/surveys', (d) => (Array.isArray(d) ? d.filter((s: { status?: string }) => s.status === 'active').length : 0)),
-        count('/api/admin/live-shares', len),
-        count('/api/members', (d) => (Array.isArray(d) ? d.filter((m: { access?: string }) => m.access === 'pending').length : 0)),
-        count('/api/admin/messages', (d) => (Array.isArray(d) ? d.reduce((n: number, t: { unread?: number }) => n + (t.unread ?? 0), 0) : 0)),
-      ]);
+      // one request for every counter (it used to be ten, some downloading whole lists)
+      let v: Record<string, number | null> = {};
+      try {
+        const res = await fetch('/api/admin/overview', { cache: 'no-store' });
+        if (res.ok) v = await res.json();
+      } catch {
+        /* the cards keep showing "…" */
+      }
       if (!alive) return;
-      const v: Record<string, number | null> = { reports, social, sos, comments, members, broadcasts, surveys, live, pendingMembers, unreadMsgs };
       setPending((cs) => cs.map((c) => ({ ...c, value: v[c.key] })));
       setStatus((cs) => cs.map((c) => ({ ...c, value: v[c.key] })));
     })();

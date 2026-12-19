@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useCallback, useEffect, useState } from 'react';
 import { bnNum } from '@/lib/time';
 import AreaScopeBar, { useAreaScope } from '@/components/AreaScope';
@@ -244,7 +245,7 @@ export default function AdminRoads() {
         </button>
       )}
 
-      {loading && <p className="py-10 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>}
+      {loading && <ListSkeleton rows={4} />}
 
       <div className="mb-3">
         <AreaScopeBar scope={scope} noun="রোড/স্থান" />

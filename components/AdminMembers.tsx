@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import ChatWindow from './ChatWindow';
 import { useConfirm } from '@/components/ConfirmProvider';
@@ -256,7 +257,7 @@ export default function AdminMembers() {
       {msg && <p className="rounded-xl bg-red-500/10 px-3.5 py-2.5 text-sm font-semibold text-red-300">{msg}</p>}
 
       {members === null ? (
-        <p className="py-8 text-center text-sm text-ink-soft">লোড হচ্ছে…</p>
+        <ListSkeleton rows={4} />
       ) : shown.length === 0 ? (
         <p className="rounded-2xl border border-line bg-surface p-8 text-center text-sm text-ink-soft">এই তালিকায় কোনো সদস্য নেই।</p>
       ) : (

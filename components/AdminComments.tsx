@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { IconX } from '@/components/icons';
@@ -45,7 +46,7 @@ export default function AdminComments() {
   return (
     <section className="mb-4">
       <h2 className="mb-2 text-sm font-bold text-ink">মন্তব্য ইনবক্স</h2>
-      {loading && <p className="py-4 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>}
+      {loading && <ListSkeleton rows={4} />}
       {!loading && comments.length === 0 && (
         <p className="rounded-2xl bg-surface border border-line p-5 text-center text-sm text-ink-soft">
           কোনো মন্তব্য নেই।

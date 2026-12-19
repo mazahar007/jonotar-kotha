@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useEffect, useState } from 'react';
 import type { EmergencyNumber, SiteSettings } from '@/lib/settings';
 import { IconX } from '@/components/icons';
@@ -74,7 +75,7 @@ export default function AdminSettings() {
     }
   }
 
-  if (!form) return <p className="py-10 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>;
+  if (!form) return <ListSkeleton rows={4} />;
 
   return (
     <div className="space-y-6">

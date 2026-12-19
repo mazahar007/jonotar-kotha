@@ -1,5 +1,6 @@
 'use client';
 
+import { ListSkeleton } from '@/components/Skeleton';
 import { useCallback, useEffect, useState } from 'react';
 import { LIVE_PURPOSE_LABEL, type LiveShareAdmin, type LiveSharePurpose } from '@/lib/types';
 
@@ -41,7 +42,7 @@ export default function AdminLiveShares() {
   return (
     <section className="mb-4">
       <h2 className="mb-2 text-sm font-bold text-ink">লাইভ লোকেশন শেয়ার</h2>
-      {loading && <p className="py-4 text-center text-sm text-ink-soft">লোড হচ্ছে...</p>}
+      {loading && <ListSkeleton rows={4} />}
       {!loading && shares.length === 0 && (
         <p className="rounded-2xl bg-surface border border-line p-5 text-center text-sm text-ink-soft">
           কোনো লাইভ শেয়ার নেই।
