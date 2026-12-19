@@ -32,7 +32,7 @@ const QUICK: [string, string, boolean][] = [
  * count cards, site status cards, and "নতুন কিছু প্রকাশ করুন" shortcuts.
  * Every card opens its section.
  */
-export default function AdminDashboard({ onGo, groups = [] }: { onGo: Go; groups?: { title: string; items: { id: string; label: string }[] }[] }) {
+export default function AdminDashboard({ onGo }: { onGo: Go }) {
   const [pending, setPending] = useState<Card[]>([
     { key: 'reports', label: 'অনুমোদনের অপেক্ষায় রিপোর্ট', tab: 'reports', value: null, tone: 'text-amber-400' },
     { key: 'social', label: 'অপেক্ষমাণ সোশ্যাল পোস্ট', tab: 'social', value: null, tone: 'text-sky-400' },
@@ -102,26 +102,6 @@ export default function AdminDashboard({ onGo, groups = [] }: { onGo: Go; groups
         <p className="mb-3 text-sm text-ink-soft">সাইটের অবস্থা:</p>
         {cardGrid(status)}
       </section>
-
-      {groups.length > 0 && (
-        <section data-testid="admin-all-options">
-          <h2 className="mb-3 text-lg font-bold text-ink">সব অপশন</h2>
-          <div className="grid gap-4 md:grid-cols-2">
-            {groups.map((g) => (
-              <div key={g.title} className="rounded-2xl border border-line bg-surface p-4">
-                <p className="mb-2 text-sm font-bold text-ink">{g.title}</p>
-                <div className="flex flex-wrap gap-2">
-                  {g.items.map((it) => (
-                    <button key={it.id} type="button" onClick={() => onGo(it.id)} className="rounded-full bg-overlay px-3.5 py-2 text-sm font-semibold text-ink transition hover:bg-brand/15 hover:text-brand">
-                      {it.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
 
       <section>
         <h2 className="mb-3 text-lg font-bold text-ink">নতুন কিছু প্রকাশ করুন</h2>

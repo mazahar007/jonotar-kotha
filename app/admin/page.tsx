@@ -479,7 +479,7 @@ function AdminPageInner() {
 
         <div className="mx-auto w-full max-w-6xl px-4 py-6 lg:px-10 lg:py-10">
         {tab !== 'dashboard' && <h1 className="mb-6 hidden text-2xl font-bold text-ink lg:block">{labelOf(tab)}</h1>}
-        {tab === 'dashboard' && <AdminDashboard onGo={go} groups={NAV_GROUPS.map((g) => ({ title: g.title, items: g.tabs.map((t) => ({ id: t, label: labelOf(t) })) }))} />}
+        {tab === 'dashboard' && <AdminDashboard onGo={go} />}
         {(Object.keys(PANELS) as Tab[])
           .filter((id) => visited.includes(id))
           .map((id) => (
