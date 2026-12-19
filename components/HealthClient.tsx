@@ -517,7 +517,8 @@ export default function HealthClient() {
               onChange={(v) => pickArea(division, v === 'all' ? 'all' : Number(v))}
               options={[{ value: 'all', label: 'সব জেলা' }, ...districtOptions.map((d) => ({ value: String(d.id), label: d.name }))]}
             />
-            {areaOptions.length > 0 && (
+            {/* the listed pharmacies have their own উপজেলা picker (with counts) */}
+            {areaOptions.length > 0 && !(tab === 'pharmacy' && (data?.pharmacy_list_total ?? 0) > 0) && (
               <Dropdown
                 label="এরিয়া"
                 testId="health-area-pick"
