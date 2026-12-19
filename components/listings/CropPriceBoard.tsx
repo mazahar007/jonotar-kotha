@@ -91,7 +91,7 @@ export default function CropPriceBoard({
             ＋ দাম জানান
           </button>
         ) : (
-          <Link href="/login?next=/agro" className="inline-flex min-h-10 items-center whitespace-nowrap rounded-xl border border-line-strong px-4 text-sm font-bold text-ink hover:bg-overlay">
+          <Link href="/signin?returnTo=/agro" className="inline-flex min-h-10 items-center whitespace-nowrap rounded-xl border border-line-strong px-4 text-sm font-bold text-ink hover:bg-overlay">
             লগইন করে দাম জানান
           </Link>
         )}

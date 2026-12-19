@@ -116,7 +116,7 @@ export default function QAClient() {
                 ＋ প্রশ্ন করুন
               </button>
             ) : (
-              <Link href="/login?next=/agro/qa" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-line-strong px-5 text-sm font-bold text-ink hover:bg-overlay">
+              <Link href="/signin?returnTo=/agro/qa" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-line-strong px-5 text-sm font-bold text-ink hover:bg-overlay">
                 লগইন করে প্রশ্ন করুন
               </Link>
             )
@@ -279,7 +279,7 @@ function QuestionSheet({ id, onClose }: { id: number; onClose: () => void }) {
               ) : (
                 <p className="text-sm text-ink">
                   উত্তর দিতে{' '}
-                  <Link href={`/login?next=/agro/qa?q=${id}`} className="font-bold text-brand underline">
+                  <Link href={`/signin?returnTo=${encodeURIComponent(`/agro/qa?q=${id}`)}`} className="font-bold text-brand underline">
                     লগইন করুন
                   </Link>
                   ।

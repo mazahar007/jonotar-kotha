@@ -49,7 +49,7 @@ export default function AgroDetailPanel({ l }: { l: Listing }) {
 
   if (!meta) return <div className="h-20 animate-pulse rounded-2xl bg-overlay" />;
   const loginLink = (
-    <Link href={`/login?next=${encodeURIComponent(l.kind === 'coop' ? '/agro/coop' : '/agro')}`} className="font-bold text-brand underline">
+    <Link href={`/signin?returnTo=${encodeURIComponent(l.kind === 'coop' ? '/agro/coop' : '/agro')}`} className="font-bold text-brand underline">
       লগইন করুন
     </Link>
   );

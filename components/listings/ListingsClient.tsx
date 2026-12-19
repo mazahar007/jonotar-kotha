@@ -148,7 +148,7 @@ export default function ListingsClient({
                 {lockCategory ? '＋ যন্ত্র ভাড়ার বিজ্ঞাপন দিন' : cfg.postCta}
               </button>
             ) : (
-              <Link href={`/login?next=${cfg.path}`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-line-strong px-5 text-sm font-bold text-ink hover:bg-overlay">
+              <Link href={`/signin?returnTo=${cfg.path}`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-line-strong px-5 text-sm font-bold text-ink hover:bg-overlay">
                 লগইন করে পোস্ট দিন
               </Link>
             )

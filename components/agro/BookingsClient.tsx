@@ -87,7 +87,7 @@ export default function BookingsClient() {
         {!member ? (
           <p className="mt-6 rounded-2xl border border-dashed border-line p-6 text-center text-sm text-ink">
             বুকিং দেখতে{' '}
-            <Link href="/login?next=/agro/bookings" className="font-bold text-brand underline">
+            <Link href="/signin?returnTo=/agro/bookings" className="font-bold text-brand underline">
               লগইন করুন
             </Link>
             ।
