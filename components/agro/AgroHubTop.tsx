@@ -36,16 +36,45 @@ function areaQuery(a: AreaValue) {
 
 /** Seasonal alerts for an area (country-wide ones too). */
 export function AgroAlerts({ area, compact = false }: { area: AreaValue; compact?: boolean }) {
-  const [rows, setRows] = useState<AgroAlert[]>([]);
+  const [mine, setMine] = useState<AgroAlert[] | null>(null);
+  const [other, setOther] = useState<AgroAlert[]>([]);
+  const [showOther, setShowOther] = useState(false);
   useEffect(() => {
-    fetch(`/api/agro/alerts?${areaQuery(area)}`)
-      .then((r) => (r.ok ? r.json() : []))
-      .then((d) => setRows(Array.isArray(d) ? d : []))
-      .catch(() => setRows([]));
-  }, [area]);
-  if (!rows.length) return null;
+    setMine(null);
+    setShowOther(false);
+    const get = (q: string) =>
+      fetch(`/api/agro/alerts?${q}`)
+        .then((r) => (r.ok ? r.json() : []))
+        .then((d) => (Array.isArray(d) ? (d as AgroAlert[]) : []))
+        .catch(() => [] as AgroAlert[]);
+    get(areaQuery(area).toString()).then(async (m) => {
+      setMine(m);
+      // none for this area: tell the visitor, and keep the other areas' alerts one tap away
+      if (!m.length && !compact) {
+        const all = await get('all=1');
+        setOther(all);
+      } else setOther([]);
+    });
+  }, [area, compact]);
+  if (mine === null) return null;
+  const rows = showOther ? other : mine;
+  if (!rows.length && !other.length) {
+    return compact ? null : (
+      <p className="rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-ink-soft" data-testid="agro-alerts-none">
+        🌦️ মৌসুমি সতর্কবার্তা: এখন কোনো সতর্কবার্তা নেই।
+      </p>
+    );
+  }
   return (
     <div className="space-y-2" data-testid="agro-alerts">
+      {!mine.length && !showOther && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-ink-soft" data-testid="agro-alerts-none">
+          <span>🌦️ আপনার এলাকায় এখন কোনো মৌসুমি সতর্কবার্তা নেই।</span>
+          <button type="button" onClick={() => setShowOther(true)} className="font-bold text-brand underline underline-offset-2" data-testid="agro-alerts-other">
+            অন্য এলাকার {other.length}টি সতর্কবার্তা দেখুন
+          </button>
+        </div>
+      )}
       {rows.slice(0, compact ? 2 : 6).map((a) => (
         <div key={a.id} className={`flex items-start gap-3 rounded-2xl border p-3 ${SEV[a.severity]}`}>
           <span className="text-2xl" aria-hidden>

@@ -319,7 +319,7 @@ export async function setExpert(memberId: number, title: string | null): Promise
 const AL_COLS = 'id,kind,severity,title,body,division_id,district_id,upazila_id,area_label,starts_at,ends_at,pushed,created_at';
 
 /** Alerts that are on now for an area: country-wide ones plus those for its division/district/upazila. */
-export async function activeAlerts(a: { division?: number | null; district?: number | null; upazila?: number | null }, all = false): Promise<AgroAlert[]> {
+export async function activeAlerts(a: { division?: number | null; district?: number | null; upazila?: number | null }, all = false, everywhere = false): Promise<AgroAlert[]> {
   const nowIso = new Date().toISOString();
   const supa = getSupabase();
   let rows: AgroAlert[];
@@ -336,12 +336,15 @@ export async function activeAlerts(a: { division?: number | null; district?: num
   }
   if (all) return rows;
   const now = Date.now();
-  return rows.filter(
-    (r) =>
-      +new Date(r.starts_at) <= now &&
-      (!r.ends_at || +new Date(r.ends_at) > now) &&
-      (r.upazila_id ? r.upazila_id === a.upazila : r.district_id ? r.district_id === a.district : r.division_id ? r.division_id === a.division : true)
-  );
+  // the viewer's narrowest chosen level decides: an alert for a smaller area inside it shows too
+  // (district chosen → upazila alerts of that district); nothing chosen → every alert that is on now
+  const fits = (r: AgroAlert) => {
+    if (a.upazila) return r.upazila_id ? r.upazila_id === a.upazila : r.district_id ? r.district_id === a.district : r.division_id ? r.division_id === a.division : true;
+    if (a.district) return r.district_id ? r.district_id === a.district : r.division_id ? r.division_id === a.division : true;
+    if (a.division) return r.division_id ? r.division_id === a.division : true;
+    return true;
+  };
+  return rows.filter((r) => +new Date(r.starts_at) <= now && (!r.ends_at || +new Date(r.ends_at) > now) && (everywhere || fits(r)));
 }
 
 export async function createAlert(b: Record<string, unknown>): Promise<AgroAlert> {
