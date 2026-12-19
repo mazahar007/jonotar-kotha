@@ -840,8 +840,8 @@ body { padding-top: var(--clock-h); }
 .brand-teal { color: #009b72; }
 .dark .brand-teal { color: #22d3a6; }
 
-/* Hero: a bright arc travelling round the outer ring. One turn every 5 s,
-   and a new colour at the start of each turn (7 colours, 35 s cycle, then red again). */
+/* Hero: a bright arc travelling round the outer ring. One slow turn every 12 s,
+   and a new colour at the start of each turn (7 colours, 84 s cycle, then red again). */
 @property --arc-c {
   syntax: '<color>';
   inherits: true;
@@ -850,28 +850,29 @@ body { padding-top: var(--clock-h); }
 .orbit-arc {
   --arc-c: #ef4444;
   pointer-events: none;
-  animation: orbit-spin 5s linear infinite, orbit-colour 35s step-end infinite;
+  animation: orbit-spin 12s linear infinite, orbit-colour 84s step-end infinite;
 }
 .orbit-arc-dot {
   position: absolute;
   left: 50%;
   top: 0;
-  width: 12px;
-  height: 12px;
-  margin: -4.5px 0 0 -6px;
+  width: 16px;
+  height: 16px;
+  margin: -5.5px 0 0 -8px;
   border-radius: 9999px;
   background: var(--arc-c);
-  box-shadow: 0 0 12px 3px var(--arc-c);
+  box-shadow: 0 0 16px 5px var(--arc-c), 0 0 4px 1px #fff inset;
 }
-/* the arc itself: a conic tail ending at the dot, cut down to a 3px ring */
+/* the arc itself: a conic tail ending at the dot, cut down to a 5px glowing ring */
 .orbit-arc::before {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: 9999px;
-  background: conic-gradient(from 0deg, transparent 0deg 250deg, color-mix(in srgb, var(--arc-c) 15%, transparent) 290deg, var(--arc-c) 360deg);
-  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
-  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  background: conic-gradient(from 0deg, transparent 0deg 220deg, color-mix(in srgb, var(--arc-c) 35%, transparent) 270deg, var(--arc-c) 330deg, var(--arc-c) 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 5px), #000 calc(100% - 5px));
+  filter: drop-shadow(0 0 6px var(--arc-c)) brightness(1.15);
 }
 @keyframes orbit-spin {
   to { transform: rotate(360deg); }
@@ -886,5 +887,5 @@ body { padding-top: var(--clock-h); }
   85.714% { --arc-c: #a855f7; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .orbit-arc { animation: orbit-colour 35s step-end infinite; }
+  .orbit-arc { animation: orbit-colour 84s step-end infinite; }
 }
