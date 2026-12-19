@@ -9,7 +9,7 @@ import AreaFilter, { NO_AREA } from './AreaFilter';
 import { useAreaDefault } from './useAreaDefault';
 import ListingCard, { ListingDetail } from './ListingCard';
 import ListingForm from './ListingForm';
-import AgroHubTop from '../agro/AgroHubTop';
+import AgroHubTop, { AgroTiles } from '../agro/AgroHubTop';
 import TravelTabs from '../travel/TravelTabs';
 import { bnNum } from '@/lib/time';
 import { useMember } from '@/lib/member';
@@ -146,6 +146,7 @@ export default function ListingsClient({
 
   const areaActive = !!(area.division || area.district || area.upazila || area.union);
   const imageGrid = kind !== 'job';
+  const imageCols = hub ? 'sm:grid-cols-2 xl:grid-cols-3' : 'sm:grid-cols-2 lg:grid-cols-3';
 
   return (
     <>
@@ -179,6 +180,9 @@ export default function ListingsClient({
           }
         />
 
+        {/* এগ্রো হাব on wide screens: the options sit in a column on the right, everything else on the left */}
+        <div className={hub ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-6' : ''}>
+        <div className="min-w-0">
         {(kind === 'travel' || kind === 'tour') && <TravelTabs active={kind} />}
 
         <div className="mt-6 space-y-3 rounded-3xl border border-line bg-surface/70 p-3 sm:p-4">
@@ -247,7 +251,7 @@ export default function ListingsClient({
         {hub && <h2 className="mt-8 text-lg font-extrabold text-ink">📢 বেচা-কেনার বিজ্ঞাপন</h2>}
         <div ref={listTop} className={`scroll-mt-28 ${hub ? 'mt-3' : 'mt-5'}`}>
           {rows === null ? (
-            <div className={`grid gap-4 ${imageGrid ? 'sm:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-3'}`}>
+            <div className={`grid gap-4 ${imageGrid ? imageCols : 'md:grid-cols-2 xl:grid-cols-3'}`}>
               {[0, 1, 2, 3, 4, 5].map((i) => (
                 <div key={i} className={`${imageGrid ? 'h-72' : 'h-44'} animate-pulse rounded-3xl bg-overlay`} />
               ))}
@@ -262,7 +266,7 @@ export default function ListingsClient({
             </div>
           ) : (
             <>
-              <div className={`grid gap-4 ${imageGrid ? 'sm:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-3'}`}>
+              <div className={`grid gap-4 ${imageGrid ? imageCols : 'md:grid-cols-2 xl:grid-cols-3'}`}>
                 {rows.map((l) => (
                   <ListingCard key={l.id} l={l} onOpen={setOpen} />
                 ))}
@@ -289,6 +293,14 @@ export default function ListingsClient({
               )}
             </>
           )}
+        </div>
+        </div>
+        {hub && (
+          <aside className="hidden lg:sticky lg:top-28 lg:mt-6 lg:block" aria-label="এগ্রো হাবের সেবা">
+            <p className="mb-2 px-1 text-xs font-bold text-ink-soft">এগ্রো সেবা</p>
+            <AgroTiles vertical />
+          </aside>
+        )}
         </div>
       </main>
       <BottomNav />

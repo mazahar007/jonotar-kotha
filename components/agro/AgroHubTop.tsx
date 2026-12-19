@@ -135,17 +135,45 @@ export function QuestionCard({ q, href }: { q: Question; href: string }) {
   );
 }
 
-/** /agro: alerts, the feature tiles, today's crop prices and the latest farm questions. */
-export default function AgroHubTop({ area, areaName }: { area: AreaValue; areaName: string }) {
-  const [qs, setQs] = useState<Question[] | null>(null);
+/** The হাব options (কৃষি পরামর্শ, যন্ত্র ভাড়া … plus any the admin added): a grid of tiles, or a column on the right of the page. */
+export function AgroTiles({ vertical = false }: { vertical?: boolean }) {
   const [extra, setExtra] = useState<HubOption[]>([]);
-  // options the admin added to the hub
   useEffect(() => {
     fetch('/api/agro/hub-options')
       .then((r) => (r.ok ? r.json() : []))
       .then((d) => setExtra(Array.isArray(d) ? d : []))
       .catch(() => setExtra([]));
   }, []);
+  const all = [...AGRO_TILES, ...extra.map((o) => ({ href: o.href, emoji: o.emoji, title: o.title, text: o.text }))];
+  return (
+    <nav
+      className={vertical ? 'flex flex-col gap-2.5' : 'grid grid-cols-2 gap-2.5 sm:grid-cols-3'}
+      aria-label="এগ্রো হাবের সেবা"
+      data-testid={vertical ? 'agro-tiles-side' : 'agro-tiles'}
+    >
+      {all.map((t) => (
+        <Link key={t.href} href={t.href} className="group flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 transition hover:-translate-y-0.5 hover:border-emerald-500/50">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-2xl" aria-hidden>
+            {t.emoji}
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className={`block text-sm font-bold text-ink group-hover:text-emerald-500 ${vertical ? '' : 'truncate'}`}>{t.title}</span>
+            <span className={`block text-[11px] text-ink-soft ${vertical ? '' : 'truncate'}`}>{t.text}</span>
+          </span>
+          {vertical && (
+            <span className="text-lg text-ink-soft transition group-hover:translate-x-0.5" aria-hidden>
+              ›
+            </span>
+          )}
+        </Link>
+      ))}
+    </nav>
+  );
+}
+
+/** /agro: alerts, the feature tiles, today's crop prices and the latest farm questions. */
+export default function AgroHubTop({ area, areaName }: { area: AreaValue; areaName: string }) {
+  const [qs, setQs] = useState<Question[] | null>(null);
   useEffect(() => {
     const u = areaQuery(area);
     u.delete('division');
@@ -160,19 +188,10 @@ export default function AgroHubTop({ area, areaName }: { area: AreaValue; areaNa
     <div className="mt-5 space-y-5">
       <AgroAlerts area={area} />
 
-      <nav className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5" aria-label="এগ্রো হাবের সেবা" data-testid="agro-tiles">
-        {[...AGRO_TILES, ...extra.map((o) => ({ href: o.href, emoji: o.emoji, title: o.title, text: o.text }))].map((t) => (
-          <Link key={t.href} href={t.href} className="group flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 transition hover:-translate-y-0.5 hover:border-emerald-500/50">
-            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-2xl" aria-hidden>
-              {t.emoji}
-            </span>
-            <span className="min-w-0">
-              <span className="block truncate text-sm font-bold text-ink group-hover:text-emerald-500">{t.title}</span>
-              <span className="block truncate text-[11px] text-ink-soft">{t.text}</span>
-            </span>
-          </Link>
-        ))}
-      </nav>
+      {/* phones and tablets: a row of tiles; wide screens show them as a column on the right of the page */}
+      <div className="lg:hidden">
+        <AgroTiles />
+      </div>
 
       <CropPriceBoard area={area} areaName={areaName} />
 
