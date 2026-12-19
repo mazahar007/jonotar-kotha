@@ -170,6 +170,9 @@ export interface ListedTest {
   source_url: string;
   updated: string | null;
   collected: string;
+  /** admin's own check / correction (see lib/health-overrides.ts) */
+  verified_at?: string | null;
+  edited?: boolean;
 }
 
 export interface TestPricePage {
@@ -194,6 +197,8 @@ export interface ListedPharmacy {
   lat: number;
   lng: number;
   source_url: string;
+  verified_at?: string | null;
+  edited?: boolean;
 }
 
 export interface PharmacyPage {

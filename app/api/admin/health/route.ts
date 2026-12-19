@@ -13,6 +13,7 @@ import {
 } from '@/lib/health';
 
 import { FACILITY_TYPES, type FacilityType } from '@/lib/health-types';
+import { patchHealthOverride } from '@/lib/settings';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,6 +67,15 @@ export async function POST(req: NextRequest) {
     if (b.action === 'feedback_delete') {
       if (!id) return err('id দিন');
       await deleteHealthFeedback(id);
+      return ok({ ok: true });
+    }
+    // টেস্টের খরচ / ফার্মেসি (data-file lists): hide, verify or correct one row
+    if (b.action === 'override' || b.action === 'override_clear') {
+      const kind = b.kind === 'test' ? 'test' : b.kind === 'pharmacy' ? 'pharmacy' : null;
+      // row numbers of the data files start at 0
+      if (!kind || id === null || id < 0) return err('ভুল অনুরোধ');
+      if (b.action === 'override_clear') await patchHealthOverride(kind, id, null);
+      else await patchHealthOverride(kind, id, b.patch ?? {});
       return ok({ ok: true });
     }
     const entity = b.entity as HealthEntity;

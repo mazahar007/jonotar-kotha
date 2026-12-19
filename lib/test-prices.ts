@@ -2,6 +2,8 @@ import raw from '@/data/test-prices.json';
 import { getDistricts, getDivisions } from './store';
 import { skeleton } from './search-match';
 import type { ListedTest, TestPricePage } from './health-types';
+import { getHealthOverrides } from './settings';
+import { isEdited, type Ov } from './health-overrides';
 
 /**
  * Published test prices (সাধারণের জন্য প্রকাশিত দামের তালিকা) — a static dataset
@@ -74,6 +76,22 @@ function matcher(query: string) {
   };
 }
 
+/** The rows without the ones the admin removed, and with the admin's corrections. */
+function liveRows(ov: Record<string, Ov>): Row[] {
+  const all = rows();
+  if (!Object.keys(ov).length) return all;
+  const out: Row[] = [];
+  for (const r of all) {
+    const o = ov[r.i];
+    if (!o) out.push(r);
+    else if (!o.hidden) {
+      const name = o.name ?? r.name;
+      out.push({ ...r, name, price: o.price ?? r.price, offer: o.offer_price !== undefined ? o.offer_price : r.offer, hay: o.name ? `${name} • ${r.common} • ${D.facilities[r.f].name}`.toLowerCase() : r.hay, sk: null });
+    }
+  }
+  return out;
+}
+
 export const testListTotal = () => D.rows.length;
 
 export async function getTestPricePage(o: {
@@ -87,9 +105,11 @@ export async function getTestPricePage(o: {
 }): Promise<TestPricePage> {
   const g = await geo();
   const m = matcher((o.q ?? '').slice(0, 80));
+  const ov = (await getHealthOverrides().catch(() => null))?.test ?? {};
+  const live = liveRows(ov);
   const inPlace = (f: number) => (!o.division || g.facDivision[f] === o.division) && (!o.district || g.facDistrict[f] === o.district);
   // everything but the category: the chips count within this
-  const base = rows().filter((r) => inPlace(r.f) && (o.facility == null || r.f === o.facility) && (!m || m(r)));
+  const base = live.filter((r) => inPlace(r.f) && (o.facility == null || r.f === o.facility) && (!m || m(r)));
   const catCount = new Map<string, number>();
   for (const r of base) catCount.set(r.cat, (catCount.get(r.cat) ?? 0) + 1);
   const list = o.category ? base.filter((r) => r.cat === o.category) : base;
@@ -99,7 +119,7 @@ export async function getTestPricePage(o: {
   const offset = Math.max(0, o.offset ?? 0);
   const limit = Math.min(50, Math.max(1, o.limit ?? 16));
   const facCount = new Map<number, number>();
-  for (const r of rows()) if (inPlace(r.f)) facCount.set(r.f, (facCount.get(r.f) ?? 0) + 1);
+  for (const r of live) if (inPlace(r.f)) facCount.set(r.f, (facCount.get(r.f) ?? 0) + 1);
   const toOut = (r: Row): ListedTest => {
     const f = D.facilities[r.f];
     return {
@@ -119,6 +139,8 @@ export async function getTestPricePage(o: {
       source_url: r.url,
       updated: f.updated || null,
       collected: f.collected,
+      verified_at: ov[r.i]?.verified ?? null,
+      edited: isEdited(ov[r.i]),
     };
   };
   return {

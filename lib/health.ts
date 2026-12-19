@@ -3,6 +3,8 @@ import { specialtyFilter, specialtyGroup } from './specialty';
 import { getDistricts, getDivisions } from './store';
 import testPriceMeta from '@/data/test-prices-meta.json';
 import pharmacyMeta from '@/data/pharmacies-meta.json';
+import { getHealthOverrides } from './settings';
+import { hiddenCount } from './health-overrides';
 import {
   FACILITY_KINDS,
   type FacilityKind,
@@ -164,9 +166,10 @@ export async function getHealthData(): Promise<HealthData> {
   const registryTotal = reg.error ? 0 : (reg.count ?? 0);
   const doctorListTotal = dl.error ? 0 : (dl.count ?? 0);
   if (doctorListTotal > 0) out.doctor_list_total = doctorListTotal;
-  const testListTotal = testPriceMeta.total ?? 0;
+  const ov = await getHealthOverrides().catch(() => null);
+  const testListTotal = Math.max(0, (testPriceMeta.total ?? 0) - (ov ? hiddenCount(ov.test) : 0));
   if (testListTotal > 0) out.test_list_total = testListTotal;
-  const pharmacyListTotal = pharmacyMeta.total ?? 0;
+  const pharmacyListTotal = Math.max(0, (pharmacyMeta.total ?? 0) - (ov ? hiddenCount(ov.pharmacy) : 0));
   if (pharmacyListTotal > 0) out.pharmacy_list_total = pharmacyListTotal;
   if (registryTotal > 0 || doctorListTotal > 0 || testListTotal > 0 || pharmacyListTotal > 0) {
     out.registry_total = registryTotal;

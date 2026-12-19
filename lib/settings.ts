@@ -427,3 +427,21 @@ export async function setAgroHubExtra(value: unknown): Promise<HubOption[]> {
   await writeRows([{ key: 'agro_hub_extra', value: JSON.stringify(clean) }]);
   return clean;
 }
+
+/* ---------------- টেস্টের খরচ / ফার্মেসি তালিকার সংশোধন ---------------- */
+
+import { cleanOverrides, cleanPatch, type HealthOverrides, type Ov, type OvKind } from './health-overrides';
+
+export async function getHealthOverrides(): Promise<HealthOverrides> {
+  return cleanOverrides((await loadRaw()).health_overrides ?? null);
+}
+
+/** Merge `patch` into one row's override (null → remove it, back to the published data). */
+export async function patchHealthOverride(kind: OvKind, id: number, patch: Ov | null): Promise<HealthOverrides> {
+  const cur = cleanOverrides((await loadRawFresh()).health_overrides ?? null);
+  if (patch === null) delete cur[kind][String(id)];
+  else cur[kind][String(id)] = { ...cur[kind][String(id)], ...cleanPatch(kind, patch) };
+  await writeRows([{ key: 'health_overrides', value: JSON.stringify(cur) }]);
+  rawCache = null;
+  return cur;
+}

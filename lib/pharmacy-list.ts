@@ -2,6 +2,8 @@ import raw from '@/data/pharmacies.json';
 import { getDistricts } from './store';
 import { skeleton } from './search-match';
 import type { ListedPharmacy, PharmacyPage } from './health-types';
+import { getHealthOverrides } from './settings';
+import { isEdited, type Ov } from './health-overrides';
 
 /**
  * Pharmacies from OpenStreetMap (HOT country export on HDX, snapshot
@@ -85,6 +87,25 @@ function matcher(query: string) {
   };
 }
 
+/** The rows without the ones the admin removed, and with the admin's corrections. */
+function liveRows(ov: Record<string, Ov>): Row[] {
+  const all = rows();
+  if (!Object.keys(ov).length) return all;
+  const out: Row[] = [];
+  for (const r of all) {
+    const o = ov[r.i];
+    if (!o) out.push(r);
+    else if (!o.hidden) {
+      const name = o.name ?? r.name;
+      const upazila = o.upazila ?? r.upazila;
+      const union = o.union ?? r.union;
+      const address = o.address ?? r.address;
+      out.push({ ...r, name, upazila, union, address, hay: `${name} • ${r.alt} • ${r.chain} • ${upazila} • ${union} • ${address}`.toLowerCase(), sk: null });
+    }
+  }
+  return out;
+}
+
 export const pharmacyListTotal = () => D.rows.length;
 
 export async function getPharmacyPage(o: {
@@ -98,8 +119,9 @@ export async function getPharmacyPage(o: {
 }): Promise<PharmacyPage> {
   const g = await geo();
   const m = matcher((o.q ?? '').slice(0, 80));
+  const ov = (await getHealthOverrides().catch(() => null))?.pharmacy ?? {};
   const inPlace = (r: Row) => (!o.division || g.division[r.d] === o.division) && (!o.district || g.district[r.d] === o.district);
-  const placed = rows().filter(inPlace);
+  const placed = liveRows(ov).filter(inPlace);
   // upazila choices for the chosen district, counted before the search
   const upz = new Map<string, number>();
   if (o.district) for (const r of placed) if (r.upazila) upz.set(r.upazila, (upz.get(r.upazila) ?? 0) + 1);
@@ -123,6 +145,8 @@ export async function getPharmacyPage(o: {
     lat: r.lat,
     lng: r.lng,
     source_url: `https://www.openstreetmap.org/${r.osm}`,
+    verified_at: ov[r.i]?.verified ?? null,
+    edited: isEdited(ov[r.i]),
   });
   return {
     rows: list.slice(offset, offset + limit).map(toOut),

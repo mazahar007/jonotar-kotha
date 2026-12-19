@@ -1351,7 +1351,7 @@ function ListedPharmacyCard({ p, typeLabel }: { p: ListedPharmacy; typeLabel: st
       {p.address && <p className="mt-0.5 break-words text-xs text-ink-soft">{p.address}</p>}
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         <Badge tone="bg-sky-500/10 text-sky-600">{p.chain ?? typeLabel}</Badge>
-        <Badge tone="bg-amber-500/10 text-amber-600">যাচাই করা হয়নি</Badge>
+        {p.verified_at ? <Badge tone="bg-emerald-500/15 text-emerald-600">✓ যাচাই করা</Badge> : <Badge tone="bg-amber-500/10 text-amber-600">যাচাই করা হয়নি</Badge>}
         <a href={p.source_url} target="_blank" rel="noopener noreferrer nofollow" className="text-[11px] font-semibold text-ink-soft underline underline-offset-2">
           উৎস: OpenStreetMap
         </a>
@@ -1389,7 +1389,7 @@ function ListedTestCard({ t, cat }: { t: ListedTest; cat?: string }) {
       </p>
       <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
         {cat && <Badge tone="bg-sky-500/10 text-sky-600">{cat}</Badge>}
-        <Badge tone="bg-amber-500/10 text-amber-600">যাচাই করা হয়নি</Badge>
+        {t.verified_at ? <Badge tone="bg-emerald-500/15 text-emerald-600">✓ যাচাই করা</Badge> : <Badge tone="bg-amber-500/10 text-amber-600">যাচাই করা হয়নি</Badge>}
         {t.source_url && (
           <a href={t.source_url} target="_blank" rel="noopener noreferrer nofollow" className="text-[11px] font-semibold text-ink-soft underline underline-offset-2">
             উৎস: {t.source}

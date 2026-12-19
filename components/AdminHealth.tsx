@@ -80,6 +80,8 @@ export default function AdminHealth() {
   const [fArea, setFArea] = useState<string>('all');
   const [fUnion, setFUnion] = useState<string>('all');
   const [fType, setFType] = useState<'all' | FacilityType>('all');
+  // a quick kind filter on the প্রতিষ্ঠান list: the 🚑 / 💊 tiles show only those kinds
+  const [fKind, setFKind] = useState<'all' | 'ambulance' | 'pharmacy'>('all');
   const [editing, setEditing] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -92,10 +94,13 @@ export default function AdminHealth() {
   const [regTick, setRegTick] = useState(0);
   const [regAreas, setRegAreas] = useState<string[]>([]);
   const [regUnions, setRegUnions] = useState<string[]>([]);
+  // bumps after every reload so the published lists below refetch
+  const [ver, setVer] = useState(0);
 
   const load = useCallback(async () => {
     const d = await fetch('/api/admin/health', { cache: 'no-store' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     setData(d ?? { facilities: [], doctors: [], tests: [], feedback: [] });
+    setVer((v) => v + 1);
   }, []);
   useEffect(() => {
     load();
@@ -180,10 +185,10 @@ export default function AdminHealth() {
 
   // প্রতিষ্ঠান: one list — the admin's checked places first, then the DGHS
   // registry (paged on the server), 15 per page.
-  const regMode = view === 'facility' && (data?.registry_total ?? 0) > 0;
+  const regMode = view === 'facility' && fKind === 'all' && (data?.registry_total ?? 0) > 0;
   const MERGED_PER = 15;
   const verifiedRows = view === 'facility' && data
-    ? data.facilities.filter((f) => inArea(f) && (fUnion === 'all' || (f.union_bn ?? '') === fUnion) && (fType === 'all' || facilityType(f) === fType) && match(f.name, f.address, f.area, f.district_name, f.departments, f.notes, f.phone))
+    ? data.facilities.filter((f) => inArea(f) && (fUnion === 'all' || (f.union_bn ?? '') === fUnion) && (fType === 'all' || facilityType(f) === fType) && (fKind === 'all' || f.kind === fKind) && match(f.name, f.address, f.area, f.district_name, f.departments, f.notes, f.phone))
     : [];
   const vCount = verifiedRows.length;
   const mStart = (regPage - 1) * MERGED_PER;
@@ -241,11 +246,12 @@ export default function AdminHealth() {
     };
   }, [regMode, fDist]);
 
-  const tabs: { id: View; label: string; n: number }[] = [
+  const tabs: { id: View; label: string; n: number; kind?: 'ambulance' }[] = [
     { id: 'facility', label: '🏥 প্রতিষ্ঠান', n: (data?.facilities.length ?? 0) + (data?.registry_total ?? 0) },
     { id: 'doctor', label: '👨‍⚕️ ডাক্তারের চেম্বার', n: (data?.doctors.length ?? 0) + (data?.doctor_list_total ?? 0) },
     { id: 'test', label: '🧪 টেস্টের খরচ', n: (data?.tests.length ?? 0) + (data?.test_list_total ?? 0) },
     { id: 'pharmacy', label: '💊 ফার্মেসি', n: (data?.facilities ?? []).filter((f) => f.kind === 'pharmacy').length + (data?.pharmacy_list_total ?? 0) },
+    { id: 'facility', kind: 'ambulance', label: '🚑 এম্বুলেন্স', n: (data?.facilities ?? []).filter((f) => f.kind === 'ambulance').length },
     { id: 'feedback', label: '⚠️ তথ্য ভুল রিপোর্ট', n: openFeedback },
   ];
 
@@ -255,17 +261,18 @@ export default function AdminHealth() {
   return (
     <div className="space-y-4">
       {/* ---------- section tiles ---------- */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="tablist" aria-label="স্বাস্থ্য সেবার অংশ" data-testid="admin-health-tabs">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-6" role="tablist" aria-label="স্বাস্থ্য সেবার অংশ" data-testid="admin-health-tabs">
         {tabs.map((t) => {
-          const on = view === t.id;
+          const on = view === t.id && (t.id !== 'facility' || (t.kind ?? 'all') === fKind);
           const alert = t.id === 'feedback' && t.n > 0;
           return (
             <button
-              key={t.id}
+              key={t.kind ?? t.id}
               role="tab"
               aria-selected={on}
               onClick={() => {
                 setView(t.id);
+                setFKind(t.kind ?? 'all');
                 setEditing(null);
                 setMsg(null);
                 setQ('');
@@ -678,7 +685,10 @@ export default function AdminHealth() {
               💊 মোট {bnNum(data.facilities.filter((f) => f.kind === 'pharmacy').length + (data.pharmacy_list_total ?? 0))}টির মধ্যে এডমিনের যাচাই করা {bnNum(data.facilities.filter((f) => f.kind === 'pharmacy').length)}টি “প্রতিষ্ঠান” ট্যাবে আছে; বাকি {bnNum(data.pharmacy_list_total ?? 0)}টি নিচের প্রকাশিত তালিকায়।
             </p>
           )}
-          <AdminHealthListed kind="pharmacy" total={data.pharmacy_list_total ?? 0} districts={districts} divisions={divisions} />
+          <button type="button" onClick={() => { setView('facility'); setFKind('pharmacy'); setEditing(null); }} className="rounded-xl border border-line-strong px-4 py-2 text-sm font-bold text-ink hover:bg-overlay" data-testid="admin-curated-pharmacies">
+            ✓ এডমিনের যাচাই করা ফার্মেসি দেখুন / এডিট করুন
+          </button>
+          <AdminHealthListed kind="pharmacy" total={data.pharmacy_list_total ?? 0} districts={districts} divisions={divisions} refreshToken={ver} onChanged={() => load()} />
         </>
       ) : view === 'feedback' ? (
         data.feedback.length === 0 ? (
@@ -750,10 +760,10 @@ export default function AdminHealth() {
         <AdminList
           // 20 per page across all divisions, 15 once a বিভাগ or জেলা is picked
           per={areaActive ? 15 : 20}
-          resetKey={`${view}|${q}|${fDiv}|${fDist}|${fArea}|${fUnion}|${fType}`}
+          resetKey={`${view}|${q}|${fDiv}|${fDist}|${fArea}|${fUnion}|${fType}|${fKind}`}
           rows={
             (view === 'facility'
-              ? data.facilities.filter((f) => inArea(f) && (fUnion === 'all' || (f.union_bn ?? '') === fUnion) && (fType === 'all' || facilityType(f) === fType) && match(f.name, f.address, f.area, f.district_name, f.departments, f.notes, f.phone))
+              ? data.facilities.filter((f) => inArea(f) && (fUnion === 'all' || (f.union_bn ?? '') === fUnion) && (fType === 'all' || facilityType(f) === fType) && (fKind === 'all' || f.kind === fKind) && match(f.name, f.address, f.area, f.district_name, f.departments, f.notes, f.phone))
               : view === 'doctor'
                 ? data.doctors.filter((d) => inArea({ division_id: d.division_id, district_id: d.effective_district_id, area: d.area }) && match(d.name, d.specialty, d.degrees, d.facility_name, d.chamber))
                 : data.tests.filter((t) => inArea(t) && match(t.test_name, t.facility_name))) as unknown as Row[]
@@ -786,7 +796,26 @@ export default function AdminHealth() {
         />
       )}
       {data && !editing && (view === 'doctor' || view === 'test') && (
-        <AdminHealthListed key={view} kind={view} total={view === 'doctor' ? (data.doctor_list_total ?? 0) : (data.test_list_total ?? 0)} districts={districts} divisions={divisions} onChanged={() => load()} />
+        <AdminHealthListed
+          key={view}
+          kind={view}
+          total={view === 'doctor' ? (data.doctor_list_total ?? 0) : (data.test_list_total ?? 0)}
+          districts={districts}
+          divisions={divisions}
+          refreshToken={ver}
+          onChanged={() => load()}
+          onDoctor={{
+            view: (r) => setViewing(r as unknown as Row),
+            verify: (r) => run({ action: 'verify', entity: 'doctor', id: r.id }, 'আজ যাচাই করা হিসেবে চিহ্নিত হয়েছে'),
+            edit: (r) => {
+              const e: Row = { ...EMPTY.doctor, ...(r as unknown as Row) };
+              for (const k of Object.keys(e)) if (e[k] === null) e[k] = '';
+              setEditing(e);
+              setMsg(null);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            },
+          }}
+        />
       )}
     </div>
   );
