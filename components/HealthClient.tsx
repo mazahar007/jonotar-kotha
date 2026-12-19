@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import ScrollRow from './ScrollRow';
+import { createPortal } from 'react-dom';
 import Dropdown from './Dropdown';
 import { makeMatcher } from '@/lib/search-match';
 import { specialtyGroup } from '@/lib/specialty';
@@ -517,6 +518,10 @@ export default function HealthClient() {
               onChange={(v) => pickArea(division, v === 'all' ? 'all' : Number(v))}
               options={[{ value: 'all', label: 'সব জেলা' }, ...districtOptions.map((d) => ({ value: String(d.id), label: d.name }))]}
             />
+            {/* the listed pharmacies' উপজেলা picker (with counts) is portalled in here, beside জেলা */}
+            {tab === 'pharmacy' && (data?.pharmacy_list_total ?? 0) > 0 && (
+              <div id="health-pharmacy-upazila-slot" className="col-span-2 min-w-0 empty:hidden sm:col-span-1 sm:w-52" />
+            )}
             {/* the listed pharmacies have their own উপজেলা picker (with counts) */}
             {areaOptions.length > 0 && !(tab === 'pharmacy' && (data?.pharmacy_list_total ?? 0) > 0) && (
               <Dropdown
@@ -1235,6 +1240,11 @@ function ListedPharmacies({ q, division, district, onTop }: { q: string; divisio
   const PER_PAGE = usePerPage();
   const [type, setType] = useState('');
   const [upazila, setUpazila] = useState('');
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    const el = document.getElementById('health-pharmacy-upazila-slot');
+    setSlot((cur) => (cur === el ? cur : el));
+  });
   const [page, setPage] = useState(1);
   const [data, setData] = useState<PharmacyPage | null>(null);
   useEffect(() => setPage(1), [q, division, district, type, upazila]);
@@ -1273,17 +1283,17 @@ function ListedPharmacies({ q, division, district, onTop }: { q: string; divisio
           <b>OpenStreetMap-এর ম্যাপ থেকে নেওয়া ফার্মেসি</b>, আমরা <b>যাচাই করিনি</b>। দেশের সব ফার্মেসি এখানে নেই, আর কোনোটার ফোন নম্বর নেই। যাওয়ার আগে ম্যাপে দেখে নিন। তথ্য © OpenStreetMap contributors।
         </span>
       </div>
-      {data && data.upazilas.length > 1 && (
-        <div className="mt-3 sm:max-w-md">
+      {data && data.upazilas.length > 1 && slot &&
+        createPortal(
           <Dropdown
             label="উপজেলা / থানা"
             testId="health-pharmacy-upazila"
             value={upazila || 'all'}
             onChange={(v) => setUpazila(v === 'all' ? '' : v)}
             options={[{ value: 'all', label: `সব উপজেলা (${bnNum(data.upazilas.length)})` }, ...data.upazilas.map((x) => ({ value: x.name, label: `${x.name} (${bnNum(x.n)})` }))]}
-          />
-        </div>
-      )}
+          />,
+          slot,
+        )}
       {data && data.types.length > 1 && (
         <Chips
           value={type || 'all'}
