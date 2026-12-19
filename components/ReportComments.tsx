@@ -83,7 +83,7 @@ export default function ReportComments({ reportId }: { reportId: number }) {
   }
 
   return (
-    <section aria-label="মন্তব্য" className="rounded-2xl bg-surface border border-line p-4 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+    <section aria-label="মন্তব্য" className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
       <h2 className="text-lg font-bold text-ink">
         মন্তব্য <span className="text-sm font-semibold text-ink-soft">({comments.length})</span>
       </h2>

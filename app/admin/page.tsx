@@ -180,7 +180,7 @@ function AdminPageInner() {
   }, [tab]);
   const [navOpen, setNavOpen] = useState(false);
   // All sidebar groups start closed; the admin clicks a group to open it.
-  const [openGroups, setOpenGroups] = useState<Set<string>>(() => new Set(NAV_GROUPS.map((g) => g.title)));
+  const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
   const [addNext, setAddNext] = useState(false);
   const [rows, setRows] = useState<Row[]>([]);
   const [loading, setLoading] = useState(true);
