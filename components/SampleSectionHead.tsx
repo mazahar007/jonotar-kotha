@@ -1,4 +1,7 @@
+'use client';
+
 import type { ReactNode } from 'react';
+import { useSectionHead } from './SectionHeadContext';
 
 /**
  * Phase 21ai — section header in the zilaseba-redesign sample's exact
@@ -49,6 +52,17 @@ export default function SampleSectionHead({
   /** lg+: headline left, subtext + action bottom-aligned on the right. */
   split?: boolean;
 }) {
+  // Inside a home section: the heading text, line layout and badge colour set in admin.
+  const o = useSectionHead();
+  if (o) {
+    badge = o.badge;
+    title = o.title;
+    gradient = o.gradient;
+    stacked = o.stacked;
+    color = o.color;
+    // a subtext with a {placeholder} is filled in by the section itself (e.g. the member's area)
+    if ((typeof subtext === 'string' || subtext == null) && !o.subtext.includes('{')) subtext = o.subtext || undefined;
+  }
   const centered = align === 'center';
   if (split) {
     return (

@@ -292,3 +292,17 @@ export async function getBrandStatus(): Promise<Record<BrandKind, boolean>> {
 export async function setBrandImage(kind: BrandKind, value: unknown): Promise<void> {
   await writeRows([{ key: BRAND_KEY[kind], value: cleanBrandImage(value) }]);
 }
+
+/* ---------------- হোম সেকশন: order, visibility and headings ---------------- */
+
+import { cleanHomeSections, type HomeSectionConfig } from './home-sections';
+
+export async function getHomeSections(): Promise<HomeSectionConfig[]> {
+  return cleanHomeSections((await loadRaw()).home_sections ?? null);
+}
+
+export async function setHomeSections(value: unknown): Promise<HomeSectionConfig[]> {
+  const clean = cleanHomeSections(value);
+  await writeRows([{ key: 'home_sections', value: JSON.stringify(clean) }]);
+  return clean;
+}

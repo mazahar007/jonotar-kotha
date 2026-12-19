@@ -1,10 +1,13 @@
 'use client';
 
-import type { Report, Volunteer } from '@/lib/types';
+import type { Category, Report, Volunteer } from '@/lib/types';
+import { DEFAULT_HOME_SECTIONS, sectionLook, type HomeSectionConfig, type SectionLook } from '@/lib/home-sections';
+import { SectionHeadContext } from './SectionHeadContext';
+import HomeReportsSection from './HomeReportsSection';
 import type { EmergencyNumber } from '@/lib/settings';
 import CommunityBoards from './CommunityBoards';
 import EmergencyBanner from './EmergencyBanner';
-import HomeMemberSections from './HomeMemberSections';
+import HomeMemberSections, { HomeSurveySection } from './HomeMemberSections';
 import HomeServicesSection from './HomeServicesSection';
 import HomeSocialSection from './HomeSocialSection';
 import HomeBazarSection from './HomeBazarSection';
@@ -16,81 +19,100 @@ import SampleSectionHead from './SampleSectionHead';
 import SiteFooter from './SiteFooter';
 
 /**
- * Everything below the reports section, in the zilaseba-redesign
- * reference's look. Phase 23 — one screen per section on desktop:
- * সেফটি → জরুরি ব্যানার → রোড → কমিউনিটি (heading + stats | tabbed leaderboard) → footer.
+ * Every home section below the hero, in the order set in admin → হোম সেকশন
+ * (hidden ones are skipped). Colours come from each section's position.
  */
 export default function HomeFeed({
   reports,
   volunteers,
+  categories,
   siteName,
   footerText,
   emergencyNumbers,
+  sections = DEFAULT_HOME_SECTIONS,
 }: {
   reports: Report[];
   volunteers: Volunteer[];
+  categories: Category[];
   siteName: string;
   footerText?: string;
   emergencyNumbers: EmergencyNumber[];
+  /** order, visibility and headings from admin → হোম সেকশন */
+  sections?: HomeSectionConfig[];
 }) {
+  // colours follow position among the coloured sections (the edge-to-edge banner is skipped)
+  let position = 0;
+  const blocks = sections
+    .filter((sec) => sec.visible)
+    .map((sec) => {
+      if (sec.key === 'emergency') {
+        return (
+          <section key={sec.key} className="section-fullbleed relative">
+            <EmergencyBanner numbers={emergencyNumbers} fullWidth />
+          </section>
+        );
+      }
+      const i = position++;
+      const look = sectionLook(i);
+      const head = { badge: sec.badge, title: sec.title, gradient: sec.gradient, subtext: sec.subtext, stacked: sec.stacked, color: look.badge };
+      const body = renderSection(sec, { reports, volunteers, categories, look });
+      if (!body) return null;
+      return (
+        <SectionHeadContext.Provider key={sec.key} value={head}>
+          {sec.key === 'people' ? (
+            body
+          ) : (
+            <HomeSection orb={look.orb} tone={look.tone} band={look.band} fadeTop={i === 0}>
+              {body}
+            </HomeSection>
+          )}
+        </SectionHeadContext.Provider>
+      );
+    });
+
   return (
     <>
-      <HomeSection orb="mid-left" tone="brand" band>
-        <SafetyScoreSection />
-      </HomeSection>
-
-      {/* জরুরি সাহায্য দরকার? — right after the safety score (user request).
-          Full page width, edge to edge (user request). */}
-      <section className="section-fullbleed relative">
-        <EmergencyBanner numbers={emergencyNumbers} fullWidth />
-      </section>
-
-      {/* সেবা ডিরেক্টরি — district-wise hospital / police / fire / ambulance numbers. */}
-      <HomeSection orb="top-left" tone="teal">
-        <HomeServicesSection />
-      </HomeSection>
-
-      <HomeSection orb="bottom-right" tone="violet" band>
-        <RoadsExplorer variant="home" />
-      </HomeSection>
-
-      {/* সোশ্যাল মিডিয়া থেকে — right below "এই মুহূর্তে রাস্তায়" (user request). */}
-      <HomeSection orb="top-right" tone="teal">
-        <HomeSocialSection />
-      </HomeSection>
-
-      {/* আজকের বাজারদর — a reason to come back every day. */}
-      <HomeSection orb="top-left" tone="brand" band>
-        <HomeBazarSection />
-      </HomeSection>
-
-      <HomeSection orb="top-right" tone="violet">
-        {/* Phase 28 — lg: 2×2 grid so the leaderboard box matches the stats
-            box (same top + bottom): row 1 = heading | tabs, row 2 = stats |
-            leaderboard. Phones stack in DOM order. */}
-        <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-16 lg:gap-y-10">
-          <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
-            <SampleSectionHead
-              badge="কমিউনিটি"
-              color="amber"
-              title="এলাকার জন্য যারা"
-              gradient="এগিয়ে আসছেন"
-              subtext="রিপোর্ট, যাচাই আর সাহায্যে সবচেয়ে সক্রিয় মানুষেরা — আর তাদের কাজের ফলাফল।"
-              size="page"
-              stacked
-            />
-          </div>
-          <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:[&>*]:h-full">
-            <HomeStatsStrip reports={reports} volunteers={volunteers} grid />
-          </div>
-          <CommunityBoards volunteers={volunteers} />
-        </div>
-      </HomeSection>
-
-      {/* আমার এলাকার মানুষ — its own section (members only; nothing otherwise). */}
-      <HomeMemberSections />
-
+      {blocks}
       <SiteFooter siteName={siteName} numbers={emergencyNumbers} footerText={footerText} />
     </>
   );
+}
+
+function renderSection(
+  sec: HomeSectionConfig,
+  d: { reports: Report[]; volunteers: Volunteer[]; categories: Category[]; look: SectionLook },
+) {
+  switch (sec.key) {
+    case 'survey':
+      return <HomeSurveySection />;
+    case 'reports':
+      return <HomeReportsSection categories={d.categories} reports={d.reports} />;
+    case 'safety':
+      return <SafetyScoreSection />;
+    case 'services':
+      return <HomeServicesSection />;
+    case 'roads':
+      return <RoadsExplorer variant="home" />;
+    case 'social':
+      return <HomeSocialSection />;
+    case 'bazar':
+      return <HomeBazarSection />;
+    case 'people':
+      return <HomeMemberSections look={d.look} />;
+    case 'community':
+      return (
+        // lg: 2×2 grid so the leaderboard box matches the stats box; phones stack in DOM order
+        <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-16 lg:gap-y-10">
+          <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
+            <SampleSectionHead badge={sec.badge} title={sec.title} gradient={sec.gradient} subtext={sec.subtext} size="page" stacked={sec.stacked} />
+          </div>
+          <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:[&>*]:h-full">
+            <HomeStatsStrip reports={d.reports} volunteers={d.volunteers} grid />
+          </div>
+          <CommunityBoards volunteers={d.volunteers} />
+        </div>
+      );
+    default:
+      return null;
+  }
 }

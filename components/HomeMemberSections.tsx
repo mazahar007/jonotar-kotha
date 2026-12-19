@@ -1,5 +1,6 @@
 'use client';
 
+import { useSectionHead } from './SectionHeadContext';
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { getStoredToken, useMember } from '@/lib/member';
@@ -18,20 +19,27 @@ import { bnNum } from '@/lib/time';
  * Phase 21s: survey section header follows the sample's section style
  * (badge pill + big gradient headline + subtext) per user request.
  */
+const SURVEY_BADGE: Record<string, string> = {
+  violet: 'bg-violet-500/15 text-violet-300',
+  emerald: 'bg-emerald-500/15 text-emerald-300',
+  amber: 'bg-amber-500/15 text-amber-300',
+  teal: 'bg-teal-500/15 text-teal-300',
+  red: 'bg-red-500/15 text-red-300',
+};
 function SurveySectionHead() {
+  const o = useSectionHead();
+  const h = o ?? { badge: 'জরিপ', title: 'আপনার এলাকার', gradient: 'জরিপে মত দিন', subtext: 'চলমান জরিপে ভোট দিন — আপনার মতামতই এলাকার উন্নয়নে ভূমিকা রাখে', stacked: true, color: 'violet' };
   return (
     <div className="text-center">
-      <span className="inline-flex items-center rounded-full bg-violet-500/15 px-3 py-1 text-xs font-bold text-violet-300">
-        জরিপ
+      <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${SURVEY_BADGE[h.color] ?? SURVEY_BADGE.violet}`}>
+        {h.badge}
       </span>
       <h2 className="mt-3 text-4xl font-extrabold leading-tight text-ink md:text-5xl">
-        আপনার এলাকার
-        <br />
-        <span className="text-gradient">জরিপে মত দিন</span>
+        {h.title}
+        {h.stacked ? <br /> : ' '}
+        <span className="text-gradient">{h.gradient}</span>
       </h2>
-      <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-ink-soft">
-        চলমান জরিপে ভোট দিন — আপনার মতামতই এলাকার উন্নয়নে ভূমিকা রাখে
-      </p>
+      {h.subtext && <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-ink-soft">{h.subtext}</p>}
     </div>
   );
 }
@@ -40,7 +48,8 @@ function SurveySectionHead() {
  * only). Rendered inside the home feed's main column; fetches are client-side
  * so the server-rendered feed is unchanged.
  */
-export default function HomeMemberSections() {
+export default function HomeMemberSections({ look }: { look?: { band: boolean; tone: 'brand' | 'violet' | 'teal'; orb: 'top-left' | 'top-right' | 'bottom-left' | 'bottom-right' | 'mid-left' } }) {
+  const head = useSectionHead();
   const { member } = useMember();
   const [elaka, setElaka] = useState<AmarElakaData | null>(null);
 
@@ -68,14 +77,14 @@ export default function HomeMemberSections() {
 
   if (!member || !elaka) return null;
   return (
-    <HomeSection orb="bottom-left" tone="teal">
+    <HomeSection orb={look?.orb ?? 'bottom-left'} tone={look?.tone ?? 'teal'} band={look?.band ?? false}>
       <section className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-16" data-testid="home-amar-elaka">
         <SampleSectionHead
           badge="সদস্য"
           color="teal"
           title="আমার এলাকার"
           gradient="মানুষ"
-          subtext={`${elaka.area_label || 'আপনার এলাকা'} — নিজ এলাকার কে এলাকায় আছেন, কে বাইরে। শুধু যারা “দেখান” চালু রেখেছেন তাদের নাম দেখায়।`}
+          subtext={(head?.subtext ?? '{এলাকা} — নিজ এলাকার কে এলাকায় আছেন, কে বাইরে। শুধু যারা “দেখান” চালু রেখেছেন তাদের নাম দেখায়।').replace('{এলাকা}', elaka.area_label || 'আপনার এলাকা')}
           size="page"
           stacked
         />

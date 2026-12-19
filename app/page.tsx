@@ -3,11 +3,9 @@ import EmergencyStrip from '@/components/EmergencyStrip';
 import Header from '@/components/Header';
 import Hero from '@/components/Hero';
 import HomeFeed from '@/components/HomeFeed';
-import HomeReportsSection from '@/components/HomeReportsSection';
-import HomeSection from '@/components/HomeSection';
-import { HomeSurveySection } from '@/components/HomeMemberSections';
 import { getCategories, getMunicipalityUpdates, getReports, getVolunteers } from '@/lib/store';
-import { DEFAULT_SETTINGS, getSettings } from '@/lib/settings';
+import { DEFAULT_SETTINGS, getHomeSections, getSettings } from '@/lib/settings';
+import { DEFAULT_HOME_SECTIONS } from '@/lib/home-sections';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,12 +20,13 @@ async function safe<T>(load: () => Promise<T>, fallback: T): Promise<T> {
 }
 
 export default async function HomePage() {
-  const [categories, reports, volunteers, updates, settings] = await Promise.all([
+  const [categories, reports, volunteers, updates, settings, sections] = await Promise.all([
     safe(() => getCategories(), []),
     safe(() => getReports(), []),
     safe(() => getVolunteers(), []),
     safe(() => getMunicipalityUpdates(), []),
     safe(() => getSettings(), DEFAULT_SETTINGS),
+    safe(() => getHomeSections(), DEFAULT_HOME_SECTIONS),
   ]);
   return (
     <>
@@ -40,13 +39,9 @@ export default async function HomePage() {
       {/* From here down every section is one screen on desktop (Phase 23,
           HomeSection SCREEN_CLS): জরিপ → রিপোর্ট → সেফটি → রোড →
           কমিউনিটি → জরুরি ব্যানার + ফুটার. */}
-      <HomeSection orb="top-left" tone="brand" band fadeTop>
-        <HomeSurveySection />
-      </HomeSection>
-      <HomeSection orb="mid-left" tone="violet">
-        <HomeReportsSection categories={categories} reports={reports} />
-      </HomeSection>
       <HomeFeed
+        sections={sections}
+        categories={categories}
         reports={reports}
         volunteers={volunteers}
         siteName={settings.site_name}

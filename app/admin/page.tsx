@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import { MODERATION_LABEL, STATUS_LABEL, STATUS_OPTIONS, type ReportStatus } from '@/lib/types';
 import { IconCheck, IconLogout, IconMegaphone, IconX } from '@/components/icons';
 import AdminDashboard from '@/components/AdminDashboard';
+import AdminHomeSections from '@/components/AdminHomeSections';
 import AdminBroadcasts from '@/components/AdminBroadcasts';
 import AdminComments from '@/components/AdminComments';import AdminLocations from '@/components/AdminLocations';
 import AdminLiveShares from '@/components/AdminLiveShares';
@@ -28,7 +29,7 @@ import AdminVoice from '@/components/AdminVoice';
 import { ConfirmProvider, useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from '@/components/adminStyles';
 
-type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'guides' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'admins' | 'services' | 'health' | 'bazar' | 'messages' | 'settings';
+type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'guides' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'admins' | 'services' | 'health' | 'bazar' | 'messages' | 'homesections' | 'settings';
 
 const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'dashboard', label: 'ড্যাশবোর্ড', endpoint: '' },
@@ -54,6 +55,7 @@ const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'services', label: 'সেবা ডিরেক্টরি', endpoint: '' },
   { id: 'health', label: 'স্বাস্থ্য সেবা', endpoint: '' },
   { id: 'bazar', label: 'বাজারদর', endpoint: '' },
+  { id: 'homesections', label: 'হোম সেকশন', endpoint: '' },
   { id: 'settings', label: 'সেটিংস', endpoint: '' },
 ];
 
@@ -123,6 +125,7 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
   messages: [],
   dashboard: [],
   // Managed by a dedicated UI (AdminSettings), not the generic form.
+  homesections: [],
   settings: [],
 };
 
@@ -131,7 +134,7 @@ const NAV_GROUPS: { title: string; tabs: Tab[] }[] = [
   { title: 'অনুমোদন', tabs: ['reports', 'social', 'comments', 'members', 'messages', 'sos'] },
   { title: 'প্রকাশ করুন', tabs: ['broadcasts', 'push', 'surveys', 'roads', 'welcome'] },
   { title: 'তথ্য ব্যবস্থাপনা', tabs: ['services', 'health', 'bazar', 'categories', 'volunteers', 'donors', 'evidence', 'guides', 'shelters'] },
-  { title: 'এলাকা ও সেটিংস', tabs: ['locations', 'admins', 'settings'] },
+  { title: 'এলাকা ও সেটিংস', tabs: ['locations', 'admins', 'homesections', 'settings'] },
 ];
 
 const bnDigits = (n: number) => String(n).replace(/\d/g, (d) => '০১২৩৪৫৬৭৮৯'[Number(d)]);
@@ -192,6 +195,7 @@ function AdminPageInner() {
     health: <AdminHealth />,
     bazar: <AdminBazar />,
     admins: <AdminUsers />,
+    homesections: <AdminHomeSections />,
     settings: <AdminSettings />,
   };
 
