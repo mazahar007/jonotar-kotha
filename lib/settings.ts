@@ -18,6 +18,8 @@ export interface SiteSettings {
   site_name: string;
   /** footer line; {year} becomes the current year */
   footer_text: string;
+  /** line height of every big headline, e.g. '1.2' (admin → হোম সেকশন) */
+  heading_lh: string;
   hero_badge: string;
   hero_line1: string;
   hero_line2: string;
@@ -41,6 +43,7 @@ export interface SiteSettings {
 export const DEFAULT_SETTINGS: SiteSettings = {
   site_name: 'জনতার কথা',
   footer_text: 'Jonotar Kotha | জনতার কথা {year}',
+  heading_lh: '1.2',
   hero_badge: 'সেবা চালু আছে আপনার এলাকায়',
   hero_line1: 'জনতার কথা',
   hero_line2: 'আপনার এলাকার',
@@ -65,6 +68,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
 const STRING_KEYS = [
   'site_name',
   'footer_text',
+  'heading_lh',
   'hero_badge',
   'hero_line1',
   'hero_line2',
@@ -83,6 +87,11 @@ const STRING_KEYS = [
 const EMPTY_OK = new Set<string>(['hero_line2', 'hero_line3', 'hero_live', 'hero_place', 'hero_place_note']);
 /** A button link: a page of this site (/report) or an https address — nothing else. */
 const LINK_KEYS = new Set<string>(['hero_cta1_link', 'hero_cta2_link']);
+/** '1.0'–'1.6' only */
+const cleanLh = (v: string) => {
+  const n = Number(v);
+  return Number.isFinite(n) && n >= 1 && n <= 1.6 ? String(Math.round(n * 100) / 100) : '1.2';
+};
 const cleanLink = (v: string) => (/^\/[^\s]*$/.test(v) || /^https:\/\/\S+$/i.test(v) ? v.slice(0, 300) : '');
 
 const JSON_KEYS = ['hero_pills', 'emergency_numbers'] as const;
@@ -179,7 +188,7 @@ export async function updateSettings(patch: Record<string, unknown>): Promise<Si
   for (const k of STRING_KEYS) {
     if (typeof patch[k] !== 'string') continue;
     const v = (patch[k] as string).trim();
-    rows.push({ key: k, value: LINK_KEYS.has(k) ? cleanLink(v) : v.slice(0, 600) });
+    rows.push({ key: k, value: LINK_KEYS.has(k) ? cleanLink(v) : k === 'heading_lh' ? cleanLh(v) : v.slice(0, 600) });
   }
   for (const k of JSON_KEYS) {
     if (patch[k] !== undefined) rows.push({ key: k, value: JSON.stringify(patch[k]) });

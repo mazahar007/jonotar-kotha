@@ -51,7 +51,7 @@ export default function SectionHeader({
               </span>
               <h1
                 className={`min-w-0 font-bold tracking-tight text-ink ${
-                  long ? 'text-xl leading-snug sm:text-4xl' : 'text-[1.75rem] leading-tight sm:text-5xl'
+                  long ? 'text-xl leading-[var(--head-lh)] sm:text-4xl' : 'text-[1.75rem] leading-[var(--head-lh)] sm:text-5xl'
                 }`}
               >
                 {head ? `${head} ` : null}

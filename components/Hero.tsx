@@ -71,7 +71,7 @@ export default function Hero({ settings, bottom }: { settings?: SiteSettings; /*
             </span>
 
             {/* display headline — Phase 21d: 3 lines per user annotation */}
-            <h1 className="mt-6 text-[2.6rem] font-bold leading-[1.18] tracking-tight sm:text-6xl lg:text-7xl">
+            <h1 className="mt-6 text-[2.6rem] font-bold leading-[var(--head-lh)] tracking-tight sm:text-6xl lg:text-7xl">
               <span className="block text-ink">{s.hero_line1}</span>
               {s.hero_line2 && <span className="text-gradient block">{s.hero_line2}</span>}
               {s.hero_line3 && <span className="text-gradient block">{s.hero_line3}</span>}

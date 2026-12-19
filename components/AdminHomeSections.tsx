@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MAX_CUSTOM, NO_HEADING, isCustom, newCustomSection, sectionLook, sectionName, type HomeSectionConfig } from '@/lib/home-sections';
 import { ListSkeleton } from '@/components/Skeleton';
 import AdminHero from './AdminHero';
+import AdminHeadingGap from './AdminHeadingGap';
 
 const inputCls = 'w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-brand';
 
@@ -109,6 +110,7 @@ export default function AdminHomeSections() {
   return (
     <div className="space-y-4" data-testid="admin-home-sections">
       <AdminHero />
+      <AdminHeadingGap />
       <p className="rounded-2xl border border-line bg-overlay p-4 text-sm leading-relaxed text-ink-soft">
         কার্ড ধরে টেনে (বা ↑ ↓ চেপে) উপরে-নিচে সরান — হোম পেজে সেকশনগুলো এই ক্রমেই দেখাবে। প্রতিটা সেকশনের <b className="text-ink">রং তার জায়গা অনুযায়ী নিজে বদলায়</b>, তাই পাশাপাশি দুটো সেকশন কখনো একই রঙের হয় না। কার্ডে চাপ দিলে শিরোনাম বদলানো যায়।
       </p>

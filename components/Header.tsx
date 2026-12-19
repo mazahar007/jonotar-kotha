@@ -112,8 +112,8 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
 
         {/* phones: the empty space beside the logo — "আমার ড্যাশবোর্ড" when
             logged in, otherwise "হোম" (hidden while the login state loads) */}
-        {/* phones: a visitor who is not logged in is already ON the home page, so "হোম" is left out there */}
-        {member !== undefined && !(member === null && pathname === '/') && (
+        {/* phones: only a logged-in member gets this shortcut (to the dashboard); visitors have the bottom bar's হোম */}
+        {member && (
           <Link
             href={member ? '/dashboard' : '/'}
             data-testid="header-mobile-shortcut"

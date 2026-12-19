@@ -829,6 +829,9 @@ select.input-dark option {
   100% { transform: scale(1); }
 }
 
+/* headline line height, set in admin → হোম সেকশন (read from the saved choice before first paint) */
+:root { --head-lh: 1.2; }
+
 /* brand logo: one image per theme */
 .brand-logo-dark { display: none; }
 .dark .brand-logo-dark { display: block; }
