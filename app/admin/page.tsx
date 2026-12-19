@@ -22,8 +22,7 @@ import AdminServices from '@/components/AdminServices';
 import AdminHealth from '@/components/AdminHealth';
 import AdminBazar from '@/components/AdminBazar';
 import AdminListings from '@/components/AdminListings';
-import AdminCropPrices from '@/components/AdminCropPrices';
-import AdminAgroExtras from '@/components/AdminAgroExtras';
+import AdminAgroHub from '@/components/AdminAgroHub';
 import AdminNavMenu from '@/components/AdminNavMenu';
 import AdminFooterMenu from '@/components/AdminFooterMenu';
 import AdminReportMedia from '@/components/AdminReportMedia';
@@ -150,7 +149,7 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
 const NAV_GROUPS: { title: string; tabs: Tab[] }[] = [
   { title: 'অনুমোদন', tabs: ['reports', 'social', 'comments', 'members', 'messages', 'sos'] },
   { title: 'প্রকাশ করুন', tabs: ['broadcasts', 'push', 'surveys', 'roads', 'welcome'] },
-  { title: 'তথ্য ব্যবস্থাপনা', tabs: ['services', 'health', 'bazar', 'jobs', 'agro', 'coop', 'agrosvc', 'travelguide', 'categories', 'volunteers', 'donors', 'evidence', 'guides', 'shelters'] },
+  { title: 'তথ্য ব্যবস্থাপনা', tabs: ['services', 'health', 'bazar', 'jobs', 'agro', 'travelguide', 'categories', 'volunteers', 'donors', 'evidence', 'guides', 'shelters'] },
   { title: 'এলাকা ও সেটিংস', tabs: ['locations', 'admins', 'homesections', 'navmenu', 'settings'] },
 ];
 
@@ -212,13 +211,7 @@ function AdminPageInner() {
     health: <AdminHealth />,
     bazar: <AdminBazar />,
     jobs: <AdminListings key="job" kind="job" />,
-    agro: (
-      <div className="space-y-4">
-        <AdminCropPrices />
-        <AdminAgroExtras />
-        <AdminListings key="agro" kind="agro" />
-      </div>
-    ),
+    agro: <AdminAgroHub />,
     coop: <AdminListings key="coop" kind="coop" />,
     agrosvc: <AdminListings key="agrosvc" kind="agrosvc" />,
     travelguide: <AdminListings key="travel" kind="travel" />,
@@ -375,10 +368,12 @@ function AdminPageInner() {
       const url = new URL(window.location.href);
       if (t === 'dashboard') url.searchParams.delete('tab');
       else url.searchParams.set('tab', t);
+      url.searchParams.delete('sub');
       window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
     } catch {
       /* ignore */
     }
+    window.dispatchEvent(new CustomEvent('jk-admin-tab', { detail: t }));
     setAddNext(add);
     setNavOpen(false);
     // Arriving from a dashboard shortcut: open the group that holds the page

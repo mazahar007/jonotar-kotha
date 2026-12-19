@@ -45,6 +45,16 @@ export default function AdminAgroExtras() {
   );
 }
 
+export function AgroAlertsPanel() {
+  return <Alerts />;
+}
+export function AgroQAPanel() {
+  return <QA />;
+}
+export function AgroTrustPanel() {
+  return <Trust />;
+}
+
 function Alerts() {
   const [rows, setRows] = useState<AgroAlert[] | null>(null);
   const [f, setF] = useState({ kind: 'পরামর্শ', severity: 'info', title: '', body: '', ends_at: '', push: false });

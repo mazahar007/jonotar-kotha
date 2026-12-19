@@ -8,8 +8,8 @@ import { CROP_CATEGORIES, CROP_UNITS, type Crop, type CropReport } from '@/lib/c
 const inputCls = 'min-h-10 rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand';
 
 /** Admin → এগ্রো বিজনেস হাব: the crop list (add, rename, unit, order, show/hide) and the latest price reports. */
-export default function AdminCropPrices() {
-  const [open, setOpen] = useState(false);
+export default function AdminCropPrices({ bare = false }: { bare?: boolean }) {
+  const [open, setOpen] = useState(bare);
   const [crops, setCrops] = useState<Crop[] | null>(null);
   const [reports, setReports] = useState<CropReport[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -57,7 +57,7 @@ export default function AdminCropPrices() {
 
   return (
     <section className="rounded-2xl border-2 border-emerald-500/30 bg-surface" data-testid="admin-crop-prices">
-      <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 p-4 text-left">
+      {!bare && <button type="button" onClick={() => setOpen(!open)} className="flex w-full items-center gap-3 p-4 text-left">
         <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/15 text-lg" aria-hidden>
           🌾
         </span>
@@ -68,9 +68,9 @@ export default function AdminCropPrices() {
         <span className="text-sm text-ink-soft" aria-hidden>
           {open ? '▴' : '▾'}
         </span>
-      </button>
+      </button>}
       {open && (
-        <div className="space-y-5 border-t border-line p-4">
+        <div className={`space-y-5 p-4 ${bare ? '' : 'border-t border-line'}`}>
           {msg && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-600">{msg}</p>}
 
           <div>
