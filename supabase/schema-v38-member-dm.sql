@@ -48,6 +48,8 @@ begin
   return m;
 end $$;
 revoke all on function dm_send(bigint, bigint, text, bigint) from public, anon, authenticated;
+-- the site's server calls it with the service-role key, so that role must be able to run it
+grant execute on function dm_send(bigint, bigint, text, bigint) to service_role;
 
 -- v38b — star breakdown for one seller (uses agro_ratings_seller index)
 create or replace function agro_rating_dist(p_seller bigint)
