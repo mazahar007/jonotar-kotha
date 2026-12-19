@@ -9,6 +9,7 @@ import { getStoredToken, useMember } from '@/lib/member';
 import { bnNum, timeAgoBn } from '@/lib/time';
 import { BAZAR_CATEGORIES, type BazarData, type MarketItem, type PriceSummary } from '@/lib/bazar-types';
 import Select from './Select';
+import AreaFilter, { NO_AREA, type AreaValue } from './listings/AreaFilter';
 
 const taka = (n: number | null) => (n == null ? '—' : `৳${bnNum(Math.round(n))}`);
 
@@ -37,33 +38,62 @@ export default function BazarClient() {
   const [cat, setCat] = useState('all');
   const [q, setQ] = useState('');
   const [report, setReport] = useState<MarketItem | null | 'pick'>(null);
+  const [area, setArea] = useState<AreaValue>(NO_AREA);
+  const [areaName, setAreaName] = useState('');
+  const [ready, setReady] = useState(false);
 
-  // the CDN copy is fine for browsing; right after sending a price, read past it so the new price shows
-  const load = useCallback((fresh = false) => {
-    fetch(fresh ? `/api/bazar?fresh=${Date.now()}` : '/api/bazar')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setData(d ?? { items: [], markets: [], summaries: [] }))
-      .catch(() => setData({ items: [], markets: [], summaries: [] }));
-  }, []);
-  useEffect(() => load(), [load]);
-
-  // Remember the visitor's market.
+  // the visitor's last area (also used by the home section)
   useEffect(() => {
     try {
-      const m = localStorage.getItem('jk_bazar_market');
-      if (m && m !== 'all') setMarket(Number(m));
+      const a = JSON.parse(localStorage.getItem('jk_bazar_area') || 'null');
+      if (a && typeof a === 'object') setArea({ ...NO_AREA, ...a });
     } catch {
       /* ignore */
     }
+    setReady(true);
   }, []);
-  function pickMarket(v: number | 'all') {
-    setMarket(v);
+
+  const url = useCallback(
+    (fresh = false) => {
+      const u = new URLSearchParams();
+      if (area.union) u.set('union', String(area.union));
+      else if (area.upazila) u.set('upazila', String(area.upazila));
+      else if (area.district) u.set('district', String(area.district));
+      else if (area.division) u.set('division', String(area.division));
+      if (market !== 'all') u.set('market', String(market));
+      if (fresh) u.set('fresh', String(Date.now()));
+      return `/api/bazar?${u}`;
+    },
+    [area, market]
+  );
+
+  // the CDN copy is fine for browsing; right after sending a price, read past it so the new price shows
+  const load = useCallback(
+    (fresh = false) => {
+      fetch(url(fresh))
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => setData(d ?? { items: [], markets: [], summaries: [] }))
+        .catch(() => setData({ items: [], markets: [], summaries: [] }));
+    },
+    [url]
+  );
+  useEffect(() => {
+    if (ready) load();
+  }, [ready, load]);
+
+  function pickArea(a: AreaValue) {
+    setArea(a);
+    setMarket('all');
     try {
-      localStorage.setItem('jk_bazar_market', String(v));
+      localStorage.setItem('jk_bazar_area', JSON.stringify(a));
     } catch {
       /* ignore */
     }
   }
+  function pickMarket(v: number | 'all') {
+    setMarket(v);
+  }
+  const areaActive = !!(area.division || area.district || area.upazila || area.union);
 
   const sumOf = useMemo(() => {
     const m = new Map<string, PriceSummary>();
@@ -78,8 +108,8 @@ export default function BazarClient() {
     .filter((c) => cat === 'all' || c === cat)
     .map((c) => ({ c, rows: items.filter((i) => i.category === c) }))
     .filter((g) => g.rows.length);
-  const lastUpdate = (data?.summaries ?? []).filter((s) => s.market_id === null).reduce<string | null>((a, s) => (s.last_at && (!a || s.last_at > a) ? s.last_at : a), null);
-  const marketName = market === 'all' ? 'সব বাজার' : data?.markets.find((m) => m.id === market)?.name ?? '';
+  const lastUpdate = (data?.summaries ?? []).filter((s) => s.market_id === (market === 'all' ? null : market)).reduce<string | null>((a, s) => (s.last_at && (!a || s.last_at > a) ? s.last_at : a), null);
+  const marketName = market === 'all' ? (areaName ? `${areaName}-এর সব বাজার` : 'সারা দেশ') : data?.markets.find((m) => m.id === market)?.name ?? '';
 
   return (
     <>
@@ -111,10 +141,24 @@ export default function BazarClient() {
           </p>
         </div>
 
+        {/* area: বিভাগ → জেলা → উপজেলা → ইউনিয়ন */}
+        <div className="mt-5 space-y-2 rounded-3xl border border-line bg-surface/70 p-3 sm:p-4">
+          <p className="text-xs font-bold text-ink-soft">📍 কোন এলাকার বাজারদর?</p>
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <AreaFilter value={area} onChange={pickArea} depth="union" testId="bazar-area" onLabel={setAreaName} />
+            {areaActive && (
+              <button onClick={() => pickArea(NO_AREA)} className="min-h-10 self-start rounded-xl px-3 text-sm font-bold text-brand underline underline-offset-2">
+                ✕ সারা দেশ
+              </button>
+            )}
+          </div>
+          {areaActive && data && data.markets.length === 0 && !data.needs_sql && <p className="text-xs text-ink-soft">এই এলাকায় এখনো কোনো বাজার যোগ হয়নি — নিচে এলাকার সব দাম একসাথে দেখাচ্ছে।</p>}
+        </div>
+
         {/* market picker */}
-        {data && data.markets.length > 0 && (
+        {data && data.markets.length > 0 && areaActive && (
           <div className="no-scrollbar -mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1" role="tablist" aria-label="বাজার">
-            {[{ id: 'all' as const, name: 'সব বাজার' }, ...data.markets].map((m) => (
+            {[{ id: 'all' as const, name: areaName ? `${areaName}-এর সব বাজার` : 'সব বাজার' }, ...data.markets].map((m) => (
               <button
                 key={m.id}
                 role="tab"
@@ -239,6 +283,7 @@ export default function BazarClient() {
           data={data}
           item={report === 'pick' ? null : report}
           market={market === 'all' ? null : market}
+          area={area}
           onClose={() => setReport(null)}
           onDone={() => load(true)}
         />
@@ -252,17 +297,37 @@ function ReportPrice({
   data,
   item,
   market,
+  area,
   onClose,
   onDone,
 }: {
   data: BazarData;
   item: MarketItem | null;
   market: number | null;
+  area: AreaValue;
   onClose: () => void;
   onDone: () => void;
 }) {
   const [itemId, setItemId] = useState<number | ''>(item?.id ?? '');
   const [marketId, setMarketId] = useState<number | ''>(market ?? data.markets[0]?.id ?? '');
+  // pick where the price was seen: area → market (the markets of that area are fetched on demand)
+  const [rArea, setRArea] = useState<AreaValue>(area);
+  const [markets, setMarkets] = useState(data.markets);
+  useEffect(() => {
+    const u = new URLSearchParams();
+    if (rArea.union) u.set('union', String(rArea.union));
+    else if (rArea.upazila) u.set('upazila', String(rArea.upazila));
+    else if (rArea.district) u.set('district', String(rArea.district));
+    else if (rArea.division) u.set('division', String(rArea.division));
+    else return setMarkets([]);
+    fetch(`/api/bazar/markets?${u}`)
+      .then((r) => (r.ok ? r.json() : []))
+      .then((m) => {
+        setMarkets(Array.isArray(m) ? m : []);
+        setMarketId((cur) => (Array.isArray(m) && m.some((x: { id: number }) => x.id === cur) ? cur : m?.[0]?.id ?? ''));
+      })
+      .catch(() => setMarkets([]));
+  }, [rArea]);
   const [price, setPrice] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
@@ -346,12 +411,16 @@ function ReportPrice({
                 ) : null;
               })}
             </Select>
-            <Select className={sel} value={marketId} onChange={(e) => setMarketId(e.target.value ? Number(e.target.value) : '')} aria-label="বাজার">
-              <option value="">— বাজার বেছে নিন —</option>
-              {data.markets.map((m) => (
+            <div>
+              <p className="mb-1.5 text-xs font-bold text-ink-soft">কোথাকার বাজার?</p>
+              <AreaFilter value={rArea} onChange={setRArea} depth="union" allLabel="বাছুন —" compact />
+            </div>
+            <Select className={sel} value={marketId} onChange={(e) => setMarketId(e.target.value ? Number(e.target.value) : '')} aria-label="বাজার" disabled={markets.length === 0}>
+              <option value="">{markets.length ? '— বাজার বেছে নিন —' : rArea.division || rArea.district ? 'এই এলাকায় কোনো বাজার নেই' : '— আগে এলাকা বাছুন —'}</option>
+              {markets.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
-                  {m.district_name ? `, ${m.district_name}` : ''}
+                  {m.area_label ? `, ${m.area_label}` : m.district_name ? `, ${m.district_name}` : ''}
                 </option>
               ))}
             </Select>

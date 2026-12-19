@@ -15,9 +15,22 @@ export interface MarketItem {
 export interface Market {
   id: number;
   name: string;
+  division_id?: number | null;
   district_id: number | null;
+  upazila_id?: number | null;
+  union_id?: number | null;
+  /** "ইউনিয়ন, উপজেলা, জেলা" — saved when the admin picks the area */
+  area_label?: string;
   sort_order: number;
   district_name?: string | null;
+}
+
+/** The place a price board is for (narrowest level wins). */
+export interface BazarArea {
+  division?: number | null;
+  district?: number | null;
+  upazila?: number | null;
+  union?: number | null;
 }
 
 /** One item's price at one market (market_id null = all markets together). */

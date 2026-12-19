@@ -2,7 +2,8 @@ import { getSupabase } from './supabase';
 import { getDistricts } from './store';
 import { demoDb } from './members-fallback';
 import { bnNum } from './time';
-import type { BazarData, Market, MarketItem, PriceReport, PriceSummary } from './bazar-types';
+import type { BazarArea, BazarData, Market, MarketItem, PriceReport, PriceSummary } from './bazar-types';
+import { areaFor } from './listings';
 
 /**
  * আজকের বাজারদর (schema-v26-bazar.sql).
@@ -43,8 +44,8 @@ function demo() {
     ].map(([name, unit, category], i) => ({ id: i + 1, name: String(name), unit: String(unit), category: String(category), sort_order: i, is_active: true }));
     const base = [52, 72, 110, 175, 125, 80, 30, 120, 48, 190, 320];
     const markets: Market[] = [
-      { id: 1, name: 'নমুনা বাজার ১', district_id: null, sort_order: 1 },
-      { id: 2, name: 'নমুনা বাজার ২', district_id: null, sort_order: 2 },
+      { id: 1, name: 'নমুনা বাজার ১', division_id: 8, district_id: 1, upazila_id: 1, union_id: 1, area_label: 'ময়মনসিংহ সদর, ময়মনসিংহ', sort_order: 1 },
+      { id: 2, name: 'নমুনা বাজার ২', division_id: 8, district_id: 1, upazila_id: 2, union_id: null, area_label: 'ভালুকা, ময়মনসিংহ', sort_order: 2 },
     ];
     const prices: PriceReport[] = [];
     let seq = 1;
@@ -136,24 +137,81 @@ function build(items: MarketItem[], markets: Market[], prices: PriceReport[]): O
   return { items, summaries };
 }
 
-export async function getBazarData(): Promise<BazarData> {
+const levelOf = (a: BazarArea): { level: 'union' | 'upazila' | 'district' | 'division' | 'all'; area: number | null } =>
+  a.union ? { level: 'union', area: a.union } : a.upazila ? { level: 'upazila', area: a.upazila } : a.district ? { level: 'district', area: a.district } : a.division ? { level: 'division', area: a.division } : { level: 'all', area: null };
+
+const inArea = (m: Market, a: BazarArea) =>
+  a.union ? m.union_id === a.union : a.upazila ? m.upazila_id === a.upazila : a.district ? m.district_id === a.district : a.division ? m.division_id === a.division : true;
+
+/** The commodity list changes rarely: keep it per server instance for a minute. */
+const gb = globalThis as unknown as { __jkBazarItems?: { at: number; items: MarketItem[] }; __jkBazarSum?: Map<string, { at: number; s: PriceSummary[] }> };
+const SUM_TTL = { union: 30_000, upazila: 30_000, district: 60_000, division: 120_000, all: 180_000 };
+
+async function activeItems(sb: NonNullable<ReturnType<typeof getSupabase>>) {
+  if (gb.__jkBazarItems && Date.now() - gb.__jkBazarItems.at < 60_000) return { items: gb.__jkBazarItems.items, error: null };
+  const r = await sb.from('market_items').select('*').eq('is_active', true).order('sort_order').order('id');
+  if (!r.error) gb.__jkBazarItems = { at: Date.now(), items: (r.data ?? []) as MarketItem[] };
+  return { items: (r.data ?? []) as MarketItem[], error: r.error };
+}
+
+/** Markets in an area (or the first few of the country), for the market tabs and the "দাম জানান" form. */
+export async function getMarkets(a: BazarArea, limit = 120): Promise<Market[]> {
+  const sb = getSupabase();
+  if (!sb) return withDistricts(demo().markets.filter((m) => inArea(m, a)));
+  let q = sb.from('markets').select('*');
+  if (a.union) q = q.eq('union_id', a.union);
+  else if (a.upazila) q = q.eq('upazila_id', a.upazila);
+  else if (a.district) q = q.eq('district_id', a.district);
+  else if (a.division) q = q.eq('division_id', a.division);
+  const { data } = await q.order('sort_order').order('id').limit(limit);
+  return (data ?? []) as Market[];
+}
+
+/**
+ * Prices for an area: items + the markets in it + per-item "today" summaries. The summaries come from one
+ * database call (bazar_summary) that reads only that area's last 7 days — never the whole table.
+ * With `marketId`, the summaries are that one market's (market_id = marketId) instead of the whole area's.
+ */
+export async function getBazarData(a: BazarArea = {}, marketId: number | null = null, fresh = false): Promise<BazarData> {
   const sb = getSupabase();
   if (!sb) {
     const db = demo();
-    return { ...build(db.items, db.markets, db.prices), markets: await withDistricts(db.markets), is_demo: true };
+    const ms = db.markets.filter((m) => inArea(m, a));
+    const ids = new Set(ms.map((m) => m.id));
+    const prices = db.prices.filter((p) => ids.has(p.market_id) || (!a.division && !a.district && !a.upazila && !a.union));
+    const base = build(db.items, ms, prices);
+    const sums = marketId ? [...base.summaries.filter((s) => s.market_id === null), ...base.summaries.filter((s) => s.market_id === marketId)] : base.summaries.filter((s) => s.market_id === null);
+    return { items: db.items, summaries: sums, markets: await withDistricts(ms), is_demo: true };
   }
-  const since = new Date(Date.now() - 7 * DAY).toISOString();
-  const [i, m, p] = await Promise.all([
-    sb.from('market_items').select('*').eq('is_active', true).order('sort_order').order('id'),
-    sb.from('markets').select('*').order('sort_order').order('id'),
-    sb.from('market_prices').select('id,item_id,market_id,price,created_at').gte('created_at', since).limit(20000),
-  ]);
-  if (missingTable(i.error) || missingTable(m.error) || missingTable(p.error)) {
-    return { items: [], markets: [], summaries: [], needs_sql: true };
-  }
-  const items = (i.data ?? []) as MarketItem[];
-  const markets = (m.data ?? []) as Market[];
-  return { ...build(items, markets, (p.data ?? []) as PriceReport[]), markets: await withDistricts(markets) };
+  const { level, area } = levelOf(a);
+  const [it, markets] = await Promise.all([activeItems(sb), getMarkets(a)]);
+  if (missingTable(it.error)) return { items: [], markets: [], summaries: [], needs_sql: true };
+  const num = (v: unknown) => (v == null ? null : Number(v));
+  const sumFor = async (lv: typeof level, ar: number | null, mk: number | null): Promise<PriceSummary[]> => {
+    const key = `${lv}:${ar ?? ''}:${mk ?? ''}`;
+    const cache = (gb.__jkBazarSum ??= new Map());
+    const hit = cache.get(key);
+    if (!fresh && hit && Date.now() - hit.at < SUM_TTL[lv]) return hit.s;
+    const { data, error } = await sb.rpc('bazar_summary', { p_level: lv, p_area: ar, p_market: mk });
+    if (error) return [];
+    const s = ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+      item_id: Number(r.item_id),
+      market_id: mk,
+      today: num(r.today),
+      yesterday: num(r.yesterday),
+      min: num(r.min_price),
+      max: num(r.max_price),
+      count: Number(r.n) || 0,
+      last_at: (r.last_at as string) ?? null,
+      last_known: num(r.last_known),
+      last_known_at: (r.last_known_at as string) ?? null,
+    }));
+    if (cache.size > 3000) cache.clear();
+    cache.set(key, { at: Date.now(), s });
+    return s;
+  };
+  const [areaSums, marketSums] = await Promise.all([sumFor(level, area, null).then((s) => s.map((x) => ({ ...x, market_id: null }))), marketId ? sumFor('all', null, marketId) : Promise.resolve([])]);
+  return { items: it.items, markets: await withDistricts(markets), summaries: [...areaSums, ...marketSums] };
 }
 
 /* ---------- report a price ---------- */
@@ -172,18 +230,26 @@ export async function submitPrice(input: {
   if (!Number.isInteger(marketId) || marketId <= 0) throw new BazarError('বাজার বেছে নিন');
   if (!Number.isFinite(price) || price <= 0 || price > 100000) throw new BazarError('সঠিক দাম দিন');
 
-  const data = await getBazarData();
-  if (data.needs_sql) throw NEED_SQL;
-  if (!data.items.some((x) => x.id === itemId)) throw new BazarError('পণ্যটি পাওয়া যায়নি', 404);
-  if (!data.markets.some((x) => x.id === marketId)) throw new BazarError('বাজারটি পাওয়া যায়নি', 404);
-
-  // Guard against typos (1200 instead of 120): compare with the current price.
-  if (!input.by_admin) {
+  const sb0 = getSupabase();
+  let ref: number | null = null;
+  if (!sb0) {
+    const data = await getBazarData({}, marketId);
+    if (!data.items.some((x) => x.id === itemId)) throw new BazarError('পণ্যটি পাওয়া যায়নি', 404);
+    if (!(await getMarkets({})).some((x) => x.id === marketId)) throw new BazarError('বাজারটি পাওয়া যায়নি', 404);
     const s = data.summaries.find((x) => x.item_id === itemId && x.market_id === null);
-    const ref = s?.today ?? s?.last_known ?? null;
-    if (ref && (price > ref * 3 || price < ref / 3)) {
-      throw new BazarError(`দামটা অস্বাভাবিক মনে হচ্ছে (এখনকার দাম প্রায় ${bnNum(ref)} টাকা) — একবার মিলিয়ে দেখুন`);
-    }
+    ref = s?.today ?? s?.last_known ?? null;
+  } else {
+    const [i, m] = await Promise.all([sb0.from('market_items').select('id').eq('id', itemId).maybeSingle(), sb0.from('markets').select('id').eq('id', marketId).maybeSingle()]);
+    if (missingTable(i.error) || missingTable(m.error)) throw NEED_SQL;
+    if (!i.data) throw new BazarError('পণ্যটি পাওয়া যায়নি', 404);
+    if (!m.data) throw new BazarError('বাজারটি পাওয়া যায়নি', 404);
+    const { data } = await sb0.rpc('bazar_summary', { p_level: 'all', p_area: null, p_market: marketId });
+    const r = ((data ?? []) as { item_id: number; today: number | null; last_known: number | null }[]).find((x) => Number(x.item_id) === itemId);
+    ref = r ? Number(r.today ?? r.last_known ?? 0) || null : null;
+  }
+  // Guard against typos (1200 instead of 120): compare with this market's current price.
+  if (!input.by_admin && ref && (price > ref * 3 || price < ref / 3)) {
+    throw new BazarError(`দামটা অস্বাভাবিক মনে হচ্ছে (এখনকার দাম প্রায় ${bnNum(ref)} টাকা) — একবার মিলিয়ে দেখুন`);
   }
 
   const sb = getSupabase();
@@ -247,7 +313,10 @@ export async function adminSaveMarket(id: number | null, b: Record<string, unkno
   const row: Record<string, unknown> = {};
   const name = str(b.name, 100);
   if (name !== undefined) row.name = name;
-  if ('district_id' in b) row.district_id = num(b.district_id);
+  if ('district_id' in b || 'upazila_id' in b || 'union_id' in b || 'division_id' in b) {
+    const ar = await areaFor(num(b.division_id), num(b.district_id), num(b.upazila_id), num(b.union_id));
+    Object.assign(row, ar);
+  }
   if (b.sort_order !== undefined && num(b.sort_order) != null) row.sort_order = num(b.sort_order);
   if (id == null && !row.name) throw new BazarError('বাজারের নাম দিন');
   if (row.name === '') throw new BazarError('নাম খালি রাখা যাবে না');
@@ -260,7 +329,7 @@ async function save(table: string, id: number | null, row: Record<string, unknow
     const list = demoList();
     if (id == null) {
       const db = demo();
-      const created = { sort_order: 100, is_active: true, district_id: null, unit: 'কেজি', category: 'অন্যান্য', ...row, id: ++db.seq };
+      const created = { sort_order: 100, is_active: true, district_id: null, division_id: null, upazila_id: null, union_id: null, area_label: '', unit: 'কেজি', category: 'অন্যান্য', ...row, id: ++db.seq };
       list.push(created);
       return created;
     }
@@ -297,7 +366,7 @@ export async function adminDelete(kind: 'item' | 'market' | 'price', id: number)
 }
 
 /** Admin: every item (incl. hidden), markets, and the last 7 days of reports with who sent them. */
-export async function adminBazarData() {
+export async function adminBazarData(a: BazarArea = {}) {
   const sb = getSupabase();
   let items: MarketItem[];
   let markets: Market[];
@@ -305,13 +374,21 @@ export async function adminBazarData() {
   if (!sb) {
     const db = demo();
     items = db.items;
-    markets = db.markets;
+    markets = db.markets.filter((m) => inArea(m, a));
     reports = [...db.prices].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 300);
   } else {
     const since = new Date(Date.now() - 7 * DAY).toISOString();
     const [i, m, p] = await Promise.all([
       sb.from('market_items').select('*').order('sort_order').order('id'),
-      sb.from('markets').select('*').order('sort_order').order('id'),
+      (() => {
+        // the markets of the chosen area only (at most 300), so a big country-wide list never loads at once
+        let q = sb.from('markets').select('*');
+        if (a.union) q = q.eq('union_id', a.union);
+        else if (a.upazila) q = q.eq('upazila_id', a.upazila);
+        else if (a.district) q = q.eq('district_id', a.district);
+        else if (a.division) q = q.eq('division_id', a.division);
+        return q.order('sort_order').order('id').limit(300);
+      })(),
       sb.from('market_prices').select('*').gte('created_at', since).order('created_at', { ascending: false }).limit(300),
     ]);
     if (missingTable(i.error) || missingTable(m.error) || missingTable(p.error)) return { items: [], markets: [], reports: [], needs_sql: true };

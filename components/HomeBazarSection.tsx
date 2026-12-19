@@ -12,7 +12,18 @@ import type { BazarData } from '@/lib/bazar-types';
 export default function HomeBazarSection() {
   const [data, setData] = useState<BazarData | null>(null);
   useEffect(() => {
-    fetch('/api/bazar')
+    // the visitor's saved area (set on the বাজারদর page); otherwise the whole country
+    const u = new URLSearchParams();
+    try {
+      const a = JSON.parse(localStorage.getItem('jk_bazar_area') || 'null');
+      if (a?.union) u.set('union', String(a.union));
+      else if (a?.upazila) u.set('upazila', String(a.upazila));
+      else if (a?.district) u.set('district', String(a.district));
+      else if (a?.division) u.set('division', String(a.division));
+    } catch {
+      /* ignore */
+    }
+    fetch(`/api/bazar?${u}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setData(d))
       .catch(() => setData(null));

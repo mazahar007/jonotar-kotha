@@ -4,9 +4,14 @@ import { adminBazarData, adminDelete, adminSaveItem, adminSaveMarket, BazarError
 
 export const dynamic = 'force-dynamic';
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   if (!(await requireAdmin())) return err('অনুমতি নেই', 401);
-  return ok(await adminBazarData());
+  const sp = req.nextUrl.searchParams;
+  const n = (k: string) => {
+    const v = Number(sp.get(k));
+    return Number.isInteger(v) && v > 0 ? v : null;
+  };
+  return ok(await adminBazarData({ division: n('division'), district: n('district'), upazila: n('upazila'), union: n('union') }));
 }
 
 /**
