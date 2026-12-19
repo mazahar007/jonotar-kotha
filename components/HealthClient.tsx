@@ -721,7 +721,7 @@ export default function HealthClient() {
 
 function Chips({ value, onChange, options, labelOf }: { value: string; onChange: (v: string) => void; options: string[]; labelOf: (s: string) => string }) {
   return (
-    <ScrollRow className="no-scrollbar -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-11" testId="health-chips">
+    <ScrollRow className="no-scrollbar -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-0" testId="health-chips">
       {options.map((o) => (
         <button
           key={o}
@@ -1582,7 +1582,7 @@ function DoctorPlaces({
   return (
     <div className="mt-3 space-y-2.5 rounded-2xl border border-line bg-surface p-3 sm:p-4" data-testid="health-doc-places">
       <p className="text-sm font-bold text-ink">🏥 কোথায় বসেন — প্রতিষ্ঠান বেছে নিন</p>
-      <ScrollRow className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-11" role="tablist" ariaLabel="প্রতিষ্ঠানের ধরন">
+      <ScrollRow className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-0" role="tablist" ariaLabel="প্রতিষ্ঠানের ধরন">
         {(['all', ...FACILITY_TYPES.map((t) => t.key)] as ('all' | FacilityType)[]).map((t) => (
           <button
             key={t}
@@ -1608,7 +1608,7 @@ function DoctorPlaces({
       />
       {picked === 'all' ? (
         facilities.length > 0 && (
-          <ScrollRow className="no-scrollbar -mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-11" testId="health-doc-place-cards">
+          <ScrollRow className="no-scrollbar -mx-1 flex snap-x gap-2 overflow-x-auto px-1 pb-1 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-0" testId="health-doc-place-cards">
             {facilities.slice(0, 12).map((f) => (
               <button
                 key={f.id}
