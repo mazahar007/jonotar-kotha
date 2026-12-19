@@ -7,6 +7,7 @@ import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 import Pager, { paginate } from './Pager';
 import Dropdown, { SuggestInput } from './Dropdown';
 import AdminRegistryImport from './AdminRegistryImport';
+import AdminHealthListed from './AdminHealthListed';
 import { makeMatcher } from '@/lib/search-match';
 import {
   COMMON_TESTS,
@@ -32,7 +33,7 @@ const labelCls = 'mb-1.5 block text-xs font-semibold text-ink-soft';
 const STALE = 30 * 86_400_000;
 
 type Entity = 'facility' | 'doctor' | 'test';
-type View = Entity | 'feedback';
+type View = Entity | 'feedback' | 'pharmacy';
 type Row = Record<string, unknown> & { id: number };
 interface AdminData {
   facilities: HealthFacility[];
@@ -44,6 +45,8 @@ interface AdminData {
   needs_v28_sql?: boolean;
   registry_total?: number;
   doctor_list_total?: number;
+  test_list_total?: number;
+  pharmacy_list_total?: number;
 }
 
 async function post(body: unknown) {
@@ -240,8 +243,9 @@ export default function AdminHealth() {
 
   const tabs: { id: View; label: string; n: number }[] = [
     { id: 'facility', label: '🏥 প্রতিষ্ঠান', n: (data?.facilities.length ?? 0) + (data?.registry_total ?? 0) },
-    { id: 'doctor', label: '👨‍⚕️ ডাক্তার', n: data?.doctors.length ?? 0 },
-    { id: 'test', label: '🧪 টেস্টের দাম', n: data?.tests.length ?? 0 },
+    { id: 'doctor', label: '👨‍⚕️ ডাক্তারের চেম্বার', n: (data?.doctors.length ?? 0) + (data?.doctor_list_total ?? 0) },
+    { id: 'test', label: '🧪 টেস্টের খরচ', n: (data?.tests.length ?? 0) + (data?.test_list_total ?? 0) },
+    { id: 'pharmacy', label: '💊 ফার্মেসি', n: (data?.facilities ?? []).filter((f) => f.kind === 'pharmacy').length + (data?.pharmacy_list_total ?? 0) },
     { id: 'feedback', label: '⚠️ তথ্য ভুল রিপোর্ট', n: openFeedback },
   ];
 
@@ -251,7 +255,7 @@ export default function AdminHealth() {
   return (
     <div className="space-y-4">
       {/* ---------- section tiles ---------- */}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4" role="tablist" aria-label="স্বাস্থ্য সেবার অংশ" data-testid="admin-health-tabs">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5" role="tablist" aria-label="স্বাস্থ্য সেবার অংশ" data-testid="admin-health-tabs">
         {tabs.map((t) => {
           const on = view === t.id;
           const alert = t.id === 'feedback' && t.n > 0;
@@ -512,7 +516,7 @@ export default function AdminHealth() {
       )}
 
       {view === 'feedback' && <p className="text-sm font-bold text-ink">⚠️ ভিজিটরদের “তথ্য ভুল?” রিপোর্ট</p>}
-      {view !== 'feedback' && !editing && (
+      {view !== 'feedback' && view !== 'pharmacy' && !editing && (
         <div className="space-y-2 rounded-2xl border border-line bg-surface p-2.5 sm:p-3" data-testid="admin-health-toolbar">
           <div className="flex gap-2">
             <div className="relative min-w-0 flex-1">
@@ -646,7 +650,7 @@ export default function AdminHealth() {
         </div>
       )}
 
-      {viewing && view !== 'feedback' && (
+      {viewing && view !== 'feedback' && view !== 'pharmacy' && (
         <DetailModal
           title={view === 'facility' ? `${kindOf(String(viewing.kind)).emoji} ${viewing.name}` : view === 'doctor' ? String(viewing.name) : `${viewing.test_name}`}
           photo={view === 'doctor' ? String(viewing.photo_url || '') : ''}
@@ -667,6 +671,15 @@ export default function AdminHealth() {
       {/* ---------- lists ---------- */}
       {data === null ? (
         <ListSkeleton rows={4} />
+      ) : view === 'pharmacy' ? (
+        <>
+          {data.facilities.some((f) => f.kind === 'pharmacy') && (
+            <p className="rounded-2xl bg-overlay px-4 py-3 text-sm text-ink-soft" data-testid="admin-pharmacy-note">
+              💊 মোট {bnNum(data.facilities.filter((f) => f.kind === 'pharmacy').length + (data.pharmacy_list_total ?? 0))}টির মধ্যে এডমিনের যাচাই করা {bnNum(data.facilities.filter((f) => f.kind === 'pharmacy').length)}টি “প্রতিষ্ঠান” ট্যাবে আছে; বাকি {bnNum(data.pharmacy_list_total ?? 0)}টি নিচের প্রকাশিত তালিকায়।
+            </p>
+          )}
+          <AdminHealthListed kind="pharmacy" total={data.pharmacy_list_total ?? 0} districts={districts} divisions={divisions} />
+        </>
       ) : view === 'feedback' ? (
         data.feedback.length === 0 ? (
           <Empty text="কোনো রিপোর্ট নেই।" />
@@ -771,6 +784,9 @@ export default function AdminHealth() {
           onDelete={(r) => remove(view, r.id, String(r.name ?? r.test_name))}
           busy={busy}
         />
+      )}
+      {data && !editing && (view === 'doctor' || view === 'test') && (
+        <AdminHealthListed key={view} kind={view} total={view === 'doctor' ? (data.doctor_list_total ?? 0) : (data.test_list_total ?? 0)} districts={districts} divisions={divisions} onChanged={() => load()} />
       )}
     </div>
   );
