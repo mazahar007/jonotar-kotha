@@ -2,6 +2,7 @@ import { getSupabase } from './supabase';
 import { specialtyFilter, specialtyGroup } from './specialty';
 import { getDistricts, getDivisions } from './store';
 import testPriceMeta from '@/data/test-prices-meta.json';
+import pharmacyMeta from '@/data/pharmacies-meta.json';
 import {
   FACILITY_KINDS,
   type FacilityKind,
@@ -165,7 +166,9 @@ export async function getHealthData(): Promise<HealthData> {
   if (doctorListTotal > 0) out.doctor_list_total = doctorListTotal;
   const testListTotal = testPriceMeta.total ?? 0;
   if (testListTotal > 0) out.test_list_total = testListTotal;
-  if (registryTotal > 0 || doctorListTotal > 0 || testListTotal > 0) {
+  const pharmacyListTotal = pharmacyMeta.total ?? 0;
+  if (pharmacyListTotal > 0) out.pharmacy_list_total = pharmacyListTotal;
+  if (registryTotal > 0 || doctorListTotal > 0 || testListTotal > 0 || pharmacyListTotal > 0) {
     out.registry_total = registryTotal;
     out.geo = {
       divisions: [...names.division.entries()].map(([id, name]) => ({ id, name })),

@@ -180,6 +180,32 @@ export interface TestPricePage {
   collected: string;
 }
 
+/** One pharmacy from OpenStreetMap (data/pharmacies.json), not checked by us. */
+export interface ListedPharmacy {
+  id: number;
+  name: string;
+  alt_name: string | null;
+  type: string;
+  chain: string | null;
+  district_name: string | null;
+  upazila: string | null;
+  union: string | null;
+  address: string | null;
+  lat: number;
+  lng: number;
+  source_url: string;
+}
+
+export interface PharmacyPage {
+  rows: ListedPharmacy[];
+  total: number;
+  types: { code: string; bn: string; n: number }[];
+  /** Upazila / থানা choices, only when a district is chosen. */
+  upazilas: { name: string; n: number }[];
+  snapshot: string;
+  collected: string;
+}
+
 /** One page of DGHS registry facilities (server-side paging). */
 export interface RegistryPage {
   rows: HealthFacility[];
@@ -273,6 +299,8 @@ export interface HealthData {
   doctor_list_total?: number;
   /** How many published test prices exist (paged via /api/health-services/test-prices). */
   test_list_total?: number;
+  /** How many listed (not checked) pharmacies exist (paged via /api/health-services/pharmacies). */
+  pharmacy_list_total?: number;
   /** Every বিভাগ / জেলা, sent when registry rows exist so all places can be picked. */
   geo?: { divisions: { id: number; name: string }[]; districts: { id: number; name: string; division_id: number }[] };
 }
