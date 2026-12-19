@@ -24,6 +24,16 @@ export interface SiteSettings {
   hero_line3: string;
   hero_subtext: string;
   hero_pills: string[];
+  /** small green word in the badge ('' hides it) */
+  hero_live: string;
+  /** the two big buttons: text + where they go (a page like /report, or an https link) */
+  hero_cta1_text: string;
+  hero_cta1_link: string;
+  hero_cta2_text: string;
+  hero_cta2_link: string;
+  /** the 📍 line under the buttons: bold place + note ('' both hides the line) */
+  hero_place: string;
+  hero_place_note: string;
   emergency_numbers: EmergencyNumber[];
 }
 
@@ -38,6 +48,13 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   hero_subtext:
     'সমস্যা জানান, রোডের অবস্থা দেখুন, জরুরি SOS — সব এক অ্যাপে। গ্রাম থেকে শহর, আমরা আছি সবখানে।',
   hero_pills: ['বেনামী রিপোর্ট', 'লাইভ SOS', 'সম্পূর্ণ ফ্রি', 'রোড আপডেট'],
+  hero_live: 'লাইভ',
+  hero_cta1_text: '📝 রিপোর্ট করুন',
+  hero_cta1_link: '/report',
+  hero_cta2_text: '🆘 জরুরি SOS',
+  hero_cta2_link: '/sos',
+  hero_place: 'ময়মনসিংহ সদর',
+  hero_place_note: '১২টি ইউনিয়ন কভারেজ',
   emergency_numbers: [
     { name: 'জাতীয় জরুরি সেবা', number: '999' },
     { name: 'নারী নির্যাতন প্রতিরোধ', number: '109' },
@@ -53,7 +70,20 @@ const STRING_KEYS = [
   'hero_line2',
   'hero_line3',
   'hero_subtext',
+  'hero_live',
+  'hero_cta1_text',
+  'hero_cta1_link',
+  'hero_cta2_text',
+  'hero_cta2_link',
+  'hero_place',
+  'hero_place_note',
 ] as const;
+
+/** These may be saved empty on purpose (to hide that part); the rest fall back to the default when empty. */
+const EMPTY_OK = new Set<string>(['hero_line2', 'hero_line3', 'hero_live', 'hero_place', 'hero_place_note']);
+/** A button link: a page of this site (/report) or an https address — nothing else. */
+const LINK_KEYS = new Set<string>(['hero_cta1_link', 'hero_cta2_link']);
+const cleanLink = (v: string) => (/^\/[^\s]*$/.test(v) || /^https:\/\/\S+$/i.test(v) ? v.slice(0, 300) : '');
 
 const JSON_KEYS = ['hero_pills', 'emergency_numbers'] as const;
 
@@ -68,7 +98,8 @@ function mergeSettings(raw: Record<string, string>): SiteSettings {
   const out: SiteSettings = { ...DEFAULT_SETTINGS, emergency_numbers: [...DEFAULT_SETTINGS.emergency_numbers], hero_pills: [...DEFAULT_SETTINGS.hero_pills] };
   for (const k of STRING_KEYS) {
     const v = raw[k];
-    if (typeof v === 'string' && v !== '') out[k] = v;
+    if (typeof v !== 'string') continue;
+    if (v !== '' || EMPTY_OK.has(k)) out[k] = v;
   }
   try {
     const pills = raw.hero_pills ? JSON.parse(raw.hero_pills) : null;
@@ -146,7 +177,9 @@ async function writeRows(rows: { key: string; value: string }[]): Promise<void> 
 export async function updateSettings(patch: Record<string, unknown>): Promise<SiteSettings> {
   const rows: { key: string; value: string }[] = [];
   for (const k of STRING_KEYS) {
-    if (typeof patch[k] === 'string') rows.push({ key: k, value: patch[k] as string });
+    if (typeof patch[k] !== 'string') continue;
+    const v = (patch[k] as string).trim();
+    rows.push({ key: k, value: LINK_KEYS.has(k) ? cleanLink(v) : v.slice(0, 600) });
   }
   for (const k of JSON_KEYS) {
     if (patch[k] !== undefined) rows.push({ key: k, value: JSON.stringify(patch[k]) });

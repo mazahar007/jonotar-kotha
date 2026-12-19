@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { NO_HEADING, SECTION_NAMES, sectionLook, type HomeSectionConfig } from '@/lib/home-sections';
 import { ListSkeleton } from '@/components/Skeleton';
+import AdminHero from './AdminHero';
 
 const inputCls = 'w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-brand';
 
@@ -41,7 +42,13 @@ export default function AdminHomeSections() {
       .catch(() => setMsg({ ok: false, text: 'লোড করা যায়নি' }));
   }, []);
 
-  if (!list) return <ListSkeleton rows={6} />;
+  if (!list)
+    return (
+      <div className="space-y-4">
+        <AdminHero />
+        <ListSkeleton rows={6} />
+      </div>
+    );
   const dirty = JSON.stringify(list) !== saved;
 
   const move = (from: number, to: number) => {
@@ -76,6 +83,7 @@ export default function AdminHomeSections() {
 
   return (
     <div className="space-y-4" data-testid="admin-home-sections">
+      <AdminHero />
       <p className="rounded-2xl border border-line bg-overlay p-4 text-sm leading-relaxed text-ink-soft">
         কার্ড ধরে টেনে (বা ↑ ↓ চেপে) উপরে-নিচে সরান — হোম পেজে সেকশনগুলো এই ক্রমেই দেখাবে। প্রতিটা সেকশনের <b className="text-ink">রং তার জায়গা অনুযায়ী নিজে বদলায়</b>, তাই পাশাপাশি দুটো সেকশন কখনো একই রঙের হয় না। কার্ডে চাপ দিলে শিরোনাম বদলানো যায়।
       </p>
@@ -188,6 +196,8 @@ export default function AdminHomeSections() {
         })}
       </ol>
 
+      {/* the floating save bar shows only while the section list has unsaved changes (or just saved) */}
+      {(dirty || msg) && (
       <div className="sticky bottom-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-3 shadow-lg">
         <button type="button" onClick={save} disabled={busy || !dirty} className="btn-gradient rounded-xl px-5 py-2.5 text-sm font-bold text-white disabled:opacity-50" data-testid="home-sections-save">
           {busy ? 'সংরক্ষণ হচ্ছে…' : 'সংরক্ষণ করুন'}
@@ -200,6 +210,7 @@ export default function AdminHomeSections() {
         {msg && <span className={`text-sm font-semibold ${msg.ok ? 'text-emerald-500' : 'text-red-500'}`}>{msg.text}</span>}
         {!msg && dirty && <span className="text-xs text-ink-soft">পরিবর্তন সংরক্ষণ করা হয়নি</span>}
       </div>
+      )}
     </div>
   );
 }

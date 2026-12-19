@@ -55,22 +55,26 @@ export default function Hero({ settings, bottom }: { settings?: SiteSettings; /*
           <div>
             {/* live badge */}
             <span className="inline-flex items-center gap-x-3 rounded-full bg-overlay px-4 py-2 text-sm ring-1 ring-line">
-              <span className="flex items-center gap-x-1.5 font-semibold text-emerald-500">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-                </span>
-                লাইভ
-              </span>
-              <span aria-hidden className="h-3 w-px bg-line" />
+              {s.hero_live && (
+                <>
+                  <span className="flex items-center gap-x-1.5 font-semibold text-emerald-500">
+                    <span className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+                    </span>
+                    {s.hero_live}
+                  </span>
+                  <span aria-hidden className="h-3 w-px bg-line" />
+                </>
+              )}
               <span className="text-ink-soft">{s.hero_badge}</span>
             </span>
 
             {/* display headline — Phase 21d: 3 lines per user annotation */}
             <h1 className="mt-6 text-[2.6rem] font-bold leading-[1.18] tracking-tight sm:text-6xl lg:text-7xl">
               <span className="block text-ink">{s.hero_line1}</span>
-              <span className="text-gradient block">{s.hero_line2}</span>
-              <span className="text-gradient block">{s.hero_line3}</span>
+              {s.hero_line2 && <span className="text-gradient block">{s.hero_line2}</span>}
+              {s.hero_line3 && <span className="text-gradient block">{s.hero_line3}</span>}
             </h1>
 
             {/* subtext */}
@@ -102,19 +106,19 @@ export default function Hero({ settings, bottom }: { settings?: SiteSettings; /*
               {/* Phase 21g: solid vibrant blue (less gradient) per user —
                   matches the SOS button's flat vibrant feel */}
               <Link
-                href="/report"
+                href={s.hero_cta1_link || '/report'}
                 style={{ boxShadow: '0 14px 34px -12px rgba(59,130,246,0.5), 0 6px 18px -8px rgba(59,130,246,0.35)' }}
                 className="group relative inline-flex min-h-14 items-center justify-center gap-x-2 rounded-2xl bg-[#3B82F6] px-8 py-4 text-base font-semibold text-white transition-all duration-300 hover:-translate-y-0.5 hover:bg-[#2563EB]"
               >
-                📝 রিপোর্ট করুন
+                {s.hero_cta1_text}
               </Link>
               {/* Phase 21d: solid RED SOS per user annotation (both themes) —
                   user 2026-10-22: lighter red + softer glow; slow pulse */}
               <Link
-                href="/sos"
+                href={s.hero_cta2_link || '/sos'}
                 className="sos-pulse group inline-flex min-h-14 items-center justify-center gap-x-2 rounded-2xl bg-red-500 px-8 py-4 text-base font-semibold text-white transition-all duration-300 hover:bg-red-400"
               >
-                🆘 জরুরি SOS
+                {s.hero_cta2_text}
                 <svg
                   className="h-4 w-4 transition-transform group-hover:translate-x-1"
                   fill="none"
@@ -128,15 +132,18 @@ export default function Hero({ settings, bottom }: { settings?: SiteSettings; /*
             </div>
 
             {/* honest coverage row — real data only, no invented stats */}
-            <div className="mt-10 flex items-center gap-x-3 text-sm text-ink-soft lg:mt-7">
-              <span className="btn-gradient flex h-9 w-9 items-center justify-center rounded-xl">
-                <IconPin className="h-4 w-4 text-white" />
-              </span>
-              <p>
-                <span className="font-semibold text-ink">ময়মনসিংহ সদর</span> ·
-                ১২টি ইউনিয়ন কভারেজ
-              </p>
-            </div>
+            {(s.hero_place || s.hero_place_note) && (
+              <div className="mt-10 flex items-center gap-x-3 text-sm text-ink-soft lg:mt-7">
+                <span className="btn-gradient flex h-9 w-9 items-center justify-center rounded-xl">
+                  <IconPin className="h-4 w-4 text-white" />
+                </span>
+                <p>
+                  {s.hero_place && <span className="font-semibold text-ink">{s.hero_place}</span>}
+                  {s.hero_place && s.hero_place_note && ' · '}
+                  {s.hero_place_note}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* ============ RIGHT: phone composition (sample parity) ============ */}

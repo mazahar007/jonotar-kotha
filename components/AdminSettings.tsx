@@ -7,6 +7,7 @@ import { IconX } from '@/components/icons';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 import AdminBrand from './AdminBrand';
+import { HERO_KEYS } from './AdminHero';
 
 /**
  * Phase 21aj — admin "সেটিংস" tab: the site's editable content.
@@ -56,10 +57,8 @@ export default function AdminSettings() {
     setBusy(true);
     setMsg('');
     try {
-      const payload = {
-        ...form,
-        hero_pills: pillsText.split(',').map((p) => p.trim()).filter(Boolean),
-      };
+      // the hero is saved from হোম সেকশন; leaving its fields out here never overwrites a change made there
+      const payload = Object.fromEntries(Object.entries(form).filter(([k]) => !(HERO_KEYS as readonly string[]).includes(k)));
       const res = await fetch('/api/settings', {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
@@ -103,41 +102,10 @@ export default function AdminSettings() {
         </label>
       </section>
 
-      {/* Hero */}
-      <section className="rounded-2xl bg-surface border border-line p-5">
-        <h3 className="font-bold text-ink">হোমপেজ হিরো</h3>
-        <div className="mt-3 space-y-3">
-          <label className="block">
-            <span className="mb-1 block text-xs font-bold text-ink-soft">ব্যাজ (লাইভ-এর পাশে)</span>
-            <input value={form.hero_badge} onChange={(e) => set('hero_badge', e.target.value)} className={inputCls} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-bold text-ink-soft">হেডলাইন — লাইন ১</span>
-            <input value={form.hero_line1} onChange={(e) => set('hero_line1', e.target.value)} className={inputCls} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-bold text-ink-soft">হেডলাইন — লাইন ২ (গ্রেডিয়েন্ট)</span>
-            <input value={form.hero_line2} onChange={(e) => set('hero_line2', e.target.value)} className={inputCls} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-bold text-ink-soft">হেডলাইন — লাইন ৩ (গ্রেডিয়েন্ট)</span>
-            <input value={form.hero_line3} onChange={(e) => set('hero_line3', e.target.value)} className={inputCls} />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-bold text-ink-soft">সাবটেক্সট</span>
-            <textarea
-              value={form.hero_subtext}
-              onChange={(e) => set('hero_subtext', e.target.value)}
-              rows={3}
-              className={inputCls}
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 block text-xs font-bold text-ink-soft">ফিচার পিল (কমা দিয়ে আলাদা করুন)</span>
-            <input value={pillsText} onChange={(e) => setPillsText(e.target.value)} className={inputCls} />
-          </label>
-        </div>
-      </section>
+      {/* the hero moved to হোম সেকশন, next to the other home page sections */}
+      <p className="rounded-2xl border border-line bg-overlay p-4 text-sm text-ink-soft">
+        হোম পেজের হিরো (বড় শিরোনাম, বোতাম, পিল) এখন <b className="text-ink">এলাকা ও সেটিংস → হোম সেকশন</b>-এ সবার উপরে বদলানো যায়।
+      </p>
 
       {/* Emergency numbers */}
       <section className="rounded-2xl bg-surface border border-line p-5">
