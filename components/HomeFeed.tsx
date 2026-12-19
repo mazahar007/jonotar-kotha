@@ -49,7 +49,7 @@ export default function HomeFeed({
       if (sec.key === 'emergency') {
         return (
           <section key={sec.key} className="section-fullbleed relative">
-            <EmergencyBanner numbers={emergencyNumbers} fullWidth />
+            <EmergencyBanner numbers={emergencyNumbers} fullWidth title={sec.title} text={sec.subtext} buttonText={sec.button_text} buttonLink={sec.button_link} />
           </section>
         );
       }

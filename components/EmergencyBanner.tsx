@@ -11,8 +11,17 @@ import { IconPhone } from './icons';
 export default function EmergencyBanner({
   numbers,
   fullWidth = false,
+  title = 'জরুরি সাহায্য দরকার?',
+  text = 'পুলিশ, ফায়ার সার্ভিস, অ্যাম্বুলেন্স — ২৪/৭ এক ট্যাপে কল করুন। বিপদে পড়লে SOS চাপুন, বিশ্বস্তরা সাথে সাথে জানবে।',
+  buttonText = '🆘 জরুরি SOS খুলুন',
+  buttonLink = '/sos',
 }: {
   numbers: EmergencyNumber[];
+  /** headline, paragraph and button — editable in admin → হোম সেকশন */
+  title?: string;
+  text?: string;
+  buttonText?: string;
+  buttonLink?: string;
   /** Edge-to-edge red band (content stays centred in max-w-7xl). */
   fullWidth?: boolean;
 }) {
@@ -30,10 +39,8 @@ export default function EmergencyBanner({
               </span>
             </div>
             <div>
-              <h2 className="text-2xl font-bold text-white sm:text-3xl">জরুরি সাহায্য দরকার?</h2>
-              <p className="mt-2 max-w-lg text-sm leading-relaxed text-red-50/85">
-                পুলিশ, ফায়ার সার্ভিস, অ্যাম্বুলেন্স — ২৪/৭ এক ট্যাপে কল করুন। বিপদে পড়লে SOS চাপুন, বিশ্বস্তরা সাথে সাথে জানবে।
-              </p>
+              {title && <h2 className="text-2xl font-bold text-white sm:text-3xl">{title}</h2>}
+              {text && <p className="mt-2 max-w-lg text-sm leading-relaxed text-red-50/85">{text}</p>}
               <div className="mt-4 flex flex-wrap gap-2">
                 {numbers.map((n) => (
                   <a
@@ -48,12 +55,15 @@ export default function EmergencyBanner({
               </div>
             </div>
           </div>
-          <Link
-            href="/sos"
-            className="inline-flex min-h-14 shrink-0 items-center justify-center gap-x-2.5 rounded-2xl bg-white px-7 text-sm font-bold text-red-600 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl"
-          >
-            🆘 জরুরি SOS খুলুন
-          </Link>
+          {buttonText && (
+            <Link
+              href={buttonLink || '/sos'}
+              {...((buttonLink ?? '').startsWith('https://') ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+              className="inline-flex min-h-14 shrink-0 items-center justify-center gap-x-2.5 rounded-2xl bg-white px-7 text-sm font-bold text-red-600 shadow-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-2xl"
+            >
+              {buttonText}
+            </Link>
+          )}
         </div>
       </div>
     </div>

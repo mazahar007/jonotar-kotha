@@ -57,7 +57,7 @@ export const SECTION_NAMES: Record<BuiltinSectionKey, string> = {
 };
 
 /** The banner has no heading of its own. */
-export const NO_HEADING: HomeSectionKey[] = ['emergency'];
+export const NO_HEADING: HomeSectionKey[] = [];
 
 /** Admin-facing name of any section. */
 export const sectionName = (s: HomeSectionConfig) =>
@@ -99,7 +99,7 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   { key: 'survey', visible: true, badge: 'জরিপ', title: 'আপনার এলাকার', gradient: 'জরিপে মত দিন', subtext: 'চলমান জরিপে ভোট দিন — আপনার মতামতই এলাকার উন্নয়নে ভূমিকা রাখে', stacked: true },
   { key: 'reports', visible: true, badge: 'রিপোর্ট', title: 'এলাকার সমস্যা', gradient: 'ও সমাধান', subtext: '✅ সমাধান পর্যন্ত নজর — ময়লা, পানি, ড্রেন, নিরাপত্তার মতো স্থায়ী সমস্যা জানান; যাচাই করুন, মন্তব্য দিন, সমাধান হলো কিনা দেখুন।', stacked: true },
   { key: 'safety', visible: true, badge: 'নিরাপত্তা', title: 'আপনার এলাকা', gradient: 'কতটা নিরাপদ?', subtext: 'গত ৯০ দিনের রিপোর্ট ও রোডের অবস্থা থেকে আনুমানিক সেফটি স্কোর — সাথে বিপদের মুহূর্তের সব টুল এক জায়গায়।', stacked: true },
-  { key: 'emergency', visible: true, badge: '', title: '', gradient: '', subtext: '', stacked: false },
+  { key: 'emergency', visible: true, badge: '', title: 'জরুরি সাহায্য দরকার?', gradient: '', subtext: 'পুলিশ, ফায়ার সার্ভিস, অ্যাম্বুলেন্স — ২৪/৭ এক ট্যাপে কল করুন। বিপদে পড়লে SOS চাপুন, বিশ্বস্তরা সাথে সাথে জানবে।', stacked: false, button_text: '🆘 জরুরি SOS খুলুন', button_link: '/sos' },
   { key: 'services', visible: true, badge: 'সেবা ডিরেক্টরি', title: 'জরুরি সেবা,', gradient: 'এক ট্যাপে কল', subtext: 'জেলা বেছে নিন — হাসপাতাল, থানা, ফায়ার সার্ভিস আর অ্যাম্বুলেন্সের নম্বর এক জায়গায়। জাতীয় হটলাইনগুলো সব জেলাতেই দেখায়।', stacked: false },
   { key: 'roads', visible: true, badge: 'রাস্তা', title: 'এই মুহূর্তে', gradient: 'রাস্তায়', subtext: '⏱ গত কয়েক ঘণ্টার আপডেট — কোথায় জ্যাম, পানি জমেছে, বিদ্যুৎ আছে কি নেই; এক ট্যাপে জানুন ও জানান।', stacked: true },
   { key: 'social', visible: true, badge: 'সোশ্যাল লাইভ', title: 'সোশ্যাল মিডিয়া', gradient: 'থেকে', subtext: 'এলাকার ফেসবুক গ্রুপ ও পেজের গুরুত্বপূর্ণ আর ভাইরাল পোস্ট — ট্রেন আপডেট থেকে রক্তের প্রয়োজন পর্যন্ত।', stacked: true },
@@ -158,6 +158,10 @@ export function cleanHomeSections(raw: unknown): HomeSectionConfig[] {
         gradient: str(o.gradient, 80, d.gradient),
         subtext: str(o.subtext, 400, d.subtext),
         stacked: typeof o.stacked === 'boolean' ? o.stacked : d.stacked,
+        // the red banner has a button of its own
+        ...(key === 'emergency'
+          ? { button_text: str(o.button_text, 60, d.button_text ?? ''), button_link: cleanLink(o.button_link) || d.button_link }
+          : {}),
       });
     }
   }

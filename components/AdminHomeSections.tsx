@@ -164,7 +164,7 @@ export default function AdminHomeSections() {
                         {!noHead && <span className="truncate">{s.title} {s.gradient}</span>}
                       </>
                     ) : (
-                      <span>{s.visible ? 'পুরো চওড়া ব্যানার — নিজের রং' : 'লুকানো'}</span>
+                      <span>{s.visible ? `পুরো চওড়া লাল ব্যানার — ${s.title}` : 'লুকানো'}</span>
                     )}
                   </span>
                 </button>
@@ -178,7 +178,45 @@ export default function AdminHomeSections() {
                 </div>
               </div>
 
-              {isOpen && !noHead && (
+              {isOpen && s.key === 'emergency' && (
+                <div className="space-y-3 border-t border-line p-4" data-testid="emergency-editor">
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-bold text-ink-soft">শিরোনাম</span>
+                    <input value={s.title} onChange={(e) => patch(s.key, { title: e.target.value })} className={inputCls} data-testid="emergency-title" />
+                  </label>
+                  <label className="block">
+                    <span className="mb-1 block text-xs font-bold text-ink-soft">নিচের লেখা</span>
+                    <textarea value={s.subtext} onChange={(e) => patch(s.key, { subtext: e.target.value })} rows={2} className={inputCls} />
+                  </label>
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-bold text-ink-soft">সাদা বোতামের লেখা (ফাঁকা = বোতাম নেই)</span>
+                      <input value={s.button_text ?? ''} onChange={(e) => patch(s.key, { button_text: e.target.value })} className={inputCls} />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-xs font-bold text-ink-soft">বোতামের লিংক</span>
+                      <input value={s.button_link ?? ''} onChange={(e) => patch(s.key, { button_link: e.target.value })} placeholder="/sos" className={inputCls} />
+                      {s.button_link && !/^\/[^\s]*$/.test(s.button_link.trim()) && !/^https:\/\/\S+$/i.test(s.button_link.trim()) && (
+                        <span className="mt-1 block text-[11px] font-semibold text-red-500">লিংক / দিয়ে (যেমন /sos) বা https:// দিয়ে শুরু হবে</span>
+                      )}
+                    </label>
+                  </div>
+                  <p className="text-[11px] text-ink-soft">
+                    ব্যানারের ফোন নম্বরের পিলগুলো (৯৯৯, ১০৯, ৩৩৩…) বদলাতে <b className="text-ink">সেটিংস → জরুরি নম্বর</b>-এ যান।
+                  </p>
+                  <div className="overflow-hidden rounded-2xl bg-gradient-to-r from-red-600 via-red-500 to-red-600 p-5 text-white" data-testid="emergency-preview">
+                    <p className="mb-2 text-[11px] font-semibold text-red-100">দেখতে যেমন হবে</p>
+                    <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div>
+                        {s.title && <p className="text-xl font-bold">{s.title}</p>}
+                        {s.subtext && <p className="mt-1 max-w-md text-xs leading-relaxed text-red-50/90">{s.subtext}</p>}
+                      </div>
+                      {s.button_text && <span className="shrink-0 self-start rounded-xl bg-white px-5 py-3 text-sm font-bold text-red-600 sm:self-auto">{s.button_text}</span>}
+                    </div>
+                  </div>
+                </div>
+              )}
+              {isOpen && !noHead && s.key !== 'emergency' && (
                 <div className="space-y-3 border-t border-line p-4">
                   <div className="grid gap-3 sm:grid-cols-3">
                     <label className="block">
