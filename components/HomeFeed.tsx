@@ -1,9 +1,10 @@
 'use client';
 
 import type { Category, Report, Volunteer } from '@/lib/types';
-import { DEFAULT_HOME_SECTIONS, sectionLook, type HomeSectionConfig, type SectionLook } from '@/lib/home-sections';
+import { DEFAULT_HOME_SECTIONS, isCustom, sectionLook, type HomeSectionConfig, type SectionLook } from '@/lib/home-sections';
 import { SectionHeadContext } from './SectionHeadContext';
 import HomeReportsSection from './HomeReportsSection';
+import CustomHomeSection from './CustomHomeSection';
 import type { EmergencyNumber } from '@/lib/settings';
 import CommunityBoards from './CommunityBoards';
 import EmergencyBanner from './EmergencyBanner';
@@ -113,6 +114,6 @@ function renderSection(
         </div>
       );
     default:
-      return null;
+      return isCustom(sec.key) ? <CustomHomeSection s={sec} /> : null;
   }
 }

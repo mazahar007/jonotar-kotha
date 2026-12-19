@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { getStoredToken, useMember } from '@/lib/member';
 import type { AmarElakaData, SurveyWithState } from '@/lib/types';
 import SurveyCard from './SurveyCard';
-import SampleSectionHead from './SampleSectionHead';
+import SampleSectionHead, { HEAD_CLS } from './SampleSectionHead';
 import { IconChevronRight, IconUsers } from './icons';
 import HomeSection from './HomeSection';
 import { bnNum } from '@/lib/time';
@@ -34,7 +34,7 @@ function SurveySectionHead() {
       <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${SURVEY_BADGE[h.color] ?? SURVEY_BADGE.violet}`}>
         {h.badge}
       </span>
-      <h2 className="mt-3 text-4xl font-extrabold leading-tight text-ink md:text-5xl">
+      <h2 className={`mt-4 text-ink ${HEAD_CLS.page}`}>
         {h.title}
         {h.stacked ? <br /> : ' '}
         <span className="text-gradient">{h.gradient}</span>

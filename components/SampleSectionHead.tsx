@@ -24,6 +24,13 @@ const BADGE_COLORS = {
 
 export type SampleBadgeColor = keyof typeof BADGE_COLORS;
 
+/** One headline style for every section, so the gap between the two lines is the same everywhere.
+ *  1.2 line height: Bengali য-ফলা / কার marks need the room (1.0 made the lines nearly touch). */
+export const HEAD_CLS = {
+  page: 'text-3xl font-bold leading-[1.2] tracking-tight sm:text-5xl',
+  feed: 'text-2xl font-bold leading-[1.2] tracking-tight sm:text-4xl',
+} as const;
+
 export default function SampleSectionHead({
   badge,
   color = 'violet',
@@ -73,7 +80,7 @@ export default function SampleSectionHead({
           >
             {badge}
           </span>
-          <h2 className="mt-4 text-3xl font-bold tracking-tight text-ink sm:text-5xl">
+          <h2 className={`mt-4 text-ink ${HEAD_CLS.page}`}>
             {title}
             {stacked ? <br /> : ' '}
             <span className="text-gradient">{gradient}</span>
@@ -99,9 +106,7 @@ export default function SampleSectionHead({
         {action && !centered ? <span className="shrink-0">{action}</span> : null}
       </div>
       <h2
-        className={`mt-4 font-bold tracking-tight text-ink ${
-          size === 'page' ? 'text-3xl sm:text-5xl' : 'text-2xl sm:text-4xl'
-        }`}
+        className={`mt-4 text-ink ${HEAD_CLS[size]}`}
       >
         {title}
         {stacked ? <br /> : ' '}

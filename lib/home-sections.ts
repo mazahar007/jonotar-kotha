@@ -4,7 +4,7 @@
  * they follow each section's position (see sectionLook), so reordering re-colours the page.
  */
 
-export type HomeSectionKey =
+export type BuiltinSectionKey =
   | 'survey'
   | 'reports'
   | 'safety'
@@ -16,6 +16,11 @@ export type HomeSectionKey =
   | 'community'
   | 'people';
 
+/** Sections the admin adds are `custom-<id>`. */
+export type HomeSectionKey = BuiltinSectionKey | `custom-${string}`;
+export const isCustom = (k: string): k is `custom-${string}` => /^custom-[a-z0-9]{4,16}$/.test(k);
+export const MAX_CUSTOM = 12;
+
 export interface HomeSectionConfig {
   key: HomeSectionKey;
   visible: boolean;
@@ -26,10 +31,19 @@ export interface HomeSectionConfig {
   subtext: string;
   /** true = the gradient part on its own (second) line */
   stacked: boolean;
+  /* ---- only for sections the admin adds ---- */
+  /** text under the heading; a blank line starts a new paragraph */
+  body?: string;
+  /** an https picture or a small saved one (data:image) */
+  image?: string;
+  image_side?: 'left' | 'right';
+  button_text?: string;
+  /** a page of the site (/report) or an https link */
+  button_link?: string;
 }
 
 /** Admin-facing name of each section (not shown on the site). */
-export const SECTION_NAMES: Record<HomeSectionKey, string> = {
+export const SECTION_NAMES: Record<BuiltinSectionKey, string> = {
   survey: 'জরিপ',
   reports: 'রিপোর্ট',
   safety: 'নিরাপত্তা / সেফটি স্কোর',
@@ -44,6 +58,41 @@ export const SECTION_NAMES: Record<HomeSectionKey, string> = {
 
 /** The banner has no heading of its own. */
 export const NO_HEADING: HomeSectionKey[] = ['emergency'];
+
+/** Admin-facing name of any section. */
+export const sectionName = (s: HomeSectionConfig) =>
+  isCustom(s.key) ? `নিজের সেকশন — ${[s.title, s.gradient].filter(Boolean).join(' ') || 'নাম নেই'}` : SECTION_NAMES[s.key as BuiltinSectionKey];
+
+/** A fresh section for the admin to fill in. */
+export function newCustomSection(): HomeSectionConfig {
+  const id = Math.random().toString(36).slice(2, 10);
+  return {
+    key: `custom-${id}`,
+    visible: true,
+    badge: 'নতুন',
+    title: 'নতুন সেকশনের',
+    gradient: 'শিরোনাম',
+    subtext: '',
+    stacked: false,
+    body: 'এখানে সেকশনের লেখা লিখুন।',
+    image: '',
+    image_side: 'right',
+    button_text: '',
+    button_link: '',
+  };
+}
+
+const IMAGE_MAX = 400_000;
+export const cleanImage = (v: unknown): string => {
+  if (typeof v !== 'string') return '';
+  const t = v.trim();
+  if (/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(t) && t.length <= IMAGE_MAX) return t;
+  return /^https:\/\/\S+$/i.test(t) && t.length <= 2000 ? t : '';
+};
+export const cleanLink = (v: unknown): string => {
+  const t = typeof v === 'string' ? v.trim() : '';
+  return /^\/[^\s]*$/.test(t) || /^https:\/\/\S+$/i.test(t) ? t.slice(0, 300) : '';
+};
 
 /** Today's site, as it was before this setting existed. */
 export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
@@ -77,10 +126,30 @@ export function cleanHomeSections(raw: unknown): HomeSectionConfig[] {
   if (Array.isArray(list)) {
     for (const item of list) {
       const key = (item as { key?: unknown })?.key;
-      if (typeof key !== 'string' || !KEYS.includes(key as HomeSectionKey) || seen.has(key)) continue;
+      if (typeof key !== 'string' || seen.has(key)) continue;
+      const o = item as Record<string, unknown>;
+      if (isCustom(key)) {
+        if (out.filter((x) => isCustom(x.key)).length >= MAX_CUSTOM) continue;
+        seen.add(key);
+        out.push({
+          key,
+          visible: typeof o.visible === 'boolean' ? o.visible : true,
+          badge: str(o.badge, 40, ''),
+          title: str(o.title, 80, ''),
+          gradient: str(o.gradient, 80, ''),
+          subtext: str(o.subtext, 400, ''),
+          stacked: o.stacked === true,
+          body: str(o.body, 4000, ''),
+          image: cleanImage(o.image),
+          image_side: o.image_side === 'left' ? 'left' : 'right',
+          button_text: str(o.button_text, 60, ''),
+          button_link: cleanLink(o.button_link),
+        });
+        continue;
+      }
+      if (!KEYS.includes(key as HomeSectionKey)) continue;
       seen.add(key);
       const d = DEFAULT_HOME_SECTIONS.find((s) => s.key === key)!;
-      const o = item as Record<string, unknown>;
       out.push({
         key: d.key,
         visible: typeof o.visible === 'boolean' ? o.visible : true,

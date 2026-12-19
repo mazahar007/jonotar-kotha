@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { NO_HEADING, SECTION_NAMES, sectionLook, type HomeSectionConfig } from '@/lib/home-sections';
+import { MAX_CUSTOM, NO_HEADING, isCustom, newCustomSection, sectionLook, sectionName, type HomeSectionConfig } from '@/lib/home-sections';
 import { ListSkeleton } from '@/components/Skeleton';
 import AdminHero from './AdminHero';
 
@@ -59,6 +59,31 @@ export default function AdminHomeSections() {
     setList(next);
   };
   const patch = (key: string, p: Partial<HomeSectionConfig>) => setList(list.map((s) => (s.key === key ? { ...s, ...p } : s)));
+  const customCount = list.filter((s) => isCustom(s.key)).length;
+  const addSection = () => {
+    const s = newCustomSection();
+    setList([...list, s]);
+    setOpen(s.key);
+    setTimeout(() => document.querySelector(`[data-testid="home-section-${s.key}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+  };
+  const removeSection = (key: string) => {
+    if (!window.confirm('এই সেকশনটা মুছে ফেলবেন? (সংরক্ষণ করলে হোম পেজ থেকে চলে যাবে)')) return;
+    setList(list.filter((s) => s.key !== key));
+  };
+  const pickImage = async (key: string, f: File | undefined) => {
+    if (!f || !f.type.startsWith('image/')) return;
+    try {
+      // file storage first (a real link); without it, a shrunk copy kept in the setting
+      const fd = new FormData();
+      fd.append('files', f);
+      const r = await fetch('/api/upload', { method: 'POST', body: fd });
+      const d = await r.json().catch(() => ({}));
+      const url: string | undefined = r.ok && Array.isArray(d.urls) ? d.urls[0] : undefined;
+      patch(key, { image: url && url.startsWith('https://') ? url : await shrink(f) });
+    } catch {
+      setMsg({ ok: false, text: 'ছবিটি নেওয়া যায়নি' });
+    }
+  };
 
   async function save() {
     setBusy(true);
@@ -128,7 +153,7 @@ export default function AdminHomeSections() {
                 </span>
                 <span className="w-6 shrink-0 text-center text-xs font-bold text-ink-soft">{i + 1}</span>
                 <button type="button" onClick={() => setOpen(isOpen ? null : s.key)} className="min-w-0 flex-1 text-left">
-                  <span className="block truncate text-sm font-bold text-ink">{SECTION_NAMES[s.key]}</span>
+                  <span className="block truncate text-sm font-bold text-ink">{sectionName(s)}</span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px] text-ink-soft">
                     {look ? (
                       <>
@@ -178,6 +203,58 @@ export default function AdminHomeSections() {
                     <input type="checkbox" checked={s.stacked} onChange={(e) => patch(s.key, { stacked: e.target.checked })} className="h-4 w-4 accent-[var(--color-brand)]" data-testid={`stacked-${s.key}`} />
                     শিরোনাম দুই লাইনে দেখান (রঙিন অংশ নতুন লাইনে)
                   </label>
+                  {isCustom(s.key) && (
+                    <div className="space-y-3 rounded-2xl bg-overlay p-3" data-testid={`custom-fields-${s.key}`}>
+                      <label className="block">
+                        <span className="mb-1 block text-xs font-bold text-ink-soft">সেকশনের লেখা (ফাঁকা লাইন দিলে নতুন অনুচ্ছেদ)</span>
+                        <textarea value={s.body ?? ''} onChange={(e) => patch(s.key, { body: e.target.value })} rows={5} className={inputCls} data-testid={`custom-body-${s.key}`} />
+                      </label>
+                      <div className="flex flex-wrap items-center gap-3">
+                        {s.image ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={s.image} alt="" className="aspect-video w-40 rounded-xl border border-line object-cover" />
+                        ) : (
+                          <span className="flex aspect-video w-40 items-center justify-center rounded-xl border border-dashed border-line text-xs text-ink-soft">ছবি নেই</span>
+                        )}
+                        <div className="flex flex-col gap-2">
+                          <label className="cursor-pointer rounded-xl border border-brand/40 px-3 py-1.5 text-xs font-bold text-brand hover:bg-brand/10">
+                            📁 ছবি বাছুন
+                            <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => pickImage(s.key, e.target.files?.[0])} />
+                          </label>
+                          {s.image && (
+                            <button type="button" onClick={() => patch(s.key, { image: '' })} className="rounded-xl px-3 py-1.5 text-xs font-bold text-red-500 hover:bg-red-500/10">
+                              ছবি সরান
+                            </button>
+                          )}
+                        </div>
+                        {s.image && (
+                          <label className="flex items-center gap-2 text-xs font-semibold text-ink">
+                            ছবি থাকবে
+                            <select value={s.image_side ?? 'right'} onChange={(e) => patch(s.key, { image_side: e.target.value as 'left' | 'right' })} className="rounded-lg border border-line bg-surface px-2 py-1 text-xs">
+                              <option value="right">ডানে</option>
+                              <option value="left">বামে</option>
+                            </select>
+                          </label>
+                        )}
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <label className="block">
+                          <span className="mb-1 block text-xs font-bold text-ink-soft">বোতামের লেখা (ফাঁকা = বোতাম নেই)</span>
+                          <input value={s.button_text ?? ''} onChange={(e) => patch(s.key, { button_text: e.target.value })} className={inputCls} />
+                        </label>
+                        <label className="block">
+                          <span className="mb-1 block text-xs font-bold text-ink-soft">বোতামের লিংক</span>
+                          <input value={s.button_link ?? ''} onChange={(e) => patch(s.key, { button_link: e.target.value })} placeholder="/report বা https://…" className={inputCls} />
+                          {s.button_link && !/^\/[^\s]*$/.test(s.button_link.trim()) && !/^https:\/\/\S+$/i.test(s.button_link.trim()) && (
+                            <span className="mt-1 block text-[11px] font-semibold text-red-500">লিংক / দিয়ে (যেমন /report) বা https:// দিয়ে শুরু হবে</span>
+                          )}
+                        </label>
+                      </div>
+                      <button type="button" onClick={() => removeSection(s.key)} className="rounded-xl px-3 py-2 text-sm font-bold text-red-500 hover:bg-red-500/10" data-testid={`custom-delete-${s.key}`}>
+                        🗑 এই সেকশন মুছুন
+                      </button>
+                    </div>
+                  )}
                   {/* live preview */}
                   <div className="rounded-2xl border border-dashed border-line p-4">
                     <p className="mb-2 text-[11px] font-semibold text-ink-soft">দেখতে যেমন হবে</p>
@@ -196,6 +273,16 @@ export default function AdminHomeSections() {
         })}
       </ol>
 
+      <button
+        type="button"
+        onClick={addSection}
+        disabled={customCount >= MAX_CUSTOM}
+        className="w-full rounded-2xl border-2 border-dashed border-brand/40 py-3.5 text-sm font-bold text-brand transition hover:bg-brand/5 disabled:opacity-40"
+        data-testid="home-section-add"
+      >
+        ＋ নতুন সেকশন যোগ করুন {customCount >= MAX_CUSTOM ? `(সর্বোচ্চ ${MAX_CUSTOM}টি)` : ''}
+      </button>
+
       {/* the floating save bar shows only while the section list has unsaved changes (or just saved) */}
       {(dirty || msg) && (
       <div className="sticky bottom-3 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-surface p-3 shadow-lg">
@@ -213,4 +300,21 @@ export default function AdminHomeSections() {
       )}
     </div>
   );
+}
+
+/** A picked picture shrunk in the browser (≤1200px wide, JPEG) when there is no file storage. */
+async function shrink(file: File): Promise<string> {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 1200 / bmp.width);
+  const c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * scale);
+  c.height = Math.round(bmp.height * scale);
+  c.getContext('2d')!.drawImage(bmp, 0, 0, c.width, c.height);
+  let q = 0.8;
+  let url = c.toDataURL('image/jpeg', q);
+  while (url.length > 380_000 && q > 0.35) {
+    q -= 0.1;
+    url = c.toDataURL('image/jpeg', q);
+  }
+  return url;
 }
