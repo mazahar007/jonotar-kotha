@@ -167,6 +167,13 @@ export default function Hero({ settings, bottom }: { settings?: SiteSettings; /*
               aria-hidden
               className="absolute h-[330px] w-[330px] rounded-full border border-dashed border-line opacity-40 sm:h-[420px] sm:w-[420px] lg:h-[470px] lg:w-[470px]"
             />
+            {/* a bright arc runs round the ring; its colour changes after every full turn */}
+            <div
+              aria-hidden
+              className="orbit-arc absolute h-[330px] w-[330px] rounded-full sm:h-[420px] sm:w-[420px] lg:h-[470px] lg:w-[470px]"
+            >
+              <span className="orbit-arc-dot" />
+            </div>
 
             {/* CSS phone mockup */}
             <div className="animate-float relative z-10">
