@@ -38,7 +38,7 @@ export default function AdminHero() {
   const [saved, setSaved] = useState('');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     fetch(`/api/settings?fresh=${Date.now()}`, { cache: 'no-store' })
