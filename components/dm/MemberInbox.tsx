@@ -26,7 +26,7 @@ function Face({ p, size = 'h-11 w-11 text-base' }: { p: DmThread['peer']; size?:
  * conversation box. Live by polling only what is new (id > last), and only
  * while the tab is visible.
  */
-export default function MemberInbox({ initialThread, onUnread }: { initialThread?: number | null; onUnread?: (n: number) => void }) {
+export default function MemberInbox({ initialThread, startListing, onUnread }: { initialThread?: number | null; startListing?: number | null; onUnread?: (n: number) => void }) {
   const [threads, setThreads] = useState<DmThread[] | null>(null);
   const [error, setError] = useState('');
   const [open, setOpen] = useState<number | null>(initialThread ?? null);
@@ -54,6 +54,25 @@ export default function MemberInbox({ initialThread, onUnread }: { initialThread
     window.history.replaceState(null, '', url);
   };
 
+  // Came here from an ad's "যোগাযোগ" after login (?listing=ID): open that seller's chat once.
+  const [startError, setStartError] = useState('');
+  const started = useRef(false);
+  useEffect(() => {
+    if (!startListing || started.current) return;
+    started.current = true;
+    (async () => {
+      const res = await fetch('/api/dm', { method: 'POST', headers: hdr(true), body: JSON.stringify({ listing_id: startListing }) }).catch(() => null);
+      const d = await res?.json().catch(() => ({}));
+      const url = new URL(window.location.href);
+      url.searchParams.delete('listing');
+      window.history.replaceState(null, '', url);
+      if (!res?.ok || !d?.id) return setStartError(d?.error || 'চ্যাট খোলা যায়নি');
+      await loadThreads();
+      pick(Number(d.id));
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [startListing]);
+
   const current = threads?.find((t) => t.id === open) ?? null;
 
   return (
@@ -61,6 +80,7 @@ export default function MemberInbox({ initialThread, onUnread }: { initialThread
       {/* conversation list — hidden on phones while a chat is open */}
       <div className={`min-w-0 ${open ? 'hidden md:block' : ''}`}>
         <p className="mb-2 text-xs font-bold text-ink-soft">কথোপকথন {threads ? `(${bnNum(threads.length)})` : ''}</p>
+        {startError && <p className="mb-2 rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-500" data-testid="dm-start-error">{startError}</p>}
         {error && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-500">{error}</p>}
         {!threads && !error && (
           <div className="space-y-2">
