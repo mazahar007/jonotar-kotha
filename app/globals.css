@@ -840,8 +840,8 @@ body { padding-top: var(--clock-h); }
 .brand-teal { color: #009b72; }
 .dark .brand-teal { color: #22d3a6; }
 
-/* Hero: a bright arc travelling round the outer ring. One slow turn every 12 s,
-   and a new colour at the start of each turn (7 colours, 84 s cycle, then red again). */
+/* Hero: a bright arc travelling round the outer ring. One slow turn every 30 s,
+   and a new colour at the start of each turn (7 colours, 210 s cycle, then red again). */
 @property --arc-c {
   syntax: '<color>';
   inherits: true;
@@ -850,7 +850,7 @@ body { padding-top: var(--clock-h); }
 .orbit-arc {
   --arc-c: #ef4444;
   pointer-events: none;
-  animation: orbit-spin 12s linear infinite, orbit-colour 84s step-end infinite;
+  animation: orbit-spin 30s linear infinite, orbit-colour 210s step-end infinite;
 }
 .orbit-arc-dot {
   position: absolute;
@@ -887,5 +887,5 @@ body { padding-top: var(--clock-h); }
   85.714% { --arc-c: #a855f7; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .orbit-arc { animation: orbit-colour 84s step-end infinite; }
+  .orbit-arc { animation: orbit-colour 210s step-end infinite; }
 }
