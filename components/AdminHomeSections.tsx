@@ -144,12 +144,16 @@ export default function AdminHomeSections() {
                 setDragKey(null);
                 setOverKey(null);
               }}
-              className={`rounded-2xl border bg-surface transition ${dragKey === s.key ? 'opacity-40' : ''} ${
-                overKey === s.key && dragKey !== s.key ? 'border-brand ring-2 ring-brand/30' : 'border-line'
-              } ${s.visible ? '' : 'opacity-60'}`}
+              className={`overflow-hidden rounded-2xl border transition ${dragKey === s.key ? 'opacity-40' : ''} ${
+                overKey === s.key && dragKey !== s.key
+                  ? 'border-brand bg-surface ring-2 ring-brand/30'
+                  : isOpen
+                    ? 'border-brand/60 bg-brand/[0.11] shadow-lg ring-2 ring-brand/20'
+                    : 'border-line bg-surface'
+              } ${s.visible || isOpen ? '' : 'opacity-60'}`}
               data-testid={`home-section-${s.key}`}
             >
-              <div className="flex items-center gap-2 p-3">
+              <div className={`flex items-center gap-2 p-3 ${isOpen ? 'border-l-4 border-brand bg-brand/[0.2]' : ''}`}>
                 <span className="cursor-grab select-none px-1 text-lg text-ink-soft active:cursor-grabbing" title="টেনে সরান" aria-hidden>
                   ⠿
                 </span>
@@ -170,6 +174,14 @@ export default function AdminHomeSections() {
                     )}
                   </span>
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setOpen(isOpen ? null : s.key)}
+                  aria-label={isOpen ? 'বন্ধ করুন' : 'এডিট করুন'}
+                  className={`shrink-0 rounded-lg px-2 py-1 text-xs font-bold transition ${isOpen ? 'bg-brand text-white' : 'text-ink-soft hover:bg-overlay'}`}
+                >
+                  {isOpen ? '▲ বন্ধ' : '✎ এডিট'}
+                </button>
                 <label className="flex shrink-0 items-center gap-1 text-xs font-semibold text-ink-soft" title="হোম পেজে দেখান">
                   <input type="checkbox" checked={s.visible} onChange={(e) => patch(s.key, { visible: e.target.checked })} className="h-4 w-4 accent-[var(--color-brand)]" />
                   দেখান
@@ -181,7 +193,7 @@ export default function AdminHomeSections() {
               </div>
 
               {isOpen && s.key === 'emergency' && (
-                <div className="space-y-3 border-t border-line p-4" data-testid="emergency-editor">
+                <div className="space-y-3 border-t border-brand/30 p-4" data-testid="emergency-editor">
                   <label className="block">
                     <span className="mb-1 block text-xs font-bold text-ink-soft">শিরোনাম</span>
                     <input value={s.title} onChange={(e) => patch(s.key, { title: e.target.value })} className={inputCls} data-testid="emergency-title" />
@@ -219,7 +231,7 @@ export default function AdminHomeSections() {
                 </div>
               )}
               {isOpen && !noHead && s.key !== 'emergency' && (
-                <div className="space-y-3 border-t border-line p-4">
+                <div className="space-y-3 border-t border-brand/30 p-4">
                   <div className="grid gap-3 sm:grid-cols-3">
                     <label className="block">
                       <span className="mb-1 block text-xs font-bold text-ink-soft">ব্যাজ (ছোট লেবেল)</span>
@@ -244,7 +256,7 @@ export default function AdminHomeSections() {
                     শিরোনাম দুই লাইনে দেখান (রঙিন অংশ নতুন লাইনে)
                   </label>
                   {isCustom(s.key) && (
-                    <div className="space-y-3 rounded-2xl bg-overlay p-3" data-testid={`custom-fields-${s.key}`}>
+                    <div className="space-y-3 rounded-2xl border border-line bg-surface p-3" data-testid={`custom-fields-${s.key}`}>
                       <label className="block">
                         <span className="mb-1 block text-xs font-bold text-ink-soft">সেকশনের লেখা (ফাঁকা লাইন দিলে নতুন অনুচ্ছেদ)</span>
                         <textarea value={s.body ?? ''} onChange={(e) => patch(s.key, { body: e.target.value })} rows={5} className={inputCls} data-testid={`custom-body-${s.key}`} />
@@ -296,7 +308,7 @@ export default function AdminHomeSections() {
                     </div>
                   )}
                   {/* live preview */}
-                  <div className="rounded-2xl border border-dashed border-line p-4">
+                  <div className="rounded-2xl border border-dashed border-line bg-surface p-4">
                     <p className="mb-2 text-[11px] font-semibold text-ink-soft">দেখতে যেমন হবে</p>
                     <span className={`inline-flex rounded-full px-3 py-1 text-xs font-semibold ring-1 ${BADGE[look?.badge ?? 'violet']}`}>{s.badge}</span>
                     <p className="mt-2 text-2xl font-bold leading-tight text-ink sm:text-3xl">
