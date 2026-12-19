@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { err, ok } from '@/lib/api';
+import { err, ok, okCached } from '@/lib/api';
 import { getSettings, updateSettings } from '@/lib/settings';
 
 /**
@@ -10,7 +10,7 @@ import { getSettings, updateSettings } from '@/lib/settings';
  *        for all non-GET, non-citizen writes). Body = partial SiteSettings.
  */
 export async function GET() {
-  return ok(await getSettings());
+  return okCached(await getSettings(), 60);
 }
 
 export async function PUT(req: NextRequest) {

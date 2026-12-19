@@ -1,4 +1,4 @@
-import { ok } from '@/lib/api';
+import { ok, okCached } from '@/lib/api';
 import { getLeaderboard } from '@/lib/points';
 
 /**
@@ -7,5 +7,5 @@ import { getLeaderboard } from '@/lib/points';
  * করা যায়)। নাম + পয়েন্ট + ব্যাজ — ফোন/ইমেইল কখনোই প্রকাশ করা হয় না।
  */
 export async function GET() {
-  return ok({ leaders: await getLeaderboard(20) });
+  return okCached({ leaders: await getLeaderboard(20) }, 60);
 }

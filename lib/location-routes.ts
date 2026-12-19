@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { dbErr, err, needSupa, ok, requireAdmin } from './api';
+import { dbErr, err, needSupa, ok, okCached, requireAdmin } from './api';
 import { invalidateLocationCache } from './store';
 
 const TABLES = ['divisions', 'districts', 'upazilas', 'thanas', 'unions'] as const;
@@ -14,7 +14,7 @@ export function locationCollection(
   async function GET(req: NextRequest) {
     const raw = parentParam ? req.nextUrl.searchParams.get(parentParam) : null;
     const parentId = raw ? Number(raw) : undefined;
-    return ok(await getter(parentId && !Number.isNaN(parentId) ? parentId : undefined));
+    return okCached(await getter(parentId && !Number.isNaN(parentId) ? parentId : undefined), 3600, 86400);
   }
 
   async function POST(req: NextRequest) {

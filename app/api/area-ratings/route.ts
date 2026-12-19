@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { err, ok } from '@/lib/api';
+import { err, ok, okCached } from '@/lib/api';
 import { getAreaRatings, voteAreaRating } from '@/lib/store';
 
 export const dynamic = 'force-dynamic';
@@ -14,7 +14,7 @@ function ratedIds(req: NextRequest): number[] {
 }
 
 export async function GET() {
-  return ok(await getAreaRatings());
+  return okCached(await getAreaRatings(), 60);
 }
 
 /** One 1–5 star rating per area per device (cookie). */

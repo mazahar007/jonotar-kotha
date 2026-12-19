@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { ok } from '@/lib/api';
+import { ok, okCached } from '@/lib/api';
 import { getFacilityAreas, getFacilityUnions, getRegistryPage } from '@/lib/health';
 import { FACILITY_TYPES, type FacilityType } from '@/lib/health-types';
 
@@ -19,14 +19,14 @@ export async function GET(req: NextRequest) {
   const s = req.nextUrl.searchParams;
   if (s.get('unions')) {
     const district = id(s.get('district'));
-    return ok({ unions: district ? await getFacilityUnions(district, (s.get('area') ?? '').slice(0, 80)) : [] });
+    return okCached({ unions: district ? await getFacilityUnions(district, (s.get('area') ?? '').slice(0, 80)) : [] }, 300);
   }
   if (s.get('areas')) {
     const district = id(s.get('district'));
-    return ok({ areas: district ? await getFacilityAreas(district) : [] });
+    return okCached({ areas: district ? await getFacilityAreas(district) : [] }, 300);
   }
   const type = s.get('type');
-  return ok(
+  return okCached(
     await getRegistryPage({
       division: id(s.get('division')),
       district: id(s.get('district')),
@@ -37,6 +37,7 @@ export async function GET(req: NextRequest) {
       page: id(s.get('page')) ?? 1,
       offset: s.get('offset') != null ? (id(s.get('offset')) ?? 0) : undefined,
       limit: id(s.get('limit')) ?? undefined,
-    })
+    }),
+    300,
   );
 }

@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { ok } from '@/lib/api';
+import { ok, okCached } from '@/lib/api';
 import { getDoctorFacilities, getDoctorListPage, getDoctorSpecialtyCounts } from '@/lib/health';
 import { FACILITY_TYPES, type FacilityType } from '@/lib/health-types';
 
@@ -18,13 +18,13 @@ export async function GET(req: NextRequest) {
   const type = FACILITY_TYPES.some((x) => x.key === t) ? (t as FacilityType) : null;
   // ?facilities=1 → the places those doctors sit at (with counts), for the picker
   if (s.get('facilities')) {
-    return ok({
+    return okCached({
       facilities: await getDoctorFacilities({ division: id(s.get('division')), district: id(s.get('district')), area: (s.get('area') ?? '').slice(0, 80), type }),
-    });
+    }, 300);
   }
   // ?specialties=1 → doctors per বিশেষজ্ঞতা for the same filters, for the chips
   if (s.get('specialties')) {
-    return ok({
+    return okCached({
       specialties: await getDoctorSpecialtyCounts({
         division: id(s.get('division')),
         district: id(s.get('district')),
@@ -33,9 +33,9 @@ export async function GET(req: NextRequest) {
         facility: id(s.get('facility')),
         type,
       }),
-    });
+    }, 300);
   }
-  return ok(
+  return okCached(
     await getDoctorListPage({
       division: id(s.get('division')),
       district: id(s.get('district')),
@@ -46,6 +46,7 @@ export async function GET(req: NextRequest) {
       limit: id(s.get('limit')) ?? undefined,
       facility: id(s.get('facility')),
       type,
-    })
+    }),
+    300,
   );
 }

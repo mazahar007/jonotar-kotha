@@ -1,9 +1,9 @@
 import { NextRequest } from 'next/server';
-import { needSupa, requireAdmin, err, ok } from '@/lib/api';
+import { needSupa, requireAdmin, err, ok, okCached } from '@/lib/api';
 import { getCategories } from '@/lib/store';
 
 export async function GET() {
-  return ok(await getCategories());
+  return okCached(await getCategories(), 300);
 }
 
 export async function POST(req: NextRequest) {

@@ -28,7 +28,7 @@ export default function AdminSettings() {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch('/api/settings', { cache: 'no-store' });
+        const res = await fetch(`/api/settings?fresh=${Date.now()}`, { cache: 'no-store' });
         const data = (await res.json()) as SiteSettings;
         setForm(data);
         setPillsText(data.hero_pills.join(', '));

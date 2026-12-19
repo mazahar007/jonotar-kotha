@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { err, ok, requireAdmin } from '@/lib/api';
+import { err, ok, requireAdmin, okCached } from '@/lib/api';
 import { createService, listServices, ServicesError } from '@/lib/services';
 
 export const dynamic = 'force-dynamic';
@@ -11,12 +11,13 @@ export async function GET(req: NextRequest) {
     const v = sp.get(k);
     return v && Number.isFinite(Number(v)) ? Number(v) : undefined;
   };
-  return ok(
+  return okCached(
     await listServices({
       district_id: num('district_id'),
       division_id: num('division_id'),
       category: sp.get('category') || undefined,
     }),
+    300,
   );
 }
 

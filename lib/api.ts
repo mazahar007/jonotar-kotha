@@ -6,6 +6,18 @@ export function ok(data: unknown, status = 200) {
   return Response.json(data, { status });
 }
 
+/**
+ * Public data that is the same for everyone: Vercel's CDN keeps it for `seconds`, then keeps
+ * serving the old copy for `stale` more seconds while it fetches a fresh one in the background.
+ * So a crowd of visitors costs one database query per period, not one per visitor.
+ * Never use it for anything that depends on who is asking.
+ */
+export function okCached(data: unknown, seconds: number, stale = seconds * 10) {
+  return Response.json(data, {
+    headers: { 'Cache-Control': `public, max-age=0, s-maxage=${seconds}, stale-while-revalidate=${stale}` },
+  });
+}
+
 export function err(message: string, status = 400) {
   return Response.json({ error: message }, { status });
 }

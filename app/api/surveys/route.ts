@@ -17,8 +17,8 @@ export async function GET(req: NextRequest) {
     getSessionMember(),
     locationNameMaps(),
   ]);
-  const out = [];
-  for (const s of rows) out.push(await surveyWithState(s, member, maps, { admin }));
+  // every survey's answers are fetched at the same time, not one after another
+  const out = await Promise.all(rows.map((s) => surveyWithState(s, member, maps, { admin })));
   return ok(out);
 }
 

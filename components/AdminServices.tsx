@@ -34,7 +34,7 @@ export default function AdminServices() {
   const load = useCallback(async () => {
     setRows(null);
     const q = filter.district_id ? `?district_id=${filter.district_id}` : filter.division_id ? `?division_id=${filter.division_id}` : '';
-    const d = await fetch(`/api/services${q}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => []);
+    const d = await fetch(`/api/services${q}${q ? '&' : '?'}fresh=${Date.now()}`, { cache: 'no-store' }).then((r) => r.json()).catch(() => []);
     setRows(Array.isArray(d) ? d : []);
   }, [filter.district_id, filter.division_id]);
   useEffect(() => {

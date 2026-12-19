@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { ok } from '@/lib/api';
+import { ok, okCached } from '@/lib/api';
 import { getActiveBroadcasts, type AreaScope } from '@/lib/broadcasts';
 
 /**
@@ -27,5 +27,5 @@ export async function GET(req: NextRequest) {
         thana_id: num(q.get('thana_id')),
       }
     : undefined;
-  return ok(await getActiveBroadcasts(area));
+  return okCached(await getActiveBroadcasts(area), 20, 60);
 }

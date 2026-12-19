@@ -169,7 +169,7 @@ function AdminPageInner() {
     }
     setLoading(true);
     try {
-      const res = await fetch(endpoint, { cache: 'no-store' });
+      const res = await fetch(`${endpoint}${endpoint.includes('?') ? '&' : '?'}fresh=${Date.now()}`, { cache: 'no-store' });
       const data = await res.json();
       setRows(Array.isArray(data) ? data : []);
     } catch {

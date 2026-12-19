@@ -93,8 +93,17 @@ function mergeSettings(raw: Record<string, string>): SiteSettings {
   return out;
 }
 
-/** Read every settings row (Supabase first, demo store as fallback). */
+/** Read every settings row (Supabase first, demo store as fallback). Kept in memory for a few
+ *  seconds per server instance — settings are read on most requests and change rarely. */
+const RAW_TTL_MS = 15_000;
+let rawCache: { at: number; raw: Record<string, string> } | null = null;
 async function loadRaw(): Promise<Record<string, string>> {
+  if (rawCache && Date.now() - rawCache.at < RAW_TTL_MS) return rawCache.raw;
+  const raw = await loadRawFresh();
+  rawCache = { at: Date.now(), raw };
+  return raw;
+}
+async function loadRawFresh(): Promise<Record<string, string>> {
   const raw: Record<string, string> = {};
   const supa = getSupabase();
   if (supa) {
@@ -130,6 +139,7 @@ async function writeRows(rows: { key: string; value: string }[]): Promise<void> 
   }
   const store = demoStore();
   for (const r of rows) store[r.key] = r.value;
+  rawCache = null; // the next read sees the change at once on this instance
 }
 
 /** Admin write path. Only known keys are accepted; unknown keys are dropped. */

@@ -38,13 +38,14 @@ export default function BazarClient() {
   const [q, setQ] = useState('');
   const [report, setReport] = useState<MarketItem | null | 'pick'>(null);
 
-  const load = useCallback(() => {
-    fetch('/api/bazar', { cache: 'no-store' })
+  // the CDN copy is fine for browsing; right after sending a price, read past it so the new price shows
+  const load = useCallback((fresh = false) => {
+    fetch(fresh ? `/api/bazar?fresh=${Date.now()}` : '/api/bazar')
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setData(d ?? { items: [], markets: [], summaries: [] }))
       .catch(() => setData({ items: [], markets: [], summaries: [] }));
   }, []);
-  useEffect(load, [load]);
+  useEffect(() => load(), [load]);
 
   // Remember the visitor's market.
   useEffect(() => {
@@ -239,7 +240,7 @@ export default function BazarClient() {
           item={report === 'pick' ? null : report}
           market={market === 'all' ? null : market}
           onClose={() => setReport(null)}
-          onDone={load}
+          onDone={() => load(true)}
         />
       )}
       <BottomNav />
