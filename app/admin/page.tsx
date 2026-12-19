@@ -23,6 +23,7 @@ import AdminHealth from '@/components/AdminHealth';
 import AdminBazar from '@/components/AdminBazar';
 import AdminListings from '@/components/AdminListings';
 import AdminAgroHub from '@/components/AdminAgroHub';
+import AdminJobsExtras from '@/components/AdminJobsExtras';
 import AdminNavMenu from '@/components/AdminNavMenu';
 import AdminFooterMenu from '@/components/AdminFooterMenu';
 import AdminReportMedia from '@/components/AdminReportMedia';
@@ -210,7 +211,12 @@ function AdminPageInner() {
     services: <AdminServices />,
     health: <AdminHealth />,
     bazar: <AdminBazar />,
-    jobs: <AdminListings key="job" kind="job" />,
+    jobs: (
+      <div className="space-y-4">
+        <AdminJobsExtras />
+        <AdminListings key="job" kind="job" />
+      </div>
+    ),
     agro: <AdminAgroHub />,
     coop: <AdminListings key="coop" kind="coop" />,
     agrosvc: <AdminListings key="agrosvc" kind="agrosvc" />,

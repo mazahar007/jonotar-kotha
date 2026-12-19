@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import SampleSectionHead from './SampleSectionHead';
 import { Trend } from './BazarClient';
+import { useAreaDefault } from './listings/useAreaDefault';
 import { IconChevronRight } from './icons';
 import { bnNum } from '@/lib/time';
 import type { BazarData } from '@/lib/bazar-types';
@@ -11,23 +12,22 @@ import type { BazarData } from '@/lib/bazar-types';
 /** Home: a quick look at today's prices (all markets together) with a link to /bazar. */
 export default function HomeBazarSection() {
   const [data, setData] = useState<BazarData | null>(null);
+  // the member's own area by default; the visitor's choice on the বাজারদর page is used too
+  const ad = useAreaDefault('jk_area_bazar');
   useEffect(() => {
-    // the visitor's saved area (set on the বাজারদর page); otherwise the whole country
+    if (!ad.ready) return;
+    const a = ad.area;
     const u = new URLSearchParams();
-    try {
-      const a = JSON.parse(localStorage.getItem('jk_bazar_area') || 'null');
-      if (a?.union) u.set('union', String(a.union));
-      else if (a?.upazila) u.set('upazila', String(a.upazila));
-      else if (a?.district) u.set('district', String(a.district));
-      else if (a?.division) u.set('division', String(a.division));
-    } catch {
-      /* ignore */
-    }
+    if (a.union) u.set('union', String(a.union));
+    else if (a.upazila) u.set('upazila', String(a.upazila));
+    else if (a.district) u.set('district', String(a.district));
+    else if (a.division) u.set('division', String(a.division));
     fetch(`/api/bazar?${u}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => setData(d))
       .catch(() => setData(null));
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ad.ready, ad.area.division, ad.area.district, ad.area.upazila, ad.area.union]);
 
   const all = new Map((data?.summaries ?? []).filter((s) => s.market_id === null).map((s) => [s.item_id, s]));
   // Items with a price today first, at most 8.

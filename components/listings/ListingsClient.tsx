@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import BottomNav from '../BottomNav';
 import SectionHeader from '../SectionHeader';
 import ScrollRow from '../ScrollRow';
-import AreaFilter, { NO_AREA, type AreaValue } from './AreaFilter';
+import AreaFilter, { NO_AREA } from './AreaFilter';
+import { useAreaDefault } from './useAreaDefault';
 import ListingCard, { ListingDetail } from './ListingCard';
 import ListingForm from './ListingForm';
 import AgroHubTop from '../agro/AgroHubTop';
@@ -45,7 +46,6 @@ export default function ListingsClient({
   const cfg = KINDS[kind];
   const hub = kind === 'agro' && !lockCategory;
   const { member } = useMember();
-  const [area, setArea] = useState<AreaValue>(NO_AREA);
   const [cat, setCat] = useState(lockCategory ?? '');
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<Listing[] | null>(null);
@@ -57,23 +57,13 @@ export default function ListingsClient({
   const [areaName, setAreaName] = useState('');
   const reqId = useRef(0);
 
-  // remember the visitor's area (shared by the three sections)
-  useEffect(() => {
-    try {
-      const s = JSON.parse(localStorage.getItem('jk_listing_area') || 'null');
-      if (s && typeof s === 'object') setArea({ ...NO_AREA, ...s, union: cfg.depth === 'union' ? s.union ?? null : null });
-    } catch {
-      /* ignore */
-    }
-  }, [cfg.depth]);
-  const pickArea = (v: AreaValue) => {
-    setArea(v);
-    try {
-      localStorage.setItem('jk_listing_area', JSON.stringify(v));
-    } catch {
-      /* private mode */
-    }
-  };
+  // the member's own area by default (like the roads list); their choice is remembered per section
+  const ad = useAreaDefault(`jk_area_${kind}`);
+  const { ready } = ad;
+  // sections tagged only down to উপজেলা ignore the member's ইউনিয়ন
+  const A = ad.area;
+  const area = useMemo(() => (cfg.depth === 'union' ? A : { ...A, union: null }), [A, cfg.depth]);
+  const pickArea = ad.setArea;
 
   const url = useCallback(
     (cursor?: string | null) => {
@@ -91,6 +81,7 @@ export default function ListingsClient({
   );
 
   useEffect(() => {
+    if (!ready) return;
     const id = ++reqId.current;
     setRows(null);
     const t = setTimeout(
@@ -107,7 +98,7 @@ export default function ListingsClient({
       q.trim() ? 300 : 0
     );
     return () => clearTimeout(t);
-  }, [url, q]);
+  }, [url, q, ready]);
 
   async function loadMore() {
     if (!next) return;
@@ -187,10 +178,36 @@ export default function ListingsClient({
                 ✕ সব এলাকা
               </button>
             )}
+            {ad.changed && (
+              <button onClick={ad.reset} className="min-h-10 self-start rounded-xl px-3 text-sm font-bold text-emerald-500 underline underline-offset-2" data-testid="area-reset">
+                📍 আমার এলাকা
+              </button>
+            )}
           </div>
         </div>
 
         {hub && <AgroHubTop area={area} areaName={areaName} />}
+
+        {kind === 'job' && (
+          <nav className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4" aria-label="আমার চাকরির ডেস্ক" data-testid="jobs-tiles">
+            {[
+              ['/jobs/me?tab=profile', '🧾', 'আমার প্রোফাইল', 'একবার বানান'],
+              ['/jobs/me?tab=applied', '📨', 'আমার আবেদন', 'অবস্থা দেখুন'],
+              ['/jobs/me?tab=saved', '🔖', 'সেভ করা', 'পরে আবেদন'],
+              ['/jobs/me?tab=alerts', '🔔', 'চাকরির অ্যালার্ট', 'নতুন এলেই জানুন'],
+            ].map(([href, e, title, text]) => (
+              <Link key={href} href={href} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 transition hover:-translate-y-0.5 hover:border-sky-500/50">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/12 text-xl" aria-hidden>
+                  {e}
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-bold text-ink">{title}</span>
+                  <span className="block truncate text-[11px] text-ink-soft">{text}</span>
+                </span>
+              </Link>
+            ))}
+          </nav>
+        )}
 
         {hub && <h2 className="mt-8 text-lg font-extrabold text-ink">📢 বেচা-কেনার বিজ্ঞাপন</h2>}
         <div className={hub ? 'mt-3' : 'mt-5'}>

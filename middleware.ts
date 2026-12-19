@@ -93,6 +93,13 @@ export async function middleware(req: NextRequest) {
         pathname === '/api/agro/bookings' ||
         /^\/api\/agro\/coop\/\d+$/.test(pathname) ||
         pathname === '/api/agro/ratings' ||
+        // চাকরির বাজার v2 (handlers check the member session)
+        pathname === '/api/jobs/profile' ||
+        pathname === '/api/jobs/apply' ||
+        pathname === '/api/jobs/alerts' ||
+        pathname === '/api/jobs/save' ||
+        pathname === '/api/jobs/report' ||
+        /^\/api\/jobs\/applications\/\d+$/.test(pathname) ||
         isRoadUpdate ||
         isQuickPost ||
         isRoadSubmit ||
@@ -117,8 +124,9 @@ export async function middleware(req: NextRequest) {
     const isLikeToggle = req.method === 'POST' && pathname === '/api/likes/toggle';
     const isRatingWrite = req.method === 'POST' && pathname === '/api/ratings';
     // Member self-update enforces the member session inside the handler.
-    const memberPatch = req.method === 'PATCH' && (pathname === '/api/members/me' || /^\/api\/agro\/bookings\/\d+$/.test(pathname));
-    if (req.method === 'GET' || publicPost || memberPatch || contactDelete || isLikeToggle || isRatingWrite)
+    const memberPatch = req.method === 'PATCH' && (pathname === '/api/members/me' || /^\/api\/agro\/bookings\/\d+$/.test(pathname) || /^\/api\/jobs\/applications\/\d+$/.test(pathname));
+    const jobsWrite = (req.method === 'PUT' && pathname === '/api/jobs/profile') || (req.method === 'DELETE' && (pathname === '/api/jobs/apply' || pathname === '/api/jobs/alerts'));
+    if (req.method === 'GET' || publicPost || memberPatch || jobsWrite || contactDelete || isLikeToggle || isRatingWrite)
       return NextResponse.next();
     const ok = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
     if (ok) return NextResponse.next();

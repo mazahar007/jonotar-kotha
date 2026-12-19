@@ -29,3 +29,15 @@ export const num = (v: string | null) => {
   const n = Number(v);
   return Number.isInteger(n) && n > 0 ? n : null;
 };
+
+/** Same idea for the jobs routes: a logged-in active member only (admin has its own routes). */
+export async function asJobMember<T>(fn: (memberId: number) => Promise<T>): Promise<T | Response> {
+  const { JobError } = await import('./jobs');
+  const m = await getSessionMemberRow();
+  if (!m) return err('লগইন করুন (অ্যাকাউন্ট সক্রিয় থাকতে হবে)', 401);
+  try {
+    return await fn(m.id);
+  } catch (e) {
+    return e instanceof JobError ? err(e.message, e.status) : err('কাজটা হয়নি', 500);
+  }
+}

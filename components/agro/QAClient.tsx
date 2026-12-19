@@ -5,7 +5,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import BottomNav from '../BottomNav';
 import SectionHeader from '../SectionHeader';
 import ScrollRow from '../ScrollRow';
-import AreaFilter, { NO_AREA, type AreaValue } from '../listings/AreaFilter';
+import AreaFilter, { type AreaValue } from '../listings/AreaFilter';
+import { useAreaDefault } from '../listings/useAreaDefault';
 import { QuestionCard, topicEmoji } from './AgroHubTop';
 import { IconX } from '../icons';
 import { getStoredToken, useMember } from '@/lib/member';
@@ -22,7 +23,9 @@ const inputCls = 'w-full rounded-xl border border-line bg-surface px-3 py-2.5 te
 /** /agro/qa — কৃষি পরামর্শ প্রশ্নোত্তর: list with filters, ask form, and a question sheet with answers. */
 export default function QAClient() {
   const { member } = useMember();
-  const [area, setArea] = useState<AreaValue>(NO_AREA);
+  const ad = useAreaDefault('jk_area_qa');
+  const { area, ready } = ad;
+  const setArea = ad.setArea;
   const [topic, setTopic] = useState('');
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<Question[] | null>(null);
@@ -37,12 +40,6 @@ export default function QAClient() {
     const id = Number(sp.get('q'));
     if (id) setOpenId(id);
     if (sp.get('ask')) setAsking(true);
-    try {
-      const a = JSON.parse(localStorage.getItem('jk_listing_area') || 'null');
-      if (a && typeof a === 'object') setArea({ ...NO_AREA, ...a, union: null });
-    } catch {
-      /* ignore */
-    }
   }, []);
 
   const url = useCallback(
@@ -73,9 +70,10 @@ export default function QAClient() {
     [url]
   );
   useEffect(() => {
+    if (!ready) return;
     const t = setTimeout(() => load(), q ? 300 : 0);
     return () => clearTimeout(t);
-  }, [load, q]);
+  }, [load, q, ready]);
 
   async function more() {
     if (!next) return;

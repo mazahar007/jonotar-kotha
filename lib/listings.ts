@@ -76,7 +76,7 @@ export interface ListQuery {
 
 export async function listListings(o: ListQuery): Promise<ListingPage> {
   const page = await listListingsRaw(o);
-  if (o.kind === 'agro' || o.kind === 'coop') await attachSellers(page.rows);
+  if (o.kind === 'agro' || o.kind === 'coop' || o.kind === 'job') await attachSellers(page.rows);
   return page;
 }
 
@@ -319,6 +319,7 @@ export async function createListing(b: ListingInput, who: { member_id: number | 
     if (missingTable(error)) throw NEED_SQL;
     throw new ListingError('সংরক্ষণ করা যায়নি', 500);
   }
+  if (row.kind === 'job' && row.status === 'approved') void import('./jobs').then((m) => m.notifyMatchingAlerts(data as Listing)).catch(() => null);
   return data as Listing;
 }
 
@@ -331,15 +332,22 @@ export async function updateListing(id: number, b: ListingInput & { status?: unk
   if (typeof b.featured === 'boolean') patch.featured = b.featured;
   patch.updated_at = new Date().toISOString();
   const supa = getSupabase();
+  let saved: Listing;
   if (!supa) {
     const d = demo();
     const i = d.rows.findIndex((r) => r.id === id);
     d.rows[i] = { ...d.rows[i], ...(patch as Partial<Listing>) };
-    return d.rows[i];
+    saved = d.rows[i];
+  } else {
+    const { data, error } = await supa.from('listings').update(patch).eq('id', id).select(COLS).single();
+    if (error) throw new ListingError('আপডেট করা যায়নি', 500);
+    saved = data as Listing;
   }
-  const { data, error } = await supa.from('listings').update(patch).eq('id', id).select(COLS).single();
-  if (error) throw new ListingError('আপডেট করা যায়নি', 500);
-  return data as Listing;
+  // a job just went live → tell the members whose job alert matches
+  if (saved.kind === 'job' && saved.status === 'approved' && cur.status !== 'approved') {
+    void import('./jobs').then((m) => m.notifyMatchingAlerts(saved)).catch(() => null);
+  }
+  return saved;
 }
 
 export async function deleteListing(id: number): Promise<void> {

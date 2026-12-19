@@ -10,6 +10,7 @@ import { bnNum, timeAgoBn } from '@/lib/time';
 import { BAZAR_CATEGORIES, type BazarData, type MarketItem, type PriceSummary } from '@/lib/bazar-types';
 import Select from './Select';
 import AreaFilter, { NO_AREA, type AreaValue } from './listings/AreaFilter';
+import { useAreaDefault } from './listings/useAreaDefault';
 
 const taka = (n: number | null) => (n == null ? '—' : `৳${bnNum(Math.round(n))}`);
 
@@ -38,20 +39,10 @@ export default function BazarClient() {
   const [cat, setCat] = useState('all');
   const [q, setQ] = useState('');
   const [report, setReport] = useState<MarketItem | null | 'pick'>(null);
-  const [area, setArea] = useState<AreaValue>(NO_AREA);
   const [areaName, setAreaName] = useState('');
-  const [ready, setReady] = useState(false);
-
-  // the visitor's last area (also used by the home section)
-  useEffect(() => {
-    try {
-      const a = JSON.parse(localStorage.getItem('jk_bazar_area') || 'null');
-      if (a && typeof a === 'object') setArea({ ...NO_AREA, ...a });
-    } catch {
-      /* ignore */
-    }
-    setReady(true);
-  }, []);
+  // the member's own area by default (like the roads list); the visitor's choice is remembered
+  const ad = useAreaDefault('jk_area_bazar');
+  const { area, ready } = ad;
 
   const url = useCallback(
     (fresh = false) => {
@@ -82,13 +73,8 @@ export default function BazarClient() {
   }, [ready, load]);
 
   function pickArea(a: AreaValue) {
-    setArea(a);
+    ad.setArea(a);
     setMarket('all');
-    try {
-      localStorage.setItem('jk_bazar_area', JSON.stringify(a));
-    } catch {
-      /* ignore */
-    }
   }
   function pickMarket(v: number | 'all') {
     setMarket(v);
@@ -149,6 +135,11 @@ export default function BazarClient() {
             {areaActive && (
               <button onClick={() => pickArea(NO_AREA)} className="min-h-10 self-start rounded-xl px-3 text-sm font-bold text-brand underline underline-offset-2">
                 ✕ সারা দেশ
+              </button>
+            )}
+            {ad.changed && (
+              <button onClick={() => (ad.reset(), setMarket('all'))} className="min-h-10 self-start rounded-xl px-3 text-sm font-bold text-emerald-500 underline underline-offset-2" data-testid="area-reset">
+                📍 আমার এলাকা
               </button>
             )}
           </div>

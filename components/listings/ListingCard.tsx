@@ -4,6 +4,7 @@ import { IconChevronRight, IconClock, IconPin, IconX } from '../icons';
 import { bnNum, timeAgoBn } from '@/lib/time';
 import { KINDS, type Listing } from '@/lib/listings-types';
 import AgroDetailPanel from '../agro/AgroDetailPanel';
+import JobDetailPanel from '../jobs/JobDetailPanel';
 
 export const catEmoji = (l: Pick<Listing, 'kind' | 'category'>) => KINDS[l.kind].categories.find((c) => c.key === l.category)?.emoji ?? KINDS[l.kind].emoji;
 
@@ -58,6 +59,7 @@ export default function ListingCard({ l, onOpen }: { l: Listing; onOpen: (l: Lis
           <span className="min-w-0 flex-1">
             <span className="block break-words text-[15px] font-bold leading-snug text-ink group-hover:text-brand">{l.title}</span>
             {e.org && <span className="mt-0.5 block truncate text-sm text-ink-soft">{String(e.org)}</span>}
+            {l.seller?.verified && <span className="mt-1 inline-block rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white" data-testid="card-employer-verified">✓ যাচাইকৃত নিয়োগকর্তা</span>}
           </span>
         </div>
         <span className="mt-3 flex flex-wrap gap-1.5">
@@ -185,6 +187,7 @@ export function ListingDetail({ l, onClose }: { l: Listing; onClose: () => void 
           )}
           {l.body && <p className="whitespace-pre-line break-words leading-relaxed text-ink">{l.body}</p>}
           {(l.kind === 'agro' || l.kind === 'coop') && <AgroDetailPanel l={l} />}
+          {l.kind === 'job' && <JobDetailPanel l={l} />}
           {l.kind === 'agrosvc' && e.source && (
             <a href={String(e.source)} target="_blank" rel="noopener noreferrer" className="block break-all text-xs font-semibold text-brand underline">
               📄 তথ্যের উৎস: {String(e.source)}

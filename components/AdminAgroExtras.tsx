@@ -29,10 +29,10 @@ function Fold({ emoji, title, sub, children, testId }: { emoji: string; title: s
 }
 
 
-type Found = { id: number; name: string; username: string | null; place: string; phone_tail: string | null };
+export type Found = { id: number; name: string; username: string | null; place: string; phone_tail: string | null };
 
 /** Type a name, username, phone or id → pick the member from the list (no need to know the id). */
-function MemberPicker({ onPick, placeholder = 'সদস্যের নাম, ইউজারনেম, ফোন বা আইডি লিখে খুঁজুন', testId }: { onPick: (m: Found) => void; placeholder?: string; testId?: string }) {
+export function MemberPicker({ onPick, placeholder = 'সদস্যের নাম, ইউজারনেম, ফোন বা আইডি লিখে খুঁজুন', testId }: { onPick: (m: Found) => void; placeholder?: string; testId?: string }) {
   const [q, setQ] = useState('');
   const [res, setRes] = useState<Found[] | null>(null);
   useEffect(() => {

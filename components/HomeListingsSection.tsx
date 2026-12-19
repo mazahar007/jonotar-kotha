@@ -6,7 +6,8 @@ import SampleSectionHead from './SampleSectionHead';
 import ListingCard, { ListingDetail } from './listings/ListingCard';
 import CropPriceBoard from './listings/CropPriceBoard';
 import { AGRO_TILES, AgroAlerts } from './agro/AgroHubTop';
-import { NO_AREA, type AreaValue } from './listings/AreaFilter';
+import { type AreaValue } from './listings/AreaFilter';
+import { useAreaDefault } from './listings/useAreaDefault';
 import { IconChevronRight } from './icons';
 import { KINDS, type Listing, type ListingKind, type ListingPage } from '@/lib/listings-types';
 
@@ -20,22 +21,22 @@ export default function HomeListingsSection({ kind }: { kind: ListingKind }) {
   const [open, setOpen] = useState<Listing | null>(null);
   const [area, setArea] = useState<AreaValue | null>(null);
 
+  // the member's own area by default (guest: everywhere); a choice made on the section's page is used too
+  const ad = useAreaDefault(`jk_area_${kind}`);
   useEffect(() => {
-    const u = new URLSearchParams({ kind, limit: kind === 'job' ? '6' : '6' });
-    try {
-      const a = JSON.parse(localStorage.getItem('jk_listing_area') || 'null');
-      setArea(a && typeof a === 'object' ? { ...NO_AREA, ...a } : NO_AREA);
-      if (a?.upazila) u.set('upazila', String(a.upazila));
-      else if (a?.district) u.set('district', String(a.district));
-      else if (a?.division) u.set('division', String(a.division));
-    } catch {
-      setArea(NO_AREA);
-    }
+    if (!ad.ready) return;
+    const a = cfg.depth === 'union' ? ad.area : { ...ad.area, union: null };
+    setArea(a);
+    const u = new URLSearchParams({ kind, limit: '6' });
+    if (a.upazila) u.set('upazila', String(a.upazila));
+    else if (a.district) u.set('district', String(a.district));
+    else if (a.division) u.set('division', String(a.division));
     fetch(`/api/listings?${u}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d: ListingPage | null) => setRows(d?.rows ?? []))
       .catch(() => setRows([]));
-  }, [kind]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, ad.ready, ad.area.division, ad.area.district, ad.area.upazila, ad.area.union]);
 
   const d = ({ job: ['চাকরি', 'এলাকার', 'চাকরির বাজার'], agro: ['কৃষি', 'এগ্রো', 'বিজনেস হাব'], travel: ['ভ্রমণ', 'ঘুরে আসুন —', 'ভ্রমণ গাইড'] } as Record<string, string[]>)[kind] ?? ['', cfg.title, ''];
   const cols = kind === 'job' ? 'lg:grid-cols-3' : 'lg:grid-cols-3';
