@@ -1,3 +1,4 @@
+import type { Listing } from './listings-types';
 /** Shared (client-safe) types for the এগ্রো বিজনেস হাব extras (schema-v34-agro-hub.sql). */
 
 export const QA_TOPICS = [
@@ -94,6 +95,17 @@ export interface SellerInfo {
   avg: number | null;
   count: number;
   recent: { stars: number; comment: string; created_at: string; rater: string | null }[];
+  /** how many 1★..5★ ratings (index 0 = 1★) */
+  dist: number[];
+}
+
+/** The member's own agro corner in the dashboard. */
+export interface MyAgroHub {
+  stats: { avg: number | null; count: number; verified: boolean; dist: number[] };
+  ads: Listing[];
+  ratings: { id: number; stars: number; comment: string; created_at: string; rater: string | null; rater_id: number; listing_id: number; listing_title: string | null }[];
+  questions: { id: number; title: string; status: string; answers: number; expert_answered: boolean; created_at: string }[];
+  bookings: { sent: number; received: number; pending: number };
 }
 
 /** Everything a listing's detail sheet needs beyond the listing itself. */

@@ -6,6 +6,7 @@ import { getStoredToken, useMember } from '@/lib/member';
 import { bnNum, timeAgoBn } from '@/lib/time';
 import type { AgroMeta } from '@/lib/agro-types';
 import type { Listing } from '@/lib/listings-types';
+import MessageButton from '@/components/dm/MessageButton';
 
 const hdr = (): Record<string, string> => {
   const t = getStoredToken();
@@ -14,12 +15,62 @@ const hdr = (): Record<string, string> => {
 const isMachine = (l: Listing) => l.kind === 'agro' && l.category === 'কৃষি যন্ত্র ভাড়া';
 const inputCls = 'min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand';
 
+/** Stars with partial fill (4.5 → four and a half gold stars). Empty stars stay visible in both themes. */
 export function Stars({ value, size = 'text-sm' }: { value: number; size?: string }) {
+  const v = Math.max(0, Math.min(5, value || 0));
   return (
-    <span className={`${size} tracking-tight text-amber-400`} aria-label={`${value} তারা`}>
-      {'★'.repeat(Math.round(value))}
-      <span className="text-ink-soft/40">{'★'.repeat(5 - Math.round(value))}</span>
+    <span className={`relative inline-block whitespace-nowrap align-middle leading-none ${size}`} role="img" aria-label={`৫-এর মধ্যে ${bnNum(v)} তারা`}>
+      <span className="text-slate-300 dark:text-slate-600" aria-hidden>★★★★★</span>
+      <span className="absolute inset-y-0 left-0 overflow-hidden text-amber-400" style={{ width: `${(v / 5) * 100}%` }} aria-hidden>
+        ★★★★★
+      </span>
     </span>
+  );
+}
+
+/** Big, easy-to-read rating: score out of 5, stars, how many people rated, and the 5★…1★ bars. */
+export function RatingSummary({ avg, count, dist, compact = false }: { avg: number | null; count: number; dist?: number[]; compact?: boolean }) {
+  if (!count)
+    return (
+      <div className="flex items-center gap-3 rounded-2xl bg-surface px-4 py-3" data-testid="rating-summary">
+        <Stars value={0} size="text-2xl" />
+        <p className="text-sm font-semibold text-ink-soft">এখনো কেউ রেটিং দেননি</p>
+      </div>
+    );
+  const a = avg ?? 0;
+  const tone = a >= 4 ? 'text-emerald-600 dark:text-emerald-400' : a >= 3 ? 'text-amber-600 dark:text-amber-400' : 'text-red-600 dark:text-red-400';
+  const word = a >= 4.5 ? 'অসাধারণ' : a >= 4 ? 'খুব ভালো' : a >= 3 ? 'ভালো' : a >= 2 ? 'মোটামুটি' : 'দুর্বল';
+  return (
+    <div className={`grid items-center gap-4 rounded-2xl bg-surface p-4 ${dist && !compact ? 'sm:grid-cols-[auto_minmax(0,1fr)]' : ''}`} data-testid="rating-summary">
+      <div className="flex items-center gap-3 sm:flex-col sm:items-start sm:gap-1">
+        <p className="leading-none">
+          <span className={`text-4xl font-extrabold ${tone}`} data-testid="rating-avg">{bnNum(a.toFixed(1))}</span>
+          <span className="text-base font-bold text-ink-soft"> / ৫</span>
+        </p>
+        <div>
+          <Stars value={a} size="text-2xl" />
+          <p className="mt-1 text-xs font-semibold text-ink-soft">
+            <span className={tone}>{word}</span> · <b className="text-ink">{bnNum(count)}</b> জন রেটিং দিয়েছেন
+          </p>
+        </div>
+      </div>
+      {dist && !compact && (
+        <ul className="space-y-1" aria-label="তারা অনুযায়ী রেটিং">
+          {[5, 4, 3, 2, 1].map((n) => {
+            const c = dist[n - 1] ?? 0;
+            return (
+              <li key={n} className="flex items-center gap-2 text-xs">
+                <span className="w-7 shrink-0 font-bold text-ink">{bnNum(n)}★</span>
+                <span className="h-2 flex-1 overflow-hidden rounded-full bg-overlay-strong">
+                  <span className="block h-full rounded-full bg-amber-400" style={{ width: `${count ? (c / count) * 100 : 0}%` }} />
+                </span>
+                <span className="w-8 shrink-0 text-right text-ink-soft">{bnNum(c)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
   );
 }
 
@@ -72,29 +123,37 @@ function Seller({ l, meta, member, call }: { l: Listing; meta: AgroMeta; member:
   const [comment, setComment] = useState('');
   return (
     <div className="rounded-2xl border border-line bg-overlay/60 p-4" data-testid="agro-seller">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/15 text-lg font-bold text-emerald-500">{(s.name ?? '?').charAt(0)}</span>
+      <p className="text-xs font-bold uppercase tracking-wide text-ink-soft">{l.kind === 'coop' ? 'আয়োজক' : 'বিক্রেতা'}</p>
+      <div className="mt-2 flex flex-wrap items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-lg font-bold text-emerald-600">{(s.name ?? '?').charAt(0)}</span>
         <div className="min-w-0 flex-1">
-          <p className="flex flex-wrap items-center gap-1.5 font-bold text-ink">
+          <p className="flex flex-wrap items-center gap-1.5 text-base font-bold text-ink">
             {s.name ?? 'সদস্য'}
             {s.verified && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">✓ যাচাইকৃত {l.kind === 'coop' ? 'আয়োজক' : 'বিক্রেতা'}</span>}
           </p>
-          <p className="text-xs text-ink-soft">
-            {s.count ? (
-              <>
-                <Stars value={s.avg ?? 0} /> {bnNum(s.avg ?? 0)} · {bnNum(s.count)}টি রেটিং
-              </>
-            ) : (
-              'এখনো রেটিং নেই'
-            )}
-          </p>
+          {s.count > 0 && (
+            <p className="mt-0.5 flex items-center gap-1.5 text-sm">
+              <Stars value={s.avg ?? 0} size="text-base" />
+              <b className="text-ink">{bnNum((s.avg ?? 0).toFixed(1))}</b>
+              <span className="text-ink-soft">({bnNum(s.count)})</span>
+            </p>
+          )}
         </div>
+        {!meta.is_owner && <MessageButton listingId={l.id} member={member} />}
       </div>
-      {s.recent.length > 0 && (
+      <div className="mt-3">
+        <RatingSummary avg={s.avg} count={s.count} dist={s.dist} />
+      </div>
+      {s.recent.some((r) => r.comment) && (
         <ul className="mt-3 space-y-1.5">
-          {s.recent.filter((r) => r.comment).slice(0, 2).map((r, i) => (
-            <li key={i} className="rounded-xl bg-surface px-3 py-2 text-xs text-ink">
-              <Stars value={r.stars} size="text-xs" /> “{r.comment}” <span className="text-ink-soft">— {r.rater ?? 'সদস্য'}, {timeAgoBn(r.created_at)}</span>
+          {s.recent.filter((r) => r.comment).slice(0, 3).map((r, i) => (
+            <li key={i} className="rounded-xl bg-surface px-3 py-2 text-sm text-ink">
+              <span className="flex items-center justify-between gap-2">
+                <b className="truncate text-xs text-ink">{r.rater ?? 'সদস্য'}</b>
+                <Stars value={r.stars} size="text-sm" />
+              </span>
+              <span className="mt-0.5 block text-ink">“{r.comment}”</span>
+              <span className="text-[11px] text-ink-soft">{timeAgoBn(r.created_at)}</span>
             </li>
           ))}
         </ul>
@@ -104,7 +163,7 @@ function Seller({ l, meta, member, call }: { l: Listing; meta: AgroMeta; member:
           <p className="text-xs font-bold text-ink-soft">{meta.my_rating ? 'আপনার রেটিং বদলান' : 'লেনদেন করেছেন? রেটিং দিন'}</p>
           <div className="mt-1 flex items-center gap-1" role="radiogroup" aria-label="তারা">
             {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" onClick={() => setStars(n)} aria-label={`${n} তারা`} className={`text-2xl ${n <= stars ? 'text-amber-400' : 'text-ink-soft/30'}`} data-testid={`rate-${n}`}>
+              <button key={n} type="button" onClick={() => setStars(n)} aria-label={`${n} তারা`} className={`text-3xl leading-none ${n <= stars ? 'text-amber-400' : 'text-slate-300 dark:text-slate-600'}`} data-testid={`rate-${n}`}>
                 ★
               </button>
             ))}

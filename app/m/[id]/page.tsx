@@ -7,6 +7,7 @@ import { IconChevronRight, IconMegaphone, IconPin, IconStar } from '@/components
 import { breadcrumb, getMemberRowBySlug, locationNameMaps, rowToMember } from '@/lib/members-store';
 import { profilePath } from '@/lib/profile-url';
 import { getMemberReports, isPublished } from '@/lib/store';
+import { isProfileComplete } from '@/lib/profile-complete-server';
 import { bnNum, timeAgoBn } from '@/lib/time';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +29,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { m } = r;
   const path = profilePath(m);
   const shortUrl = `${SITE.replace(/^https?:\/\//, '')}${path}`;
-  const about = [m.profile.occupation, m.account_status === 'verified' ? '✓ ভেরিফাইড সদস্য' : 'জনতার কথা-র সদস্য', `${bnNum(m.points)} পয়েন্ট`]
+  const verified = await isProfileComplete(m, (await getMemberReports(m.id)).length);
+  const about = [m.profile.occupation, verified ? '✓ ভেরিফাইড সদস্য' : 'জনতার কথা-র সদস্য', `${bnNum(m.points)} পয়েন্ট`]
     .filter(Boolean)
     .join(' · ');
   // The link itself goes into the text: Messenger/WhatsApp show only the domain.
@@ -68,6 +70,8 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
   const [maps, all] = await Promise.all([locationNameMaps(), getMemberReports(m.id)]);
   // Anonymous reports must never be tied to a name in public.
   const reports = all.filter((r) => isPublished(r) && !r.is_anonymous);
+  // "ভেরিফাইড সদস্য" only when the profile is 100% complete (same rule as the dashboard).
+  const verified = await isProfileComplete(m, all.length);
   const area = m.is_visible ? breadcrumb(m.current.district_id ? m.current : m.home, maps) : '';
   const p = m.profile;
 
@@ -100,7 +104,11 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
               <h1 className="text-2xl font-bold text-ink sm:text-3xl">{m.name}</h1>
               <p className="mt-0.5 text-sm text-ink-soft">
                 {[p.occupation, `সদস্য ${timeAgoBn(m.created_at)} থেকে`].filter(Boolean).join(' · ')}
-                {m.account_status === 'verified' && <span className="ml-2 font-semibold text-emerald-300">✓ ভেরিফাইড</span>}
+                {verified ? (
+                  <span className="ml-2 font-semibold text-emerald-500">✓ ভেরিফাইড সদস্য</span>
+                ) : (
+                  <span className="ml-2 font-semibold text-amber-500">ভেরিফাইড সদস্য নন</span>
+                )}
               </p>
             </div>
             <div className="pb-1">

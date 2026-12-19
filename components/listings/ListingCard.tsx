@@ -3,6 +3,7 @@
 import { IconChevronRight, IconClock, IconPin, IconX } from '../icons';
 import { bnNum, timeAgoBn } from '@/lib/time';
 import { KINDS, type Listing } from '@/lib/listings-types';
+import MessageButton from '@/components/dm/MessageButton';
 import AgroDetailPanel from '../agro/AgroDetailPanel';
 import JobDetailPanel from '../jobs/JobDetailPanel';
 
@@ -113,8 +114,9 @@ export default function ListingCard({ l, onOpen }: { l: Listing; onOpen: (l: Lis
         {(l.kind === 'agro' || l.kind === 'coop') && l.seller && (l.seller.count > 0 || l.seller.verified) && (
           <span className="mt-1 flex flex-wrap items-center gap-1.5 text-xs" data-testid="card-seller">
             {l.seller.count > 0 && (
-              <span className="font-semibold text-ink-soft">
-                <span className="text-amber-400">★</span> {bnNum(l.seller.avg ?? 0)} ({bnNum(l.seller.count)})
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/12 px-2 py-0.5 font-bold text-ink">
+                <span className="text-amber-500">★</span> {bnNum((l.seller.avg ?? 0).toFixed(1))}
+                <span className="font-semibold text-ink-soft">· {bnNum(l.seller.count)} রেটিং</span>
               </span>
             )}
             {l.seller.verified && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-bold text-white">✓ যাচাইকৃত</span>}
@@ -194,6 +196,8 @@ export function ListingDetail({ l, onClose }: { l: Listing; onClose: () => void 
             </a>
           )}
           <div className="flex flex-col gap-2 sm:flex-row">
+            {/* in-site chat with the poster (agro / group-sale have it in the seller box) */}
+            {!l.by_admin && !!l.member_id && !l.sample && l.kind !== 'agro' && l.kind !== 'coop' && <MessageButton listingId={l.id} ownerId={l.member_id} wide />}
             {l.link && (
               <a href={l.link} target="_blank" rel="noopener noreferrer nofollow" className="btn-gradient inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-5 text-sm font-bold text-white">
                 {cfg.linkCta} <IconChevronRight className="h-4 w-4" />

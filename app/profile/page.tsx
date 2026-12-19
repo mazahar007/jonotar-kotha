@@ -90,11 +90,11 @@ export default function ProfilePage() {
                   {/* Phase 13 — verification status chip */}
                   {member.account_status === 'verified' ? (
                     <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300">
-                      <IconCheck className="h-3.5 w-3.5" /> ভেরিফাইড
+                      <IconCheck className="h-3.5 w-3.5" /> ফোন যাচাইকৃত
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300">
-                      ⏳ আনভেরিফাইড — ফোন যাচাই করুন
+                      ⏳ ফোন যাচাই করুন
                     </span>
                   )}
                 </div>

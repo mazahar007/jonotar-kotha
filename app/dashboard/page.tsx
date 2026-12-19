@@ -10,6 +10,8 @@ import BottomNav from '@/components/BottomNav';
 import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
 import ShareProfileButton from '@/components/ShareProfileButton';
 import ChatWindow from '@/components/ChatWindow';
+import MemberInbox from '@/components/dm/MemberInbox';
+import MyAgroHubPanel from '@/components/agro/MyAgroHubPanel';
 import ReportForm from '@/components/ReportForm';
 import AmarElakaPanel from '@/components/AmarElakaPanel';
 import {
@@ -40,7 +42,7 @@ import { bnNum, timeAgoBn } from '@/lib/time';
 import { MODERATION_LABEL, type MemberProfile, type Report, type SurveyWithState } from '@/lib/types';
 import Select from '@/components/Select';
 
-type Tab = 'home' | 'info' | 'area' | 'photos' | 'reports' | 'account' | 'new' | 'people' | 'chat' | 'surveys' | 'settings';
+type Tab = 'home' | 'info' | 'area' | 'photos' | 'reports' | 'account' | 'new' | 'people' | 'chat' | 'messages' | 'agro' | 'surveys' | 'settings';
 
 const inputCls =
   'w-full rounded-xl border border-line bg-overlay px-3.5 pb-2 pt-5 text-sm text-ink outline-none transition focus:border-brand focus:bg-surface';
@@ -77,10 +79,13 @@ function Dashboard() {
   const params = useSearchParams();
   const { member, setMember } = useMember();
   const initialTab = (params.get('tab') as Tab) || 'home';
-  const [tab, setTab] = useState<Tab>(['home', 'info', 'area', 'photos', 'reports', 'account', 'new', 'people', 'chat', 'surveys', 'settings'].includes(initialTab) ? initialTab : 'home');
+  const [tab, setTab] = useState<Tab>(['home', 'info', 'area', 'photos', 'reports', 'account', 'new', 'people', 'chat', 'messages', 'agro', 'surveys', 'settings'].includes(initialTab) ? initialTab : 'home');
   const panelRef = useRef<HTMLDivElement | null>(null);
   // Unread admin replies (refreshed every 20 s; cleared when the chat opens).
   const [chatUnread, setChatUnread] = useState(0);
+  // Unread messages from other members (member ↔ member chat).
+  const [dmUnread, setDmUnread] = useState(0);
+  const initialThread = Number(params.get('t')) || null;
   const [reports, setReports] = useState<Report[] | null>(null);
 
   useEffect(() => {
@@ -100,6 +105,23 @@ function Dashboard() {
         .catch(() => {});
     check();
     const id = window.setInterval(check, 20000);
+    return () => window.clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [member?.id, tab]);
+
+  // member ↔ member unread badge (the inbox itself reports while it is open)
+  useEffect(() => {
+    if (!member || tab === 'messages') return;
+    const check = () => {
+      if (document.visibilityState !== 'visible') return;
+      const t = getStoredToken();
+      fetch('/api/dm?count=1', { cache: 'no-store', headers: t ? { 'x-member-token': t } : undefined })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => d && setDmUnread(Number(d.unread) || 0))
+        .catch(() => {});
+    };
+    check();
+    const id = window.setInterval(check, 30000);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [member?.id, tab]);
@@ -155,6 +177,8 @@ function Dashboard() {
   if (!member) return <PageSkeleton />;
 
   const pct = Math.round((steps.filter((s) => s.done).length / steps.length) * 100);
+  // "ভেরিফাইড সদস্য" only at 100% — below that the profile is incomplete.
+  const fullyVerified = pct === 100;
   const firstName = member.name.split(/\s+/)[0];
   const pendingCount = reports?.filter((r) => r.moderation === 'pending').length ?? 0;
 
@@ -170,7 +194,9 @@ function Dashboard() {
     { label: 'আমার রিপোর্ট', icon: <IconMegaphone className="h-4 w-4" />, tab: 'reports', badge: reports?.length },
     { label: 'নতুন রিপোর্ট করুন', icon: <IconCamera className="h-4 w-4" />, tab: 'new' },
     { label: 'আমার এলাকার মানুষ', icon: <IconPin className="h-4 w-4" />, tab: 'people' },
+    { label: 'সদস্যদের সাথে বার্তা', icon: <IconSend className="h-4 w-4" />, tab: 'messages', badge: dmUnread },
     { label: 'অ্যাডমিনকে বার্তা', icon: <IconSend className="h-4 w-4" />, tab: 'chat', badge: chatUnread },
+    { label: 'এগ্রো বিজনেস হাব', icon: <span className="flex h-4 w-4 items-center justify-center text-sm leading-none">🌾</span>, tab: 'agro' },
     { label: 'জরিপ', icon: <IconCheck className="h-4 w-4" />, tab: 'surveys' },
     { label: 'নোটিফিকেশন', icon: <IconBell className="h-4 w-4" />, href: '/notifications' },
     { label: 'আমার পাবলিক প্রোফাইল', icon: <IconUser className="h-4 w-4" />, href: profilePath(member) },
@@ -187,7 +213,7 @@ function Dashboard() {
             <Avatar m={member} size="h-10 w-10 text-sm" />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-ink">{member.name}</p>
-              <p className="truncate text-[11px] text-ink-soft">{member.account_status === 'verified' ? '✓ ভেরিফাইড সদস্য' : 'সদস্য'}</p>
+              <p className="truncate text-[11px] text-ink-soft">{fullyVerified ? <span className="font-semibold text-emerald-400">✓ ভেরিফাইড সদস্য</span> : <span className="text-amber-500">ভেরিফাইড সদস্য নন · প্রোফাইল অসম্পূর্ণ</span>}</p>
             </div>
           </div>
           <nav className="mt-3 space-y-0.5 border-t border-line pt-3">
@@ -255,7 +281,7 @@ function Dashboard() {
             <div className="min-w-0 flex-1 pb-1">
               <h1 className="flex items-center gap-1.5 text-xl font-bold text-ink sm:text-3xl">
                 <span className="truncate">{member.name}</span>
-                {member.account_status === 'verified' && (
+                {fullyVerified && (
                   <span title="ভেরিফাইড" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-white sm:h-6 sm:w-6">
                     <IconCheck className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
                   </span>
@@ -283,7 +309,12 @@ function Dashboard() {
           {/* stats line (Facebook-style) */}
           <p className="mt-3 text-sm text-ink-soft sm:px-6">
             <b className="text-ink">{bnNum(reports?.length ?? 0)}</b> রিপোর্ট · <b className="text-ink">{bnNum(member.points ?? 0)}</b> পয়েন্ট ·{' '}
-            <b className="text-ink">{bnNum(pct)}%</b> প্রোফাইল সম্পূর্ণ
+            <b className="text-ink">{bnNum(pct)}%</b> প্রোফাইল সম্পূর্ণ ·{' '}
+            {fullyVerified ? (
+              <b className="text-emerald-500">✓ ভেরিফাইড সদস্য</b>
+            ) : (
+              <span className="font-semibold text-amber-500">ভেরিফাইড সদস্য নন — প্রোফাইল অসম্পূর্ণ</span>
+            )}
           </p>
 
           {/* phones: primary actions + compact tabs instead of a big menu */}
@@ -366,6 +397,10 @@ function Dashboard() {
                         ? 'আমার এলাকার মানুষ'
                         : tab === 'chat'
                           ? 'অ্যাডমিনকে বার্তা'
+                          : tab === 'messages'
+                            ? 'সদস্যদের সাথে বার্তা'
+                          : tab === 'agro'
+                            ? 'এগ্রো বিজনেস হাব'
                           : tab === 'surveys'
                             ? 'আমার জরিপ'
                             : tab === 'settings'
@@ -381,6 +416,10 @@ function Dashboard() {
                         ? 'নিজ এলাকার কে কোথায় আছেন — যারা “দেখান” চালু রেখেছেন শুধু তাদের নাম দেখায়।'
                         : tab === 'chat'
                           ? 'প্রশ্ন, সমস্যা বা অ্যাকাউন্ট নিয়ে সরাসরি অ্যাডমিনের সাথে কথা বলুন — উত্তর এখানেই আসবে।'
+                          : tab === 'messages'
+                            ? 'বিক্রেতা, ক্রেতা বা অন্য সদস্যের সাথে এখানেই সরাসরি কথা বলুন — ফোন নম্বর দেওয়ার দরকার নেই।'
+                          : tab === 'agro'
+                            ? 'আপনার কৃষি বিজ্ঞাপন, কে কত রেটিং দিয়েছেন আর আপনার প্রশ্ন — সব এক জায়গায়।'
                         : tab === 'surveys'
                           ? 'যেসব জরিপে আপনি অংশ নিয়েছেন — আপনার উত্তর আর এখন পর্যন্ত ফলাফল।'
                         : tab === 'settings'
@@ -390,8 +429,10 @@ function Dashboard() {
                       : 'তথ্য লিখে “সংরক্ষণ করুন” চাপলে জমা হয়।'}
                 </p>
               </div>
-              {member.account_status === 'verified' && (
-                <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300">✓ ভেরিফাইড</span>
+              {fullyVerified ? (
+                <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-400">✓ ভেরিফাইড সদস্য</span>
+              ) : (
+                <button type="button" onClick={() => go('home')} className="shrink-0 rounded-full bg-amber-500/15 px-2.5 py-1 text-[11px] font-bold text-amber-500">প্রোফাইল অসম্পূর্ণ</button>
               )}
             </div>
             <div className="mt-5">
@@ -413,6 +454,8 @@ function Dashboard() {
               {tab === 'people' && <AmarElakaPanel embedded />}
               {tab === 'surveys' && <MySurveys />}
               {tab === 'settings' && <SettingsPanel member={member} onSaved={setMember} />}
+              {tab === 'messages' && <MemberInbox initialThread={initialThread} onUnread={setDmUnread} />}
+              {tab === 'agro' && <MyAgroHubPanel />}
               {tab === 'chat' && (
                 <ChatWindow
                   as="member"
@@ -472,7 +515,8 @@ function MobileTabs({
     { t: 'home', label: 'সব' },
     { t: 'reports', label: `আমার রিপোর্ট${reportsCount ? ` (${bnNum(reportsCount)})` : ''}` },
     { t: 'people', label: 'এলাকার মানুষ' },
-    { t: 'chat', label: 'বার্তা' },
+    { t: 'messages', label: 'বার্তা' },
+    { t: 'agro', label: '🌾 এগ্রো হাব' },
   ];
   const inMore = !main.some((m) => m.t === tab);
   const item = 'flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-[15px] font-medium text-ink transition hover:bg-overlay [&_svg]:h-5 [&_svg]:w-5 [&_svg]:text-ink-soft';
@@ -529,6 +573,9 @@ function MobileTabs({
               <IconShield /> যোগাযোগ ও যাচাই
             </button>
             <div className="my-2 border-t border-line" />
+            <button type="button" className={item} onClick={() => pick('chat')}>
+              <IconSend /> অ্যাডমিনকে বার্তা
+            </button>
             <button type="button" className={item} onClick={() => pick('surveys')}>
               <IconCheck /> জরিপ
             </button>
@@ -970,7 +1017,7 @@ function AccountPanel({ member, onSaved, onSettings }: { member: MemberSelfPaylo
         <ContactEditor kind="email" member={member} onSaved={onSaved} />
       </div>
       <p className="text-xs text-ink-soft">
-        🔒 মোবাইল নম্বর ও ইমেইল কখনো অন্য কাউকে দেখানো হয় না। মোবাইল নম্বর যাচাই হলে অ্যাকাউন্ট “ভেরিফাইড” হয়।
+        🔒 মোবাইল নম্বর ও ইমেইল কখনো অন্য কাউকে দেখানো হয় না। মোবাইল নম্বর যাচাই প্রোফাইলের একটি ধাপ — প্রোফাইল ১০০% সম্পূর্ণ হলে তবেই “ভেরিফাইড সদস্য” দেখায়।
       </p>
       <button
         onClick={() => save({ is_visible: !member.is_visible })}

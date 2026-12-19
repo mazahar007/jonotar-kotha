@@ -2,7 +2,7 @@ import { getSupabase } from './supabase';
 import { demoDb } from './members-fallback';
 import { areaFor, cleanText, getListing, hasContact } from './listings';
 import { createNotification, sendBroadcast } from './push';
-import type { AgroAlert, AgroMeta, Answer, Booking, Question, SellerInfo } from './agro-types';
+import type { AgroAlert, AgroMeta, Answer, Booking, MyAgroHub, Question, SellerInfo } from './agro-types';
 import { QA_TOPICS } from './agro-types';
 import type { Listing } from './listings-types';
 
@@ -541,28 +541,80 @@ export async function joinCoop(listingId: number, memberId: number, qty: unknown
 
 export async function sellerInfo(memberId: number): Promise<SellerInfo> {
   const supa = getSupabase();
-  let ratings: Rating[];
-  let verified: boolean;
+  let recent: Rating[];
+  let stats: { avg: number | null; count: number; verified: boolean };
+  let dist = [0, 0, 0, 0, 0];
   if (!supa) {
-    ratings = demo().ratings.filter((r) => r.seller_id === memberId);
-    verified = demo().verified.has(memberId);
+    const all = demo().ratings.filter((r) => r.seller_id === memberId).sort((a, b) => b.id - a.id);
+    recent = all.slice(0, 3);
+    stats = sellerStatsDemo(memberId);
+    for (const r of all) dist[r.stars - 1]++;
   } else {
-    const [r, v] = await Promise.all([
-      supa.from('agro_ratings').select('id,listing_id,seller_id,rater_id,stars,comment,created_at').eq('seller_id', memberId).order('id', { ascending: false }).limit(500),
-      supa.from('agro_verified').select('member_id').eq('member_id', memberId).maybeSingle(),
+    // aggregate in SQL (exact at any size) + only the 3 newest rows
+    const [st, d, r] = await Promise.all([
+      supa.rpc('agro_seller_stats', { ids: [memberId] }),
+      supa.rpc('agro_rating_dist', { p_seller: memberId }),
+      supa.from('agro_ratings').select('id,listing_id,seller_id,rater_id,stars,comment,created_at').eq('seller_id', memberId).order('id', { ascending: false }).limit(3),
     ]);
-    ratings = (r.data ?? []) as Rating[];
-    verified = !!v.data;
+    const s0 = ((st.data ?? []) as { avg_stars: number | null; n: number; verified: boolean }[])[0];
+    stats = { avg: s0?.avg_stars == null ? null : Math.round(Number(s0.avg_stars) * 10) / 10, count: s0?.n ?? 0, verified: !!s0?.verified };
+    if (!s0) {
+      const v = await supa.from('agro_verified').select('member_id').eq('member_id', memberId).maybeSingle();
+      stats.verified = !!v.data;
+    }
+    for (const x of (d.data ?? []) as { stars: number; n: number }[]) if (x.stars >= 1 && x.stars <= 5) dist[x.stars - 1] = x.n;
+    recent = (r.data ?? []) as Rating[];
   }
-  const nm = await names([memberId, ...ratings.slice(0, 3).map((r) => r.rater_id)]);
-  const avg = ratings.length ? Math.round((ratings.reduce((s, r) => s + r.stars, 0) / ratings.length) * 10) / 10 : null;
+  const nm = await names([memberId, ...recent.map((r) => r.rater_id)]);
   return {
     member_id: memberId,
     name: nm.get(memberId) ?? null,
-    verified,
-    avg,
-    count: ratings.length,
-    recent: ratings.slice(0, 3).map((r) => ({ stars: r.stars, comment: r.comment, created_at: r.created_at, rater: nm.get(r.rater_id) ?? null })),
+    verified: stats.verified,
+    avg: stats.avg,
+    count: stats.count,
+    recent: recent.map((r) => ({ stars: r.stars, comment: r.comment, created_at: r.created_at, rater: nm.get(r.rater_id) ?? null })),
+    dist,
+  };
+}
+
+/** Dashboard → এগ্রো বিজনেস হাব: my ads (any status), ratings I got (who gave them), my questions, bookings. */
+export async function myAgroHub(memberId: number): Promise<MyAgroHub> {
+  const supa = getSupabase();
+  const COLS = 'id,kind,status,category,title,body,image,link,division_id,district_id,upazila_id,union_id,area_label,extra,member_id,by_admin,featured,expires_at,created_at';
+  let ads: Listing[];
+  let ratings: Rating[];
+  let questions: MyAgroHub['questions'];
+  if (!supa) {
+    const { listListings } = await import('./listings');
+    const pages = await Promise.all((['agro', 'coop'] as const).map((k) => listListings({ kind: k, status: 'all', limit: 60 })));
+    ads = pages.flatMap((p) => p.rows).filter((r) => r.member_id === memberId);
+    ratings = demo().ratings.filter((r) => r.seller_id === memberId).sort((a, b) => b.id - a.id).slice(0, 50);
+    questions = demo().q.filter((q) => q.member_id === memberId).slice(0, 50).map((q) => ({ id: q.id, title: q.title, status: q.status, answers: q.answers, expert_answered: q.expert_answered, created_at: q.created_at }));
+  } else {
+    // each one an index range scan: listings_member_idx, agro_ratings_seller, agro_q_member
+    const [a, r, q] = await Promise.all([
+      supa.from('listings').select(COLS).eq('member_id', memberId).in('kind', ['agro', 'coop']).order('created_at', { ascending: false }).limit(60),
+      supa.from('agro_ratings').select('id,listing_id,seller_id,rater_id,stars,comment,created_at').eq('seller_id', memberId).order('id', { ascending: false }).limit(50),
+      supa.from('agro_questions').select('id,title,status,answers,expert_answered,created_at').eq('member_id', memberId).order('created_at', { ascending: false }).limit(50),
+    ]);
+    ads = (a.data ?? []) as Listing[];
+    ratings = (r.data ?? []) as Rating[];
+    questions = (q.data ?? []) as MyAgroHub['questions'];
+  }
+  const [info, bk, nm] = await Promise.all([
+    sellerInfo(memberId),
+    myBookings(memberId).catch(() => ({ sent: [] as Booking[], received: [] as Booking[] })),
+    names(ratings.map((r) => r.rater_id)),
+  ]);
+  const titles = new Map(ads.map((l) => [l.id, l.title]));
+  const missingIds = [...new Set(ratings.map((r) => r.listing_id))].filter((id) => !titles.has(id)).slice(0, 20);
+  await Promise.all(missingIds.map(async (id) => titles.set(id, (await getListing(id))?.title ?? '')));
+  return {
+    stats: { avg: info.avg, count: info.count, verified: info.verified, dist: info.dist },
+    ads,
+    ratings: ratings.map((r) => ({ id: r.id, stars: r.stars, comment: r.comment, created_at: r.created_at, rater: nm.get(r.rater_id) ?? null, rater_id: r.rater_id, listing_id: r.listing_id, listing_title: titles.get(r.listing_id) || null })),
+    questions,
+    bookings: { sent: bk.sent.length, received: bk.received.length, pending: bk.received.filter((b) => b.status === 'requested').length },
   };
 }
 
