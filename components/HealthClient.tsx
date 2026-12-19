@@ -22,7 +22,7 @@ import {
   type HealthTest, FACILITY_TYPES, mapEmbedUrl, mapOpenUrl, facilityType, type FacilityType,
   type RegistryPage, isRegistry, registryTypeBn, facilityPlace,
   type DoctorListPage, isListedDoctor, type DoctorFacility,
-  type TestPricePage, type ListedTest,
+  type TestPricePage, type ListedTest, type PharmacyPage, type ListedPharmacy,
 } from '@/lib/health-types';
 
 type Tab = 'hospitals' | 'doctors' | 'tests' | 'pharmacy' | 'ambulance';
@@ -236,7 +236,7 @@ export default function HealthClient() {
     hospitals: (data?.facilities ?? []).filter((f) => ['hospital', 'clinic', 'diagnostic'].includes(f.kind)).length + (data?.registry_total ?? 0),
     doctors: (data?.doctors.length ?? 0) + (data?.doctor_list_total ?? 0),
     tests: (data?.tests.length ?? 0) + (data?.test_list_total ?? 0),
-    pharmacy: (data?.facilities ?? []).filter((f) => f.kind === 'pharmacy').length,
+    pharmacy: (data?.facilities ?? []).filter((f) => f.kind === 'pharmacy').length + (data?.pharmacy_list_total ?? 0),
     ambulance: (data?.facilities ?? []).filter((f) => f.kind === 'ambulance').length,
   };
 
@@ -588,7 +588,7 @@ export default function HealthClient() {
         {tab === 'tests' && testNames.length > 0 && (
           <Chips value={testName || 'all'} onChange={(v) => setTestName(v === 'all' ? '' : v)} options={['all', ...testNames]} labelOf={(s) => (s === 'all' ? 'সব টেস্ট' : s)} />
         )}
-        {tab === 'pharmacy' && (
+        {tab === 'pharmacy' && (data?.facilities ?? []).some((f) => f.kind === 'pharmacy') && (
           <div className="mt-3">
             <button
               onClick={() => setNightOnly((v) => !v)}
@@ -626,7 +626,26 @@ export default function HealthClient() {
               <List items={hospitals} page={page} onPage={turnPage} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
             )
           ) : tab === 'pharmacy' ? (
-            <List items={pharmacies} page={page} onPage={turnPage} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
+            (data.pharmacy_list_total ?? 0) > 0 ? (
+              <>
+                {pharmacies.length > 0 && (
+                  <div className="mb-6">
+                    <List items={pharmacies} page={page} onPage={turnPage} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
+                  </div>
+                )}
+                <ListedPharmacies
+                  q={q}
+                  division={division === 'all' ? null : division}
+                  district={district === 'all' ? null : district}
+                  onTop={() => {
+                    const el = listTop.current;
+                    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 110, behavior: 'smooth' });
+                  }}
+                />
+              </>
+            ) : (
+              <List items={pharmacies} page={page} onPage={turnPage} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
+            )
           ) : tab === 'ambulance' ? (
             <List items={ambulances} page={page} onPage={turnPage} render={(f) => <FacilityCard key={f.id} f={f} onReport={onReport} />} />
           ) : tab === 'doctors' ? (
@@ -1203,6 +1222,140 @@ function ListedTests({ q, division, district, onTop }: { q: string; division: nu
         )}
       </div>
     </section>
+  );
+}
+
+/**
+ * ফার্মেসি from OpenStreetMap (HOT export on HDX): paged on the server, with
+ * type chips and an upazila picker once a district is chosen. Not checked by
+ * us and with no phone numbers, so every card says so and links its map entry.
+ */
+function ListedPharmacies({ q, division, district, onTop }: { q: string; division: number | null; district: number | null; onTop: () => void }) {
+  const PER_PAGE = usePerPage();
+  const [type, setType] = useState('');
+  const [upazila, setUpazila] = useState('');
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState<PharmacyPage | null>(null);
+  useEffect(() => setPage(1), [q, division, district, type, upazila]);
+  // a new area starts from every upazila
+  useEffect(() => setUpazila(''), [division, district]);
+  useEffect(() => {
+    const u = new URLSearchParams({ offset: String((page - 1) * PER_PAGE), limit: String(PER_PAGE) });
+    if (division) u.set('division', String(division));
+    if (district) u.set('district', String(district));
+    if (upazila) u.set('upazila', upazila);
+    if (type) u.set('type', type);
+    if (q.trim()) u.set('q', q.trim());
+    let live = true;
+    const t = setTimeout(() => {
+      fetch(`/api/health-services/pharmacies?${u}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => live && setData(d))
+        .catch(() => live && setData(null));
+    }, q.trim() ? 300 : 0);
+    return () => {
+      live = false;
+      clearTimeout(t);
+    };
+  }, [q, division, district, upazila, type, page, PER_PAGE]);
+  const total = data?.total ?? 0;
+  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const from = (page - 1) * PER_PAGE + 1;
+  const to = from - 1 + (data?.rows.length ?? 0);
+  const typeTotal = (data?.types ?? []).reduce((a, c) => a + c.n, 0);
+  const typeBn = (c: string) => data?.types.find((x) => x.code === c)?.bn ?? c;
+  return (
+    <section data-testid="health-listed-pharmacies">
+      <div className="flex items-start gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/[0.07] p-3 text-xs leading-relaxed text-ink" data-testid="health-pharmacy-note">
+        <IconAlert className="mt-px h-4 w-4 shrink-0 text-amber-500" />
+        <span>
+          <b>OpenStreetMap-এর ম্যাপ থেকে নেওয়া ফার্মেসি</b>, আমরা <b>যাচাই করিনি</b>। দেশের সব ফার্মেসি এখানে নেই, আর কোনোটার ফোন নম্বর নেই। যাওয়ার আগে ম্যাপে দেখে নিন। তথ্য © OpenStreetMap contributors।
+        </span>
+      </div>
+      {data && data.upazilas.length > 1 && (
+        <div className="mt-3 sm:max-w-md">
+          <Dropdown
+            label="উপজেলা / থানা"
+            testId="health-pharmacy-upazila"
+            value={upazila || 'all'}
+            onChange={(v) => setUpazila(v === 'all' ? '' : v)}
+            options={[{ value: 'all', label: `সব উপজেলা (${bnNum(data.upazilas.length)})` }, ...data.upazilas.map((x) => ({ value: x.name, label: `${x.name} (${bnNum(x.n)})` }))]}
+          />
+        </div>
+      )}
+      {data && data.types.length > 1 && (
+        <Chips
+          value={type || 'all'}
+          onChange={(v) => setType(v === 'all' ? '' : v)}
+          options={['all', ...data.types.map((c) => c.code)]}
+          labelOf={(c) => (c === 'all' ? `সব ধরন (${bnNum(typeTotal)})` : `${typeBn(c)} (${bnNum(data.types.find((x) => x.code === c)?.n ?? 0)})`)}
+        />
+      )}
+      <div className="mt-4">
+        {data === null ? (
+          <div className="grid gap-3 md:grid-cols-2">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-28 animate-pulse rounded-3xl bg-overlay" />
+            ))}
+          </div>
+        ) : total === 0 ? (
+          <NoMatch />
+        ) : (
+          <>
+            <p className="mb-3 text-xs font-semibold text-ink-soft" data-testid="health-pharmacies-count">
+              মোট {bnNum(total)}টি ফার্মেসি{to >= from ? ` · দেখানো হচ্ছে ${bnNum(from)}–${bnNum(to)}` : ''}
+            </p>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
+              {data.rows.map((p) => (
+                <ListedPharmacyCard key={p.id} p={p} typeLabel={typeBn(p.type)} />
+              ))}
+            </div>
+            <Pager
+              page={page}
+              pages={pages}
+              onPage={(p) => {
+                setPage(p);
+                requestAnimationFrame(onTop);
+              }}
+              testId="health-pharmacies-pager"
+            />
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function ListedPharmacyCard({ p, typeLabel }: { p: ListedPharmacy; typeLabel: string }) {
+  const place = [p.union, p.upazila, p.district_name].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
+  return (
+    <article className="min-w-0 rounded-3xl border border-line bg-surface p-4" data-testid="health-listed-pharmacy">
+      <h3 className="break-words text-[15px] font-bold leading-snug text-ink">💊 {p.name}</h3>
+      {p.alt_name && <p className="mt-0.5 break-words text-xs text-ink-soft">{p.alt_name}</p>}
+      {place && (
+        <p className="mt-2 flex items-start gap-1 text-sm text-ink">
+          <IconPin className="mt-0.5 h-4 w-4 shrink-0 text-ink-soft" /> <span className="min-w-0 break-words">{place}</span>
+        </p>
+      )}
+      {p.address && <p className="mt-0.5 break-words text-xs text-ink-soft">{p.address}</p>}
+      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+        <Badge tone="bg-sky-500/10 text-sky-600">{p.chain ?? typeLabel}</Badge>
+        <Badge tone="bg-amber-500/10 text-amber-600">যাচাই করা হয়নি</Badge>
+        <a href={p.source_url} target="_blank" rel="noopener noreferrer nofollow" className="text-[11px] font-semibold text-ink-soft underline underline-offset-2">
+          উৎস: OpenStreetMap
+        </a>
+      </div>
+      <div className="mt-3 flex">
+        <a
+          href={`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-10 flex-1 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-4 text-sm font-bold text-ink transition active:scale-[0.98]"
+        >
+          <IconPin className="h-4 w-4 shrink-0" /> ম্যাপে দেখুন
+        </a>
+      </div>
+    </article>
   );
 }
 

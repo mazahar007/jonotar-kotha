@@ -1,0 +1,135 @@
+import raw from '@/data/pharmacies.json';
+import { getDistricts } from './store';
+import { skeleton } from './search-match';
+import type { ListedPharmacy, PharmacyPage } from './health-types';
+
+/**
+ * Pharmacies from OpenStreetMap (HOT country export on HDX, snapshot
+ * 2026-12-01, ODbL © OpenStreetMap contributors), built in
+ * bd-health-db/pharmacies. Not checked by us: the site shows them as
+ * "যাচাই করা হয়নি". No phone or licence numbers in the source.
+ * Server-only (the file is ~500 KB).
+ */
+
+interface Data {
+  collected: string;
+  snapshot: string;
+  source: string;
+  source_page: string;
+  types: { code: string; bn: string }[];
+  districts: string[];
+  // [name, alt name, type index, chain, district index, upazila, union/ward, address, lat, lng, osm id]
+  rows: [string, string, number, string, number, string, string, string, number, number, string][];
+}
+const D = raw as unknown as Data;
+
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
+
+interface Row {
+  i: number;
+  name: string;
+  alt: string;
+  type: string;
+  chain: string;
+  d: number;
+  upazila: string;
+  union: string;
+  address: string;
+  lat: number;
+  lng: number;
+  osm: string;
+  hay: string;
+  sk: string[] | null;
+}
+let ROWS: Row[] | null = null;
+function rows(): Row[] {
+  if (ROWS) return ROWS;
+  ROWS = D.rows.map(([name, alt, t, chain, d, upazila, union, address, lat, lng, osm], i) => ({
+    i,
+    name,
+    alt,
+    type: D.types[t]?.code ?? 'retail',
+    chain,
+    d,
+    upazila,
+    union,
+    address,
+    lat,
+    lng,
+    osm,
+    hay: `${name} • ${alt} • ${chain} • ${upazila} • ${union} • ${address}`.toLowerCase(),
+    sk: null,
+  }));
+  return ROWS;
+}
+
+let GEO: { district: (number | null)[]; division: (number | null)[]; districtBn: (string | null)[]; at: number } | null = null;
+async function geo() {
+  if (GEO && Date.now() - GEO.at < 10 * 60_000) return GEO;
+  const ds = await getDistricts().catch(() => []);
+  const byEn = new Map(ds.map((d) => [norm(d.name_en ?? ''), d]));
+  const hit = D.districts.map((n) => byEn.get(norm(n)) ?? null);
+  GEO = { district: hit.map((d) => d?.id ?? null), division: hit.map((d) => d?.division_id ?? null), districtBn: hit.map((d) => d?.name_bn ?? null), at: Date.now() };
+  return GEO;
+}
+
+/** Same rule as the test-price search: each word starts a word of the text (by sound) or is inside it. */
+function matcher(query: string) {
+  const q = query.trim().toLowerCase();
+  if (!q) return null;
+  const words = q.split(/\s+/).filter(Boolean).map((w) => ({ raw: w, sk: skeleton(w).replace(/ /g, '') }));
+  return (r: Row, districtBn: string) => {
+    if (!r.sk) r.sk = skeleton(r.hay).split(' ').filter(Boolean);
+    const sks = r.sk;
+    return words.every((w) => r.hay.includes(w.raw) || districtBn.includes(w.raw) || (w.sk.length >= 2 && sks.some((s) => s.startsWith(w.sk))));
+  };
+}
+
+export const pharmacyListTotal = () => D.rows.length;
+
+export async function getPharmacyPage(o: {
+  division?: number | null;
+  district?: number | null;
+  upazila?: string;
+  type?: string;
+  q?: string;
+  offset?: number;
+  limit?: number;
+}): Promise<PharmacyPage> {
+  const g = await geo();
+  const m = matcher((o.q ?? '').slice(0, 80));
+  const inPlace = (r: Row) => (!o.division || g.division[r.d] === o.division) && (!o.district || g.district[r.d] === o.district);
+  const placed = rows().filter(inPlace);
+  // upazila choices for the chosen district, counted before the search
+  const upz = new Map<string, number>();
+  if (o.district) for (const r of placed) if (r.upazila) upz.set(r.upazila, (upz.get(r.upazila) ?? 0) + 1);
+  // everything but the type: the chips count within this
+  const base = placed.filter((r) => (!o.upazila || r.upazila === o.upazila) && (!m || m(r, g.districtBn[r.d] ?? '')));
+  const typeCount = new Map<string, number>();
+  for (const r of base) typeCount.set(r.type, (typeCount.get(r.type) ?? 0) + 1);
+  const list = o.type ? base.filter((r) => r.type === o.type) : base;
+  const offset = Math.max(0, o.offset ?? 0);
+  const limit = Math.min(50, Math.max(1, o.limit ?? 16));
+  const toOut = (r: Row): ListedPharmacy => ({
+    id: r.i,
+    name: r.name,
+    alt_name: r.alt || null,
+    type: r.type,
+    chain: r.chain || null,
+    district_name: g.districtBn[r.d] ?? D.districts[r.d],
+    upazila: r.upazila || null,
+    union: r.union || null,
+    address: r.address || null,
+    lat: r.lat,
+    lng: r.lng,
+    source_url: `https://www.openstreetmap.org/${r.osm}`,
+  });
+  return {
+    rows: list.slice(offset, offset + limit).map(toOut),
+    total: list.length,
+    types: D.types.map((t) => ({ code: t.code, bn: t.bn, n: typeCount.get(t.code) ?? 0 })).filter((t) => t.n > 0 || t.code === o.type),
+    upazilas: [...upz.entries()].map(([name, n]) => ({ name, n })).sort((a, b) => b.n - a.n),
+    snapshot: D.snapshot,
+    collected: D.collected,
+  };
+}
