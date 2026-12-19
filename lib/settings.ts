@@ -20,6 +20,8 @@ export interface SiteSettings {
   footer_text: string;
   /** line height of every big headline, e.g. '1.2' (admin → হোম সেকশন) */
   heading_lh: string;
+  /** '1' = show the date/clock bar above the header, '0' = hide it */
+  show_clock: string;
   hero_badge: string;
   hero_line1: string;
   hero_line2: string;
@@ -44,6 +46,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   site_name: 'জনতার কথা',
   footer_text: 'Jonotar Kotha | জনতার কথা {year}',
   heading_lh: '1.2',
+  show_clock: '1',
   hero_badge: 'সেবা চালু আছে আপনার এলাকায়',
   hero_line1: 'জনতার কথা',
   hero_line2: 'আপনার এলাকার',
@@ -69,6 +72,7 @@ const STRING_KEYS = [
   'site_name',
   'footer_text',
   'heading_lh',
+  'show_clock',
   'hero_badge',
   'hero_line1',
   'hero_line2',
@@ -188,7 +192,7 @@ export async function updateSettings(patch: Record<string, unknown>): Promise<Si
   for (const k of STRING_KEYS) {
     if (typeof patch[k] !== 'string') continue;
     const v = (patch[k] as string).trim();
-    rows.push({ key: k, value: LINK_KEYS.has(k) ? cleanLink(v) : k === 'heading_lh' ? cleanLh(v) : v.slice(0, 600) });
+    rows.push({ key: k, value: LINK_KEYS.has(k) ? cleanLink(v) : k === 'heading_lh' ? cleanLh(v) : k === 'show_clock' ? (v === '0' ? '0' : '1') : v.slice(0, 600) });
   }
   for (const k of JSON_KEYS) {
     if (patch[k] !== undefined) rows.push({ key: k, value: JSON.stringify(patch[k]) });

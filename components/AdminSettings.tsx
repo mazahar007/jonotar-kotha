@@ -100,6 +100,19 @@ export default function AdminSettings() {
             <code>{'{year}'}</code> লিখলে সেখানে চলতি সালটা বসে যাবে (এখন: {new Date().getFullYear()})। ফাঁকা রাখলে ডিফল্ট লেখা দেখাবে।
           </span>
         </label>
+        <label className="mt-4 flex items-start gap-3 rounded-xl border border-line bg-overlay p-3">
+          <input
+            type="checkbox"
+            checked={form.show_clock !== '0'}
+            onChange={(e) => set('show_clock', e.target.checked ? '1' : '0')}
+            className="mt-0.5 h-4 w-4 accent-[var(--color-brand)]"
+            data-testid="settings-show-clock"
+          />
+          <span>
+            <b className="block text-sm text-ink">🕒 হেডারের ওপরে তারিখ ও ঘড়ি দেখান</b>
+            <span className="text-[11px] text-ink-soft">বাংলাদেশের সময়ে, সব পাবলিক পেজে। বন্ধ করলে বারটা পুরো সরে যায়; সেভ করার পর সাইটে কয়েক সেকেন্ডের মধ্যে কাজ করে।</span>
+          </span>
+        </label>
       </section>
 
       {/* the hero moved to হোম সেকশন, next to the other home page sections */}

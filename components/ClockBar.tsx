@@ -14,6 +14,27 @@ export default function ClockBar() {
   const pathname = usePathname() || '';
   const hidden = pathname.startsWith('/admin');
   const [now, setNow] = useState<Date | null>(null);
+  // admin switch (settings → show_clock); the last answer is kept here so a page never flashes the bar
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('jk_clock') === '0') setOn(false);
+    } catch {
+      /* private mode */
+    }
+    fetch('/api/settings')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => {
+        if (!s || typeof s.show_clock !== 'string') return;
+        setOn(s.show_clock !== '0');
+        try {
+          localStorage.setItem('jk_clock', s.show_clock === '0' ? '0' : '1');
+        } catch {
+          /* private mode */
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   useEffect(() => {
     setNow(new Date());
@@ -21,7 +42,7 @@ export default function ClockBar() {
     return () => clearInterval(t);
   }, []);
 
-  const show = !hidden && now !== null;
+  const show = !hidden && on && now !== null;
   useEffect(() => {
     document.documentElement.style.setProperty('--clock-h', show ? BAR_H : '0px');
     return () => document.documentElement.style.setProperty('--clock-h', '0px');
@@ -37,14 +58,17 @@ export default function ClockBar() {
   const dateLabel = date.replace(/^(\w+) /, '$1, ');
   return (
     <div
-      className="fixed inset-x-0 top-0 z-[60] flex items-center justify-end gap-3 bg-[#1c1c1c] px-4 text-white lg:px-6"
+      className="fixed inset-x-0 top-0 z-[60] bg-[#1c1c1c] px-3 text-white lg:px-6"
       style={{ height: BAR_H, fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' }}
       role="timer"
       aria-label="বাংলাদেশের সময়"
       data-testid="clock-bar"
     >
-      <span className="text-[11px] font-bold tracking-[0.14em] text-neutral-400">{dateLabel}</span>
-      <b className="text-[13px] tracking-[0.06em] tabular-nums">{time}</b>
+      {/* same width and side padding as the header pill, so the clock lines up with its right edge */}
+      <div className="mx-auto flex h-full max-w-7xl items-center justify-end gap-3 px-4">
+        <span className="text-[11px] font-bold tracking-[0.14em] text-neutral-400">{dateLabel}</span>
+        <b className="text-[13px] tracking-[0.06em] tabular-nums">{time}</b>
+      </div>
     </div>
   );
 }
