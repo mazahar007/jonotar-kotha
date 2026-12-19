@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import SampleSectionHead from './SampleSectionHead';
 import ListingCard, { ListingDetail } from './listings/ListingCard';
 import CropPriceBoard from './listings/CropPriceBoard';
+import { AGRO_TILES, AgroAlerts } from './agro/AgroHubTop';
 import { NO_AREA, type AreaValue } from './listings/AreaFilter';
 import { IconChevronRight } from './icons';
 import { KINDS, type Listing, type ListingKind, type ListingPage } from '@/lib/listings-types';
@@ -36,7 +37,7 @@ export default function HomeListingsSection({ kind }: { kind: ListingKind }) {
       .catch(() => setRows([]));
   }, [kind]);
 
-  const d = { job: ['চাকরি', 'এলাকার', 'চাকরির বাজার'], agro: ['কৃষি', 'এগ্রো', 'বিজনেস হাব'], travel: ['ভ্রমণ', 'ঘুরে আসুন —', 'ভ্রমণ গাইড'] }[kind];
+  const d = ({ job: ['চাকরি', 'এলাকার', 'চাকরির বাজার'], agro: ['কৃষি', 'এগ্রো', 'বিজনেস হাব'], travel: ['ভ্রমণ', 'ঘুরে আসুন —', 'ভ্রমণ গাইড'] } as Record<string, string[]>)[kind] ?? ['', cfg.title, ''];
   const cols = kind === 'job' ? 'lg:grid-cols-3' : 'lg:grid-cols-3';
 
   return (
@@ -57,7 +58,20 @@ export default function HomeListingsSection({ kind }: { kind: ListingKind }) {
         }
       />
       {kind === 'agro' && area && (
-        <CropPriceBoard compact area={area} areaName={area.union || area.upazila || area.district || area.division ? 'আপনার এলাকা' : ''} />
+        <>
+          <AgroAlerts compact area={area} />
+          <CropPriceBoard compact area={area} areaName={area.union || area.upazila || area.district || area.division ? 'আপনার এলাকা' : ''} />
+          <nav className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-5 sm:px-0" aria-label="এগ্রো হাবের সেবা">
+            {AGRO_TILES.map((x) => (
+              <Link key={x.href} href={x.href} className="flex shrink-0 items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-2.5 text-sm font-bold text-ink transition hover:border-emerald-500/50">
+                <span className="text-xl" aria-hidden>
+                  {x.emoji}
+                </span>
+                {x.title}
+              </Link>
+            ))}
+          </nav>
+        </>
       )}
       {rows === null ? (
         <div className={`grid gap-4 sm:grid-cols-2 ${cols}`}>

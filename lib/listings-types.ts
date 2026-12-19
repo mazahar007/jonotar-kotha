@@ -4,9 +4,9 @@
  * One table (`listings`, schema-v32) holds all three; `kind` tells them apart.
  */
 
-export type ListingKind = 'job' | 'agro' | 'travel';
+export type ListingKind = 'job' | 'agro' | 'travel' | 'coop' | 'agrosvc';
 export type ListingStatus = 'pending' | 'approved' | 'rejected';
-export const LISTING_KINDS: ListingKind[] = ['job', 'agro', 'travel'];
+export const LISTING_KINDS: ListingKind[] = ['job', 'agro', 'travel', 'coop', 'agrosvc'];
 
 export interface ExtraField {
   key: string;
@@ -154,6 +154,73 @@ export const KINDS: Record<ListingKind, KindConfig> = {
     postCta: '＋ জায়গার খবর দিন',
     emptyText: 'এই এলাকার কোনো দর্শনীয় স্থান এখনো যোগ হয়নি।',
     tone: 'from-orange-500 to-rose-600',
+  },
+  coop: {
+    kind: 'coop',
+    path: '/agro/coop',
+    title: 'সমবায় ও যৌথ বিক্রি',
+    emoji: '🤝',
+    subtitle: 'একই ইউনিয়নের কৃষকরা মিলে বড় চালান — ভালো দাম, কম পরিবহন খরচ। গ্রুপ খুলুন বা যোগ দিন।',
+    depth: 'union',
+    categories: [
+      { key: 'ধান-চাল', emoji: '🌾' },
+      { key: 'পাট', emoji: '🧵' },
+      { key: 'সবজি', emoji: '🥬' },
+      { key: 'ফল', emoji: '🥭' },
+      { key: 'মাছ', emoji: '🐟' },
+      { key: 'দুধ ও ডিম', emoji: '🥛' },
+      { key: 'গবাদিপশু', emoji: '🐄' },
+      { key: 'অন্যান্য', emoji: '📦' },
+    ],
+    extra: [
+      { key: 'product', label: 'পণ্য', placeholder: 'যেমন: বোরো ধান', onCard: true },
+      { key: 'target', label: 'লক্ষ্য পরিমাণ (মোট)', type: 'number', placeholder: '৫০০', onCard: true },
+      { key: 'unit', label: 'একক', type: 'select', options: ['মণ', 'কেজি', 'টন', 'পিস', 'লিটার', 'হালি'] },
+      { key: 'price', label: 'প্রত্যাশিত দাম (৳, প্রতি একক)', type: 'number', placeholder: '১৩০০' },
+    ],
+    dateLabel: 'যোগ দেওয়ার শেষ তারিখ',
+    titleLabel: 'গ্রুপের নাম',
+    titlePlaceholder: 'যেমন: অষ্টধার ইউনিয়নের বোরো ধান — যৌথ বিক্রি',
+    bodyLabel: 'কীভাবে বিক্রি হবে (মান, কোথায় জমা, কবে ট্রাক যাবে)',
+    linkLabel: 'গ্রুপের লিংক (ফেসবুক/হোয়াটসঅ্যাপ গ্রুপ, https://…)',
+    linkCta: 'গ্রুপে যান',
+    memberCanPost: true,
+    postCta: '＋ যৌথ বিক্রির গ্রুপ খুলুন',
+    emptyText: 'এই এলাকায় এখনো কোনো যৌথ বিক্রির গ্রুপ নেই।',
+    tone: 'from-teal-500 to-emerald-600',
+  },
+  agrosvc: {
+    kind: 'agrosvc',
+    path: '/agro/services',
+    title: 'সরকারি কৃষি সেবা',
+    emoji: '🏛️',
+    subtitle: 'উপজেলা কৃষি অফিস, প্রাণিসম্পদ ও মৎস্য অফিস, কৃষি ঋণ, ভর্তুকি আর প্রশিক্ষণ — সরকারি প্রকাশিত তথ্য থেকে, উৎসের লিংকসহ।',
+    depth: 'upazila',
+    categories: [
+      { key: 'উপজেলা কৃষি অফিস', emoji: '🌱' },
+      { key: 'প্রাণিসম্পদ অফিস', emoji: '🐄' },
+      { key: 'মৎস্য অফিস', emoji: '🐟' },
+      { key: 'কৃষি ঋণ', emoji: '🏦' },
+      { key: 'ভর্তুকি ও প্রণোদনা', emoji: '🎁' },
+      { key: 'প্রশিক্ষণ', emoji: '🎓' },
+      { key: 'বীজ, সেচ ও মাটি পরীক্ষা', emoji: '🧪' },
+    ],
+    extra: [
+      { key: 'office', label: 'অফিস / প্রতিষ্ঠান', placeholder: 'যেমন: উপজেলা কৃষি অফিস, ভালুকা', onCard: true },
+      { key: 'address', label: 'ঠিকানা', placeholder: 'যেমন: উপজেলা পরিষদ কমপ্লেক্স' },
+      { key: 'hours', label: 'অফিস সময়', placeholder: 'যেমন: রবি–বৃহস্পতি, সকাল ৯টা–বিকেল ৫টা' },
+      { key: 'source', label: 'তথ্যের উৎস (সরকারি ওয়েবসাইট/নোটিশ, https://…)', placeholder: 'https://…gov.bd/…' },
+    ],
+    dateLabel: 'শেষ তারিখ (আবেদন/কর্মসূচি থাকলে)',
+    titleLabel: 'সেবার নাম',
+    titlePlaceholder: 'যেমন: বোরো মৌসুমে বিনামূল্যে বীজ ও সার বিতরণ',
+    bodyLabel: 'কী সেবা, কারা পাবেন, কীভাবে আবেদন',
+    linkLabel: 'আবেদনের/বিস্তারিত লিংক (https://…)',
+    linkCta: 'বিস্তারিত / আবেদন',
+    memberCanPost: false,
+    postCta: '',
+    emptyText: 'এই এলাকার সরকারি কৃষি সেবার তথ্য এখনো যোগ হয়নি।',
+    tone: 'from-blue-600 to-cyan-600',
   },
 };
 

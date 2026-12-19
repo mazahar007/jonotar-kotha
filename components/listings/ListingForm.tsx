@@ -18,6 +18,7 @@ export default function ListingForm({
   admin = false,
   initial,
   defaultArea,
+  lockCategory,
   onClose,
   onSaved,
 }: {
@@ -25,11 +26,12 @@ export default function ListingForm({
   admin?: boolean;
   initial?: Listing | null;
   defaultArea?: AreaValue;
+  lockCategory?: string;
   onClose: () => void;
   onSaved: (l: Listing) => void;
 }) {
   const cfg = KINDS[kind];
-  const [category, setCategory] = useState(initial?.category ?? '');
+  const [category, setCategory] = useState(initial?.category ?? lockCategory ?? '');
   const [title, setTitle] = useState(initial?.title ?? '');
   const [body, setBody] = useState(initial?.body ?? '');
   const [link, setLink] = useState(initial?.link ?? '');

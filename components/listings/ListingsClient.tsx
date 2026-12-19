@@ -8,7 +8,7 @@ import ScrollRow from '../ScrollRow';
 import AreaFilter, { NO_AREA, type AreaValue } from './AreaFilter';
 import ListingCard, { ListingDetail } from './ListingCard';
 import ListingForm from './ListingForm';
-import CropPriceBoard from './CropPriceBoard';
+import AgroHubTop from '../agro/AgroHubTop';
 import { useMember } from '@/lib/member';
 import { KINDS, type Listing, type ListingKind, type ListingPage } from '@/lib/listings-types';
 
@@ -16,6 +16,8 @@ const TILE: Record<ListingKind, string> = {
   job: 'bg-sky-500/15 text-sky-300',
   agro: 'bg-emerald-500/15 text-emerald-300',
   travel: 'bg-orange-500/15 text-orange-300',
+  coop: 'bg-teal-500/15 text-teal-300',
+  agrosvc: 'bg-blue-500/15 text-blue-300',
 };
 
 /**
@@ -23,11 +25,28 @@ const TILE: Record<ListingKind, string> = {
  * area filter (বিভাগ → … → ইউনিয়ন), a card grid with "আরও দেখুন" (keyset paging),
  * a detail sheet, and the member post form.
  */
-export default function ListingsClient({ kind }: { kind: ListingKind }) {
+export default function ListingsClient({
+  kind,
+  lockCategory,
+  title,
+  subtitle,
+  emoji,
+  backTo,
+}: {
+  kind: ListingKind;
+  /** show only this category (e.g. কৃষি যন্ত্র ভাড়া) and post into it */
+  lockCategory?: string;
+  title?: string;
+  subtitle?: string;
+  emoji?: string;
+  /** "← এগ্রো হাব" style link above the title */
+  backTo?: { href: string; label: string };
+}) {
   const cfg = KINDS[kind];
+  const hub = kind === 'agro' && !lockCategory;
   const { member } = useMember();
   const [area, setArea] = useState<AreaValue>(NO_AREA);
-  const [cat, setCat] = useState('');
+  const [cat, setCat] = useState(lockCategory ?? '');
   const [q, setQ] = useState('');
   const [rows, setRows] = useState<Listing[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
@@ -107,21 +126,26 @@ export default function ListingsClient({ kind }: { kind: ListingKind }) {
   return (
     <>
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4" data-testid={`listings-${kind}`}>
+        {backTo && (
+          <Link href={backTo.href} className="mb-2 inline-flex items-center gap-1 text-sm font-bold text-brand">
+            ← {backTo.label}
+          </Link>
+        )}
         <SectionHeader
           as="h1"
           gradient
           icon={
             <span className="text-2xl" aria-hidden>
-              {cfg.emoji}
+              {emoji ?? cfg.emoji}
             </span>
           }
           tileClassName={TILE[kind]}
-          title={cfg.title}
-          subtitle={cfg.subtitle}
+          title={title ?? cfg.title}
+          subtitle={subtitle ?? cfg.subtitle}
           action={
-            member ? (
+            !cfg.memberCanPost ? undefined : member ? (
               <button onClick={() => setPosting(true)} className="btn-gradient inline-flex min-h-11 items-center whitespace-nowrap rounded-xl px-5 text-sm font-bold text-white" data-testid="listing-post">
-                {cfg.postCta}
+                {lockCategory ? '＋ যন্ত্র ভাড়ার বিজ্ঞাপন দিন' : cfg.postCta}
               </button>
             ) : (
               <Link href={`/login?next=${cfg.path}`} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-line-strong px-5 text-sm font-bold text-ink hover:bg-overlay">
@@ -144,7 +168,7 @@ export default function ListingsClient({ kind }: { kind: ListingKind }) {
               data-testid="listing-search"
             />
           </label>
-          <ScrollRow className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-0" testId="listing-cats">
+          {!lockCategory && <ScrollRow className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-0" testId="listing-cats">
             {[{ key: '', emoji: '✨' }, ...cfg.categories].map((c) => (
               <button
                 key={c.key || 'all'}
@@ -155,7 +179,7 @@ export default function ListingsClient({ kind }: { kind: ListingKind }) {
                 {c.emoji} {c.key || 'সব'}
               </button>
             ))}
-          </ScrollRow>
+          </ScrollRow>}
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <AreaFilter value={area} onChange={pickArea} depth={cfg.depth} testId="listing-area" onLabel={setAreaName} />
             {areaActive && (
@@ -166,14 +190,10 @@ export default function ListingsClient({ kind }: { kind: ListingKind }) {
           </div>
         </div>
 
-        {kind === 'agro' && (
-          <div className="mt-5">
-            <CropPriceBoard area={area} areaName={areaName} />
-          </div>
-        )}
+        {hub && <AgroHubTop area={area} areaName={areaName} />}
 
-        {kind === 'agro' && <h2 className="mt-8 text-lg font-extrabold text-ink">📢 বেচা-কেনার বিজ্ঞাপন</h2>}
-        <div className={kind === 'agro' ? 'mt-3' : 'mt-5'}>
+        {hub && <h2 className="mt-8 text-lg font-extrabold text-ink">📢 বেচা-কেনার বিজ্ঞাপন</h2>}
+        <div className={hub ? 'mt-3' : 'mt-5'}>
           {rows === null ? (
             <div className={`grid gap-4 ${imageGrid ? 'sm:grid-cols-2 lg:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-3'}`}>
               {[0, 1, 2, 3, 4, 5].map((i) => (
@@ -211,6 +231,7 @@ export default function ListingsClient({ kind }: { kind: ListingKind }) {
       {posting && (
         <ListingForm
           kind={kind}
+          lockCategory={lockCategory}
           defaultArea={areaActive ? area : undefined}
           onClose={() => setPosting(false)}
           onSaved={() => {

@@ -131,7 +131,7 @@ export async function getListing(id: number): Promise<Listing | null> {
 
 /** Pending count per kind, for the admin badges (partial index on status='pending'). */
 export async function pendingCounts(): Promise<Record<ListingKind, number>> {
-  const out: Record<ListingKind, number> = { job: 0, agro: 0, travel: 0 };
+  const out: Record<ListingKind, number> = { job: 0, agro: 0, travel: 0, coop: 0, agrosvc: 0 };
   const supa = getSupabase();
   if (!supa) {
     for (const r of demo().rows) if (r.status === 'pending') out[r.kind]++;
@@ -148,16 +148,18 @@ export async function pendingCounts(): Promise<Record<ListingKind, number>> {
 
 /* ---------- write ---------- */
 
+/** true when the text holds a phone number or an email address (never shown publicly). */
+export const hasContact = (s: string) => PHONE.test(toAscii(s)) || EMAIL.test(toAscii(s));
 const PHONE = /(?:\+?88)?\s*0?1[3-9](?:[\s-]?\d){8}/;
 const EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
 const BN_DIGITS = '০১২৩৪৫৬৭৮৯';
-const toAscii = (s: string) => s.replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
+export const toAscii = (s: string) => s.replace(/[০-৯]/g, (d) => String(BN_DIGITS.indexOf(d)));
 
-function cleanText(v: unknown, max: number): string {
+export function cleanText(v: unknown, max: number): string {
   return typeof v === 'string' ? v.replace(/\s+\n/g, '\n').trim().slice(0, max) : '';
 }
 /** Only `/path` or `https://` links. */
-function cleanLink(v: unknown): string | null {
+export function cleanLink(v: unknown): string | null {
   const s = cleanText(v, 500);
   if (!s) return null;
   if (s.startsWith('/') && !s.startsWith('//')) return s;
@@ -229,7 +231,7 @@ async function normalize(kind: ListingKind, b: ListingInput, strict: boolean) {
       if (Number.isFinite(n) && n >= 0 && n < 1e9) extra[f.key] = Math.round(n * 100) / 100;
     } else if (f.type === 'select') {
       if (f.options?.includes(String(raw))) extra[f.key] = String(raw);
-    } else if (f.key === 'map') {
+    } else if (f.key === 'map' || f.key === 'source') {
       const l = cleanLink(raw);
       if (l) extra[f.key] = l;
     } else {
@@ -237,6 +239,7 @@ async function normalize(kind: ListingKind, b: ListingInput, strict: boolean) {
       if (s) extra[f.key] = s;
     }
   }
+  if (kind === 'agrosvc' && !extra.source) throw new ListingError('তথ্যের উৎসের লিংক দিন (সরকারি ওয়েবসাইট বা প্রকাশিত নোটিশ, https://…)');
   // no phone numbers or email addresses in public text
   const allText = toAscii([title, body, ...Object.values(extra).map(String)].join(' '));
   if (strict && (PHONE.test(allText) || EMAIL.test(allText)))

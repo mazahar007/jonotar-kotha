@@ -3,6 +3,7 @@
 import { IconChevronRight, IconClock, IconPin, IconX } from '../icons';
 import { bnNum, timeAgoBn } from '@/lib/time';
 import { KINDS, type Listing } from '@/lib/listings-types';
+import AgroDetailPanel from '../agro/AgroDetailPanel';
 
 export const catEmoji = (l: Pick<Listing, 'kind' | 'category'>) => KINDS[l.kind].categories.find((c) => c.key === l.category)?.emoji ?? KINDS[l.kind].emoji;
 
@@ -102,6 +103,12 @@ export default function ListingCard({ l, onOpen }: { l: Listing; onOpen: (l: Lis
           </span>
         )}
         {l.kind === 'travel' && l.body && <span className="mt-1 line-clamp-2 text-sm text-ink-soft">{l.body}</span>}
+        {l.kind === 'coop' && (
+          <span className="mt-1 text-sm text-ink-soft">
+            {[e.product, e.target ? `লক্ষ্য ${bnNum(Number(e.target))} ${e.unit ?? ''}`.trim() : ''].filter(Boolean).join(' · ')}
+          </span>
+        )}
+        {l.kind === 'agrosvc' && e.office && <span className="mt-1 text-sm font-semibold text-ink-soft">🏢 {String(e.office)}</span>}
         <span className="mt-auto flex items-center justify-between gap-2 pt-3 text-xs text-ink-soft">
           <span className="flex min-w-0 items-center gap-1">
             <IconPin className="h-3.5 w-3.5 shrink-0" /> <span className="truncate">{l.area_label}</span>
@@ -129,7 +136,7 @@ export function ListingDetail({ l, onClose }: { l: Listing; onClose: () => void 
   const e = l.extra ?? {};
   const dl = l.kind !== 'travel' ? deadline(l.expires_at) : null;
   const facts = cfg.extra
-    .filter((f) => f.key !== 'map' && e[f.key] !== undefined && e[f.key] !== '')
+    .filter((f) => f.key !== 'map' && f.key !== 'source' && e[f.key] !== undefined && e[f.key] !== '')
     .map((f) => ({ label: f.label, value: f.type === 'number' ? (f.key === 'price' ? money(e[f.key]) : bnNum(Number(e[f.key]))) : String(e[f.key]) }));
   return (
     <div className="fixed inset-0 z-[80] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={l.title} data-testid="listing-detail">
@@ -167,6 +174,12 @@ export function ListingDetail({ l, onClose }: { l: Listing; onClose: () => void 
             </dl>
           )}
           {l.body && <p className="whitespace-pre-line break-words leading-relaxed text-ink">{l.body}</p>}
+          {(l.kind === 'agro' || l.kind === 'coop') && <AgroDetailPanel l={l} />}
+          {l.kind === 'agrosvc' && e.source && (
+            <a href={String(e.source)} target="_blank" rel="noopener noreferrer" className="block break-all text-xs font-semibold text-brand underline">
+              📄 তথ্যের উৎস: {String(e.source)}
+            </a>
+          )}
           <div className="flex flex-col gap-2 sm:flex-row">
             {l.link && (
               <a href={l.link} target="_blank" rel="noopener noreferrer nofollow" className="btn-gradient inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-5 text-sm font-bold text-white">

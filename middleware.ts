@@ -86,6 +86,13 @@ export async function middleware(req: NextRequest) {
         pathname === '/api/listings' ||
         // ফসলের দাম reports (handler checks the member or admin session)
         pathname === '/api/crop-prices' ||
+        // এগ্রো হাব: প্রশ্নোত্তর, বুকিং, যৌথ বিক্রি, রেটিং (handlers check the member session)
+        pathname === '/api/agro/questions' ||
+        /^\/api\/agro\/questions\/\d+$/.test(pathname) ||
+        /^\/api\/agro\/answers\/\d+\/helpful$/.test(pathname) ||
+        pathname === '/api/agro/bookings' ||
+        /^\/api\/agro\/coop\/\d+$/.test(pathname) ||
+        pathname === '/api/agro/ratings' ||
         isRoadUpdate ||
         isQuickPost ||
         isRoadSubmit ||
@@ -110,7 +117,7 @@ export async function middleware(req: NextRequest) {
     const isLikeToggle = req.method === 'POST' && pathname === '/api/likes/toggle';
     const isRatingWrite = req.method === 'POST' && pathname === '/api/ratings';
     // Member self-update enforces the member session inside the handler.
-    const memberPatch = req.method === 'PATCH' && pathname === '/api/members/me';
+    const memberPatch = req.method === 'PATCH' && (pathname === '/api/members/me' || /^\/api\/agro\/bookings\/\d+$/.test(pathname));
     if (req.method === 'GET' || publicPost || memberPatch || contactDelete || isLikeToggle || isRatingWrite)
       return NextResponse.next();
     const ok = await verifySession(req.cookies.get(SESSION_COOKIE)?.value);
