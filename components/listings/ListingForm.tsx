@@ -86,7 +86,7 @@ export default function ListingForm({
       const t = getStoredToken();
       const res = await fetch(initial ? `/api/admin/listings/${initial.id}` : '/api/listings', {
         method: initial ? 'PATCH' : 'POST',
-        headers: { 'Content-Type': 'application/json', ...(t && !admin ? { 'x-member-token': t } : {}) },
+        headers: { 'Content-Type': 'application/json', ...(admin ? { 'x-as-admin': '1' } : t ? { 'x-member-token': t } : {}) },
         body: JSON.stringify(payload),
       });
       const d = await res.json().catch(() => ({}));

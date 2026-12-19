@@ -3,42 +3,7 @@ import { DEFAULT_SETTINGS, type EmergencyNumber } from '@/lib/settings';
 import { bnNum } from '@/lib/time';
 import { IconPhone } from './icons';
 import BrandLogo, { BrandName } from './BrandLogo';
-
-const COLUMNS: { title: string; links: { label: string; href: string }[] }[] = [
-  {
-    title: 'সেবাসমূহ',
-    links: [
-      { label: 'রিপোর্ট করুন', href: '/report' },
-      { label: 'সব রিপোর্ট', href: '/reports' },
-      { label: 'রোড ও মোড়ের অবস্থা', href: '/roads' },
-      { label: 'রক্তদাতা খুঁজুন', href: '/blood' },
-      { label: 'স্বাস্থ্য সেবা', href: '/health' },
-      { label: 'আজকের বাজারদর', href: '/bazar' },
-      { label: 'চাকরির বাজার', href: '/jobs' },
-      { label: 'এগ্রো বিজনেস হাব', href: '/agro' },
-      { label: 'সোশ্যাল মিডিয়া লাইভ', href: '/social' },
-    ],
-  },
-  {
-    title: 'নিরাপত্তা',
-    links: [
-      { label: 'জরুরি SOS', href: '/sos' },
-      { label: 'জরুরি ঘোষণা', href: '/broadcasts' },
-      { label: 'ভ্রমণ গাইড', href: '/travel' },
-      { label: 'প্রমাণ লকার', href: '/locker' },
-    ],
-  },
-  {
-    title: 'সদস্য',
-    links: [
-      { label: 'আমার ড্যাশবোর্ড', href: '/dashboard' },
-      { label: 'লগইন', href: '/signin' },
-      { label: 'নিবন্ধন করুন', href: '/register' },
-      { label: 'এলাকার জরিপ', href: '/surveys' },
-      { label: 'আমার এলাকার মানুষ', href: '/amar-elaka' },
-    ],
-  },
-];
+import FooterColumns from './FooterColumns';
 
 /**
  * Phase 22 — site footer in the zilaseba reference's layout: brand block
@@ -86,22 +51,7 @@ export default function SiteFooter({ siteName, numbers, footerText }: { siteName
               </div>
             </div>
           </div>
-          <div className="mt-14 grid grid-cols-2 gap-8 sm:grid-cols-3 xl:col-span-2 xl:mt-0">
-            {COLUMNS.map((col) => (
-              <div key={col.title}>
-                <h3 className="text-base font-bold text-ink">{col.title}</h3>
-                <ul role="list" className="mt-4 space-y-3">
-                  {col.links.map((l) => (
-                    <li key={l.href}>
-                      <Link href={l.href} className="text-sm text-ink-soft transition-colors hover:text-ink">
-                        {l.label}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
+          <FooterColumns />
         </div>
         <div className="mt-14 flex flex-col items-center gap-3 border-t border-line pt-8 text-center sm:flex-row sm:justify-between sm:text-left">
           <p className="text-xs text-ink-soft">

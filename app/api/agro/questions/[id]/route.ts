@@ -14,10 +14,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   return d ? ok(d) : err('পাওয়া যায়নি', 404);
 }
 
-/** Answer it (members; the admin answers as জনতার কথা এডমিন). */
+/** Answer it — always as the logged-in member (the admin answers from the admin panel). */
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const id = Number((await params).id);
   const b = await req.json().catch(() => ({}));
-  const r = await asMember((w) => answerQuestion(id, b.body, w));
+  const r = await asMember((w) => answerQuestion(id, b.body, w), false);
   return r instanceof Response ? r : ok(r, 201);
 }

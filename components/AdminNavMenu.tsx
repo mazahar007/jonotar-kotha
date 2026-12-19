@@ -71,7 +71,7 @@ export default function AdminNavMenu() {
   const more = list.filter((x) => x.visible && x.place === 'more');
 
   return (
-    <div className="space-y-4 pb-24" data-testid="admin-nav-menu">
+    <div className="space-y-4" data-testid="admin-nav-menu">
       <div className="rounded-2xl border border-line bg-surface p-4">
         <h2 className="text-lg font-extrabold text-ink">☰ হেডারের মেনু</h2>
         <p className="mt-1 text-sm text-ink-soft">

@@ -25,8 +25,10 @@ export async function GET(req: NextRequest) {
 
 /** A logged-in active member (or the admin) reports today's farm-gate price at their union. */
 export async function POST(req: NextRequest) {
-  const admin = await requireAdmin();
-  const member = admin ? null : await getSessionMemberRow();
+  // the admin panel says so explicitly; on the site the member login wins
+  const asAdmin = req.headers.get('x-as-admin') === '1' && (await requireAdmin());
+  const member = asAdmin ? null : await getSessionMemberRow();
+  const admin = asAdmin || (!member && (await requireAdmin()));
   if (!admin && !member) return err('দাম জানাতে লগইন করুন (অ্যাকাউন্ট সক্রিয় থাকতে হবে)', 401);
   const b = await req.json().catch(() => ({}));
   try {

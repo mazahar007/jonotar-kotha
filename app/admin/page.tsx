@@ -25,6 +25,7 @@ import AdminListings from '@/components/AdminListings';
 import AdminCropPrices from '@/components/AdminCropPrices';
 import AdminAgroExtras from '@/components/AdminAgroExtras';
 import AdminNavMenu from '@/components/AdminNavMenu';
+import AdminFooterMenu from '@/components/AdminFooterMenu';
 import AdminReportMedia from '@/components/AdminReportMedia';
 import AdminInbox from '@/components/AdminInbox';
 import ForceLightTheme from '@/components/ForceLightTheme';
@@ -65,7 +66,7 @@ const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'agrosvc', label: 'সরকারি কৃষি সেবা', endpoint: '' },
   { id: 'travelguide', label: 'ভ্রমণ গাইড', endpoint: '' },
   { id: 'homesections', label: 'হোম সেকশন', endpoint: '' },
-  { id: 'navmenu', label: 'মেনু', endpoint: '' },
+  { id: 'navmenu', label: 'মেনু (হেডার ও ফুটার)', endpoint: '' },
   { id: 'settings', label: 'সেটিংস', endpoint: '' },
 ];
 
@@ -223,7 +224,12 @@ function AdminPageInner() {
     travelguide: <AdminListings key="travel" kind="travel" />,
     admins: <AdminUsers />,
     homesections: <AdminHomeSections />,
-    navmenu: <AdminNavMenu />,
+    navmenu: (
+      <div className="space-y-10">
+        <AdminNavMenu />
+        <AdminFooterMenu />
+      </div>
+    ),
     settings: <AdminSettings />,
   };
 

@@ -128,6 +128,8 @@ function QA() {
   const [as, setAs] = useState<Answer[] | null>(null);
   const [ex, setEx] = useState<{ member_id: number; title: string; name: string | null }[]>([]);
   const [nw, setNw] = useState({ member_id: '', title: 'উপজেলা কৃষি কর্মকর্তা' });
+  const [replyTo, setReplyTo] = useState<number | null>(null);
+  const [reply, setReply] = useState('');
   const [msg, setMsg] = useState('');
   const load = () => {
     get('questions').then((d) => setQs(d?.rows ?? [])).catch(() => setQs([]));
@@ -144,7 +146,7 @@ function QA() {
     <>
       <div>
         <h4 className="mb-2 font-bold text-ink">যাচাইকৃত পরামর্শদাতা</h4>
-        <p className="mb-2 text-xs text-ink-soft">এঁদের উত্তর সবার ওপরে সবুজ ব্যাজসহ দেখায়। সদস্যের আইডি এডমিন → সদস্য ট্যাবে পাবেন। আপনি নিজেও প্রশ্নের পাতায় গিয়ে “জনতার কথা এডমিন” হিসেবে উত্তর দিতে পারেন।</p>
+        <p className="mb-2 text-xs text-ink-soft">এঁদের উত্তর সবার ওপরে সবুজ ব্যাজসহ দেখায়। সদস্যের আইডি এডমিন → সদস্য ট্যাবে পাবেন। অফিসিয়াল উত্তর দিতে নিচের প্রশ্নের পাশে “উত্তর দিন” চাপুন — সাইটে সদস্য হিসেবে লগইন থাকলে সেখান থেকে দেওয়া উত্তর আপনার সদস্য নামেই যায়।</p>
         <div className="flex flex-wrap gap-2">
           <input value={nw.member_id} onChange={(e) => setNw({ ...nw, member_id: e.target.value })} placeholder="সদস্য আইডি" inputMode="numeric" className={`${inputCls} w-28`} data-testid="expert-id" />
           <input value={nw.title} onChange={(e) => setNw({ ...nw, title: e.target.value })} placeholder="পদবি" className={`${inputCls} min-w-0 flex-1`} />
@@ -178,7 +180,7 @@ function QA() {
         <h4 className="mb-2 font-bold text-ink">সর্বশেষ প্রশ্ন</h4>
         <ul className="divide-y divide-line rounded-2xl border border-line">
           {(qs ?? []).map((q) => (
-            <li key={q.id} className={`flex items-start gap-3 p-3 ${q.status === 'hidden' ? 'opacity-50' : ''}`}>
+            <li key={q.id} className={`flex flex-wrap items-start gap-3 p-3 ${q.status === 'hidden' ? 'opacity-50' : ''}`}>
               <a href={`/agro/qa?q=${q.id}`} target="_blank" className="min-w-0 flex-1 text-sm">
                 <b className="text-ink">{q.title}</b>
                 <span className="block text-xs text-ink-soft">
@@ -186,12 +188,34 @@ function QA() {
                   {q.status === 'hidden' && ' · লুকানো'}
                 </span>
               </a>
+              <button onClick={() => setReplyTo(replyTo === q.id ? null : q.id)} className="text-xs font-bold text-emerald-600" data-testid="admin-qa-reply">
+                উত্তর দিন
+              </button>
               <button onClick={() => mod('question', q.id, q.status === 'hidden' ? 'show' : 'hide')} className="text-xs font-bold text-amber-600">
                 {q.status === 'hidden' ? 'দেখান' : 'লুকান'}
               </button>
               <button onClick={() => mod('question', q.id, 'delete')} className="text-xs font-bold text-red-500">
                 মুছুন
               </button>
+              {replyTo === q.id && (
+                <div className="basis-full space-y-2 pt-2">
+                  <textarea value={reply} onChange={(e) => setReply(e.target.value)} rows={3} placeholder="অফিসিয়াল উত্তর — “জনতার কথা · অফিসিয়াল উত্তর” নামে দেখাবে" className={`${inputCls} py-2`} data-testid="admin-qa-reply-text" />
+                  <button
+                    onClick={async () => {
+                      const r = await post({ action: 'answer', question_id: q.id, body: reply });
+                      if (!r.ok) return setMsg((await r.json().catch(() => ({}))).error || 'হয়নি');
+                      setReply('');
+                      setReplyTo(null);
+                      load();
+                    }}
+                    disabled={reply.trim().length < 5}
+                    className="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-bold text-white disabled:opacity-40"
+                    data-testid="admin-qa-reply-send"
+                  >
+                    উত্তর প্রকাশ করুন
+                  </button>
+                </div>
+              )}
             </li>
           ))}
           {qs && !qs.length && <li className="p-4 text-center text-sm text-ink-soft">কোনো প্রশ্ন নেই</li>}

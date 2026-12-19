@@ -21,8 +21,11 @@ export async function GET(req: NextRequest) {
 
 /** Members post (goes to admin for approval); an admin's post is published at once. */
 export async function POST(req: NextRequest) {
-  const admin = await requireAdmin();
-  const member = admin ? null : await getSessionMemberRow();
+  // the member login wins: a member posting from the site is never turned into an admin post
+  // the admin panel says so explicitly; on the site the member login wins
+  const asAdmin = req.headers.get('x-as-admin') === '1' && (await requireAdmin());
+  const member = asAdmin ? null : await getSessionMemberRow();
+  const admin = asAdmin || (!member && (await requireAdmin()));
   if (!admin && !member) return err('পোস্ট করতে লগইন করুন (অ্যাকাউন্ট সক্রিয় থাকতে হবে)', 401);
   const b = await req.json().catch(() => ({}));
   try {

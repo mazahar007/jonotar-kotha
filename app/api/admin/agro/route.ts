@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server';
 import { err, ok, requireAdmin } from '@/lib/api';
 import {
-  activeAlerts, AgroError, createAlert, deleteAlert, deleteRating, listExperts, listQuestions, listVerified, moderate,
+  activeAlerts, AgroError, answerQuestion, createAlert, deleteAlert, deleteRating, listExperts, listQuestions, listVerified, moderate,
   recentAnswers, recentRatings, setExpert, setVerified,
 } from '@/lib/agro';
 
@@ -56,6 +56,8 @@ export async function POST(req: NextRequest) {
         if (!Number(b.member_id)) return err('সদস্যের আইডি দিন');
         await setVerified(Number(b.member_id), b.on !== false, typeof b.note === 'string' ? b.note : '');
         return ok({ ok: true });
+      case 'answer':
+        return ok(await answerQuestion(Number(b.question_id), b.body, { member_id: null, admin: true }), 201);
       case 'rating_delete':
         await deleteRating(Number(b.id));
         return ok({ ok: true });

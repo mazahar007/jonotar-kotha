@@ -195,7 +195,7 @@ export function ReportCropPrice({
     const t = getStoredToken();
     const res = await fetch('/api/crop-prices', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', ...(t && !admin ? { 'x-member-token': t } : {}) },
+      headers: { 'Content-Type': 'application/json', ...(admin ? { 'x-as-admin': '1' } : t ? { 'x-member-token': t } : {}) },
       body: JSON.stringify({ crop_id: Number(crop), price, division_id: area.division, district_id: area.district, upazila_id: area.upazila, union_id: area.union }),
     }).catch(() => null);
     setBusy(false);

@@ -376,3 +376,17 @@ export async function setNavMenu(value: unknown): Promise<NavItem[]> {
   await writeRows([{ key: 'nav_menu', value: JSON.stringify(clean) }]);
   return clean;
 }
+
+/* ---------------- ফুটারের লিংক ---------------- */
+
+import { cleanFooter, type FooterColumn } from './footer-menu';
+
+export async function getFooterMenu(): Promise<FooterColumn[]> {
+  return cleanFooter((await loadRaw()).footer_menu ?? null);
+}
+
+export async function setFooterMenu(value: unknown): Promise<FooterColumn[]> {
+  const clean = cleanFooter(value);
+  await writeRows([{ key: 'footer_menu', value: JSON.stringify(clean) }]);
+  return clean;
+}

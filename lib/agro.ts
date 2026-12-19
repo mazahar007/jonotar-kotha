@@ -159,7 +159,7 @@ export async function getQuestion(id: number, viewer: number | null, admin = fal
   }
   return {
     question: { ...question, asker: question.member_id ? nm.get(question.member_id) ?? null : null },
-    answers: answers.map((a) => ({ ...a, author: a.by_admin ? 'জনতার কথা এডমিন' : a.member_id ? nm.get(a.member_id) ?? null : null, voted: voted.has(a.id) })),
+    answers: answers.map((a) => ({ ...a, author: a.by_admin ? 'জনতার কথা' : a.member_id ? nm.get(a.member_id) ?? null : null, voted: voted.has(a.id) })),
   };
 }
 
@@ -200,7 +200,7 @@ export async function answerQuestion(questionId: number, bodyRaw: unknown, who: 
   const qd = await getQuestion(questionId, null, who.admin);
   if (!qd) throw new AgroError('প্রশ্নটি পাওয়া যায়নি', 404);
   const title = who.member_id ? await expertTitle(who.member_id) : null;
-  const row = { question_id: questionId, member_id: who.member_id, by_admin: who.admin, expert: who.admin || !!title, expert_title: who.admin ? 'জনতার কথা এডমিন' : title, body, helpful: 0, status: 'approved' as const };
+  const row = { question_id: questionId, member_id: who.member_id, by_admin: who.admin, expert: who.admin || !!title, expert_title: who.admin ? 'অফিসিয়াল উত্তর' : title, body, helpful: 0, status: 'approved' as const };
   const supa = getSupabase();
   let saved: Answer;
   if (!supa) {
