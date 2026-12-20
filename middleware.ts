@@ -141,5 +141,7 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
+  // Only the admin panel and the API need a session check. Plain pages, images, icons and
+  // the service worker never did anything here, but each one used to wake this function.
+  matcher: ['/admin/:path*', '/api/:path*'],
 };
