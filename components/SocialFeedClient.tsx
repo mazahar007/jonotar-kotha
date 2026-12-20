@@ -66,7 +66,7 @@ export default function SocialFeedClient() {
   useEffect(() => {
     setPosts(null);
     load();
-    const t = window.setInterval(load, REFRESH_MS);
+    const t = window.setInterval(() => document.visibilityState === 'visible' && load(), REFRESH_MS);
     return () => window.clearInterval(t);
   }, [load]);
 

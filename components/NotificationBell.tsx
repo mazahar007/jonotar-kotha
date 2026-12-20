@@ -38,7 +38,7 @@ export default function NotificationBell() {
       }
     }
     load();
-    const t = setInterval(load, 60_000);
+    const t = setInterval(() => document.visibilityState === 'visible' && load(), 60_000);
     return () => {
       alive = false;
       clearInterval(t);

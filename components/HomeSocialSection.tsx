@@ -28,7 +28,7 @@ export default function HomeSocialSection() {
         .then((d) => alive && setPosts(Array.isArray(d) ? d : []))
         .catch(() => alive && setPosts((p) => p ?? []));
     load();
-    const t = window.setInterval(load, REFRESH_MS);
+    const t = window.setInterval(() => document.visibilityState === 'visible' && load(), REFRESH_MS);
     return () => {
       alive = false;
       window.clearInterval(t);

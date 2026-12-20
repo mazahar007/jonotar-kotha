@@ -101,6 +101,7 @@ function Dashboard() {
       return;
     }
     const check = () =>
+      document.visibilityState === 'visible' &&
       fetch('/api/members/me/messages?count=1', { cache: 'no-store', headers: (() => { const t = getStoredToken(); return t ? { 'x-member-token': t } : undefined; })() })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => d && setChatUnread(Number(d.unread) || 0))
