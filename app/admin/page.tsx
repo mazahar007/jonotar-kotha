@@ -8,6 +8,7 @@ import { MODERATION_LABEL, STATUS_LABEL, STATUS_OPTIONS, type ReportStatus } fro
 import { IconCheck, IconLogout, IconMegaphone, IconX } from '@/components/icons';
 import AdminDashboard from '@/components/AdminDashboard';
 import AdminTravel from '@/components/AdminTravel';
+import AdminMap from '@/components/AdminMap';
 import AdminHomeSections from '@/components/AdminHomeSections';
 import AdminBroadcasts from '@/components/AdminBroadcasts';
 import AdminComments from '@/components/AdminComments';import AdminLocations from '@/components/AdminLocations';
@@ -35,7 +36,7 @@ import AdminVoice from '@/components/AdminVoice';
 import { ConfirmProvider, useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from '@/components/adminStyles';
 
-type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'admins' | 'services' | 'health' | 'bazar' | 'jobs' | 'agro' | 'coop' | 'agrosvc' | 'travelguide' | 'messages' | 'homesections' | 'navmenu' | 'settings';
+type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'admins' | 'services' | 'health' | 'bazar' | 'jobs' | 'agro' | 'coop' | 'agrosvc' | 'travelguide' | 'map' | 'messages' | 'homesections' | 'navmenu' | 'settings';
 
 const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'dashboard', label: 'ড্যাশবোর্ড', endpoint: '' },
@@ -65,6 +66,7 @@ const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'coop', label: 'যৌথ বিক্রি', endpoint: '' },
   { id: 'agrosvc', label: 'সরকারি কৃষি সেবা', endpoint: '' },
   { id: 'travelguide', label: 'ভ্রমণ গাইড', endpoint: '' },
+  { id: 'map', label: 'লাইভ ম্যাপ', endpoint: '' },
   { id: 'homesections', label: 'হোম সেকশন', endpoint: '' },
   { id: 'navmenu', label: 'মেনু (হেডার ও ফুটার)', endpoint: '' },
   { id: 'settings', label: 'সেটিংস', endpoint: '' },
@@ -132,6 +134,7 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
   coop: [],
   agrosvc: [],
   travelguide: [],
+  map: [],
   messages: [],
   dashboard: [],
   // Managed by a dedicated UI (AdminSettings), not the generic form.
@@ -144,7 +147,7 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
 const NAV_GROUPS: { title: string; tabs: Tab[] }[] = [
   { title: 'অনুমোদন', tabs: ['reports', 'social', 'comments', 'members', 'messages', 'sos'] },
   { title: 'প্রকাশ করুন', tabs: ['broadcasts', 'push', 'surveys', 'roads', 'welcome'] },
-  { title: 'তথ্য ব্যবস্থাপনা', tabs: ['services', 'health', 'bazar', 'jobs', 'agro', 'travelguide', 'categories', 'volunteers', 'donors', 'evidence', 'shelters'] },
+  { title: 'তথ্য ব্যবস্থাপনা', tabs: ['services', 'health', 'bazar', 'jobs', 'agro', 'travelguide', 'map', 'categories', 'volunteers', 'donors', 'evidence', 'shelters'] },
   { title: 'এলাকা ও সেটিংস', tabs: ['locations', 'admins', 'homesections', 'navmenu', 'settings'] },
 ];
 
@@ -215,6 +218,7 @@ function AdminPageInner() {
     coop: <AdminListings key="coop" kind="coop" />,
     agrosvc: <AdminListings key="agrosvc" kind="agrosvc" />,
     travelguide: <AdminTravel />,
+    map: <AdminMap />,
     admins: <AdminUsers />,
     homesections: <AdminHomeSections />,
     navmenu: (

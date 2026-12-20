@@ -171,7 +171,11 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold text-ink">{selected.label}</p>
-                  <p className="text-xs text-ink-soft">{kindOf(selected.kind).label}</p>
+                  <p className="text-xs text-ink-soft">
+                    {kindOf(selected.kind).label}
+                    {selected.area_label ? ` · ${selected.area_label}` : ''}
+                  </p>
+                  {selected.description && <p className="mt-0.5 line-clamp-3 text-xs text-ink">{selected.description}</p>}
                 </div>
                 <a
                   href={`https://www.google.com/maps/dir/?api=1&destination=${selected.lat},${selected.lng}`}
@@ -219,7 +223,10 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-ink">{m.label}</span>
-                        <span className="block text-xs text-ink-soft">{k.label}</span>
+                        <span className="block truncate text-xs text-ink-soft">
+                          {k.label}
+                          {m.area_label ? ` · ${m.area_label}` : ''}
+                        </span>
                       </span>
                     </button>
                   );

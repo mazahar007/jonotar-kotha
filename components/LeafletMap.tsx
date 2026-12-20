@@ -3,15 +3,10 @@
 import { useEffect, useImperativeHandle, useRef, type MutableRefObject } from 'react';
 import 'leaflet/dist/leaflet.css';
 import type { MapIncident } from '@/lib/types';
+import { KIND_COLOR } from '@/lib/map-kinds';
 
 /** Marker colour per incident kind (hex — Leaflet draws outside Tailwind). */
-export const KIND_COLORS: Record<string, string> = {
-  flood: '#0ea5e9',
-  women_safety: '#ec4899',
-  road_broken: '#f97316',
-  shelter: '#10b981',
-  volunteer: '#8b5cf6',
-};
+export const KIND_COLORS: Record<string, string> = KIND_COLOR;
 
 const MYMENSINGH: [number, number] = [24.7471, 90.4203];
 

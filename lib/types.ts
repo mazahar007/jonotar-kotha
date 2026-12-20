@@ -205,6 +205,19 @@ export interface MapIncident {
   label: string;
   lat: number;
   lng: number;
+  /** a few words about the place (admin / member written) */
+  description?: string;
+  division_id?: number | null;
+  district_id?: number | null;
+  upazila_id?: number | null;
+  union_id?: number | null;
+  area_label?: string;
+  status?: 'approved' | 'pending' | 'hidden';
+  expires_at?: string | null;
+  /** seed | admin | member | report */
+  source?: string;
+  member_id?: number | null;
+  created_at?: string;
 }
 
 export interface AreaRating {
