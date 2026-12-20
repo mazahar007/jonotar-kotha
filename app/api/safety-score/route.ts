@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { ok } from '@/lib/api';
+import { ok, okCached } from '@/lib/api';
 import { getDistricts, getDivisions, getReports, getThanas, getUnions, getUpazilas } from '@/lib/store';
 import { getRoads } from '@/lib/roads-store';
 import { getReportStats } from '@/lib/report-comments';
@@ -132,5 +132,5 @@ export async function GET(req: NextRequest): Promise<Response> {
     no_data: inWindow.length === 0 && older.length === 0 && roads.length === 0,
     disclaimer: SCORE_DISCLAIMER,
   };
-  return ok(body);
+  return okCached(body, 60);
 }
