@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { err, ok } from '@/lib/api';
+import { err, ok, okCached } from '@/lib/api';
 import { BRAND_KINDS, cleanBrandImage, getBrandStatus, setBrandImage, type BrandKind } from '@/lib/settings';
 
 /**
@@ -9,7 +9,7 @@ import { BRAND_KINDS, cleanBrandImage, getBrandStatus, setBrandImage, type Brand
  * PUT is admin-only (middleware: every non-GET write outside the public allowlist).
  */
 export async function GET() {
-  return ok(await getBrandStatus());
+  return okCached(await getBrandStatus(), 60);
 }
 
 export async function PUT(req: NextRequest) {
