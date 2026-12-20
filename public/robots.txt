@@ -1,0 +1,3 @@
+# The data behind the pages is for the site itself, not for crawlers: it is large, changes rarely and costs CPU to search.
+User-agent: *
+Disallow: /api/
