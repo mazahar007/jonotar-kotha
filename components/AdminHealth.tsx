@@ -1,7 +1,7 @@
 'use client';
 
 import { ListSkeleton } from '@/components/Skeleton';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
 import Pager, { paginate } from './Pager';
@@ -82,6 +82,21 @@ export default function AdminHealth() {
   const [fType, setFType] = useState<'all' | FacilityType>('all');
   // a quick kind filter on the প্রতিষ্ঠান list: the 🚑 / 💊 tiles show only those kinds
   const [fKind, setFKind] = useState<'all' | 'ambulance' | 'pharmacy'>('all');
+  // each list (হাসপাতাল, 🚑, 💊, ডাক্তার …) keeps its own search + area — picking an area in one never changes another
+  const savedFilters = useRef(new Map<string, { q: string; fDiv: 'all' | number; fDist: 'all' | number; fArea: string; fUnion: string; fType: 'all' | FacilityType }>());
+  const listKey = (v: View, k: string) => (v === 'facility' ? `facility|${k}` : v);
+  function switchList(v: View, k: 'all' | 'ambulance' | 'pharmacy' = 'all') {
+    savedFilters.current.set(listKey(view, fKind), { q, fDiv, fDist, fArea, fUnion, fType });
+    const next = savedFilters.current.get(listKey(v, k));
+    setQ(next?.q ?? '');
+    setFDiv(next?.fDiv ?? 'all');
+    setFDist(next?.fDist ?? 'all');
+    setFArea(next?.fArea ?? 'all');
+    setFUnion(next?.fUnion ?? 'all');
+    setFType(next?.fType ?? 'all');
+    setView(v);
+    setFKind(k);
+  }
   const [editing, setEditing] = useState<Row | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -267,26 +282,24 @@ export default function AdminHealth() {
         at: x.verified_at ?? null,
         div: x.division_id ?? null,
         dist: x.effective_district_id ?? null,
+        area: x.area ?? null,
         hay: hay(x.name, x.specialty, x.degrees, x.facility_name, x.chamber, x.area),
         raw: x,
       }));
     if (v === 'test')
       return d.tests.map((x) => {
         const f = facById.get(x.facility_id);
-        return { id: x.id, title: x.test_name, subs: [f?.name ?? ''], price: priceLabel(x.price_min, x.price_max, bnNum), at: x.verified_at ?? null, div: f?.division_id ?? null, dist: f?.district_id ?? null, hay: hay(x.test_name, f?.name), raw: x };
+        return { id: x.id, title: x.test_name, subs: [f?.name ?? ''], price: priceLabel(x.price_min, x.price_max, bnNum), at: x.verified_at ?? null, div: f?.division_id ?? null, dist: f?.district_id ?? null, area: f?.area ?? null, hay: hay(x.test_name, f?.name), raw: x };
       });
     return d.facilities
       .filter((f) => f.kind === 'pharmacy')
-      .map((f) => ({ id: f.id, title: f.name, subs: [[f.address, f.district_name].filter(Boolean).join(' · ')], at: f.verified_at ?? null, div: f.division_id ?? null, dist: f.district_id ?? null, hay: hay(f.name, f.address, f.area, f.district_name), raw: f }));
+      .map((f) => ({ id: f.id, title: f.name, subs: [[f.address, f.district_name].filter(Boolean).join(' · ')], at: f.verified_at ?? null, div: f.division_id ?? null, dist: f.district_id ?? null, area: f.area ?? null, hay: hay(f.name, f.address, f.area, f.district_name), raw: f }));
   }
   /** What the buttons on my own rows do (a pharmacy of mine is a প্রতিষ্ঠান row, so those open the প্রতিষ্ঠান form). */
   function mineHandlers(v: 'doctor' | 'test' | 'pharmacy') {
     const entity: Entity = v === 'pharmacy' ? 'facility' : v;
     const toPharmacy = () => {
-      if (v === 'pharmacy') {
-        setView('facility');
-        setFKind('pharmacy');
-      }
+      if (v === 'pharmacy') switchList('facility', 'pharmacy');
     };
     const form = (raw: unknown): Row => {
       const e: Row = { ...EMPTY[entity], ...(raw as Row) };
@@ -326,11 +339,9 @@ export default function AdminHealth() {
               role="tab"
               aria-selected={on}
               onClick={() => {
-                setView(t.id);
-                setFKind(t.kind ?? 'all');
+                switchList(t.id, t.kind ?? 'all');
                 setEditing(null);
                 setMsg(null);
-                setQ('');
               }}
               className={`flex min-h-[4.5rem] min-w-0 flex-col justify-between rounded-2xl border p-3 text-left transition ${
                 on ? 'border-transparent btn-gradient text-white shadow-md' : alert ? 'border-red-500/40 bg-red-500/10 text-ink' : 'border-line bg-surface text-ink hover:border-line-strong'
@@ -743,7 +754,7 @@ export default function AdminHealth() {
           divisions={divisions}
           refreshToken={ver}
           onChanged={() => load()}
-          onNew={view === 'pharmacy' ? () => { setView('facility'); setFKind('pharmacy'); setEditing({ ...EMPTY.facility, kind: 'pharmacy' }); setMsg(null); } : () => { setEditing({ ...EMPTY[view] }); setMsg(null); }}
+          onNew={view === 'pharmacy' ? () => { switchList('facility', 'pharmacy'); setEditing({ ...EMPTY.facility, kind: 'pharmacy' }); setMsg(null); } : () => { setEditing({ ...EMPTY[view] }); setMsg(null); }}
           onMine={mineHandlers(view)}
         />
       ) : view === 'feedback' ? (

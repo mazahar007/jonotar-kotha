@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Dropdown from './Dropdown';
+import Pager from './Pager';
 import { useConfirm } from './ConfirmProvider';
 import { BTN_DELETE, BTN_EDIT } from './adminStyles';
 import { bnNum, timeAgoBn } from '@/lib/time';
@@ -58,6 +59,8 @@ export interface MineItem {
   at: string | null;
   div: number | null;
   dist: number | null;
+  /** এরিয়া / উপজেলা name */
+  area?: string | null;
   hay: string;
   raw: unknown;
 }
@@ -94,6 +97,11 @@ export default function AdminHealthListed({
   const [q, setQ] = useState('');
   const [div, setDiv] = useState('all');
   const [dist, setDist] = useState('all');
+  // এরিয়া (doctors) / উপজেলা (pharmacies) / কেন্দ্র (tests) — the same pickers the public /health page has
+  const [area, setArea] = useState('all');
+  const [fac, setFac] = useState('all');
+  const [areaOpts, setAreaOpts] = useState<string[]>([]);
+  const [facOpts, setFacOpts] = useState<{ id: number; name: string; n: number }[]>([]);
   const [page, setPage] = useState(0);
   const [rows, setRows] = useState<AnyRow[] | null>(null);
   const [count, setCount] = useState(total);
@@ -105,14 +113,38 @@ export default function AdminHealthListed({
 
   // my rows: filtered here (they are few)
   const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const mineF = mine.filter((m) => (dist === 'all' ? div === 'all' || m.div === Number(div) : m.dist === Number(dist)) && words.every((w) => m.hay.includes(w)));
+  const mineF = mine.filter(
+    (m) =>
+      (dist === 'all' ? div === 'all' || m.div === Number(div) : m.dist === Number(dist)) &&
+      (area === 'all' || (m.area ?? '') === area) &&
+      (kind !== 'test' || fac === 'all') &&
+      words.every((w) => m.hay.includes(w))
+  );
   const M = mineF.length;
   const from = page * PER;
   const mineSlice = mineF.slice(from, from + PER);
   const needListed = PER - mineSlice.length;
   const listedOffset = Math.max(0, from - M);
 
-  useEffect(() => setPage(0), [q, div, dist]);
+  useEffect(() => setPage(0), [q, div, dist, area, fac]);
+  useEffect(() => setArea('all'), [dist]);
+  // এরিয়া choices: doctors use the district's place areas; pharmacies get theirs with each page of results
+  useEffect(() => {
+    if (kind !== 'doctor' || dist === 'all') return setAreaOpts(kind === 'pharmacy' ? areaOpts : []);
+    let live = true;
+    fetch(`/api/health-services/registry?areas=1&district=${dist}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => live && setAreaOpts(Array.isArray(d?.areas) ? d.areas : []))
+      .catch(() => live && setAreaOpts([]));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, dist]);
+  const areaParam = (u: URLSearchParams) => {
+    if (area !== 'all') u.set(kind === 'pharmacy' ? 'upazila' : 'area', area);
+    if (kind === 'test' && fac !== 'all') u.set('facility', fac);
+  };
   useEffect(() => {
     let live = true;
     if (needListed <= 0) {
@@ -124,6 +156,7 @@ export default function AdminHealthListed({
     if (q.trim()) u.set('q', q.trim());
     if (dist !== 'all') u.set('district', dist);
     else if (div !== 'all') u.set('division', div);
+    if (kind !== 'doctor' || dist !== 'all') areaParam(u);
     const t = setTimeout(
       () =>
         fetch(`${API[kind]}?${u}`)
@@ -132,6 +165,8 @@ export default function AdminHealthListed({
             if (!live) return;
             setRows(d?.rows ?? []);
             setCount(typeof d?.total === 'number' ? d.total : 0);
+            if (kind === 'pharmacy') setAreaOpts(Array.isArray(d?.upazilas) ? d.upazilas.map((x: { name: string }) => x.name) : []);
+            if (kind === 'test' && Array.isArray(d?.facilities)) setFacOpts(d.facilities);
           })
           .catch(() => live && setRows([])),
       q ? 300 : 0
@@ -141,7 +176,7 @@ export default function AdminHealthListed({
       clearTimeout(t);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [kind, q, div, dist, page, tick, refreshToken, needListed, listedOffset]);
+  }, [kind, q, div, dist, area, fac, page, tick, refreshToken, needListed, listedOffset]);
 
   // the published list's total is only known once a page of it was fetched
   useEffect(() => {
@@ -150,11 +185,17 @@ export default function AdminHealthListed({
     if (q.trim()) u.set('q', q.trim());
     if (dist !== 'all') u.set('district', dist);
     else if (div !== 'all') u.set('division', div);
+    areaParam(u);
     fetch(`${API[kind]}?${u}`)
       .then((r) => (r.ok ? r.json() : null))
-      .then((d) => typeof d?.total === 'number' && setCount(d.total))
+      .then((d) => {
+        if (typeof d?.total === 'number') setCount(d.total);
+        if (kind === 'pharmacy') setAreaOpts(Array.isArray(d?.upazilas) ? d.upazilas.map((x: { name: string }) => x.name) : []);
+        if (kind === 'test' && Array.isArray(d?.facilities)) setFacOpts(d.facilities);
+      })
       .catch(() => {});
-  }, [kind, q, div, dist, needListed]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kind, q, div, dist, area, fac, needListed]);
 
   async function act(body: unknown, okText: string) {
     setBusy(true);
@@ -181,7 +222,10 @@ export default function AdminHealthListed({
 
   const totalAll = M + count;
   const pages = Math.max(1, Math.ceil(totalAll / PER));
-  const shownTotal = !q.trim() && div === 'all' && dist === 'all' ? mine.length + total : totalAll;
+  const shownTotal = !q.trim() && div === 'all' && dist === 'all' && area === 'all' && fac === 'all' ? mine.length + total : totalAll;
+  const allAreas = [...new Set([...areaOpts, ...mineF.map((m) => m.area ?? '').filter(Boolean), ...(area !== 'all' ? [area] : [])])].sort((a, b) => a.localeCompare(b, 'bn'));
+  const shownFrom = totalAll ? from + 1 : 0;
+  const shownTo = Math.min(totalAll, from + mineSlice.length + (rows?.length ?? 0));
   return (
     <section className="space-y-3 rounded-2xl border border-line bg-surface p-3 sm:p-4" data-testid={`admin-listed-${kind}`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
@@ -197,11 +241,39 @@ export default function AdminHealthListed({
           </button>
         )}
       </div>
-      <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_12rem]">
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="খুঁজুন — নাম, জায়গা…" className="min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand" data-testid="listed-search" />
-        <Dropdown compact label="বিভাগ" value={div} onChange={(v) => (setDiv(v), setDist('all'))} options={[{ value: 'all', label: 'সব বিভাগ' }, ...divisions.map((d) => ({ value: String(d.id), label: d.name_bn }))]} />
-        <Dropdown compact label="জেলা" value={dist} onChange={setDist} options={[{ value: 'all', label: 'সব জেলা' }, ...districts.filter((d) => div === 'all' || d.division_id === Number(div)).map((d) => ({ value: String(d.id), label: d.name_bn }))]} />
+      <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="খুঁজুন — নাম, জায়গা…" className="min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand" data-testid="listed-search" />
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center" data-testid="listed-area">
+        <Dropdown compact label="বিভাগ" className="min-w-0 sm:w-52" value={div} onChange={(v) => (setDiv(v), setDist('all'))} options={[{ value: 'all', label: 'সব বিভাগ' }, ...divisions.map((d) => ({ value: String(d.id), label: d.name_bn }))]} />
+        <Dropdown compact label="জেলা" className="min-w-0 sm:w-52" value={dist} onChange={setDist} options={[{ value: 'all', label: 'সব জেলা' }, ...districts.filter((d) => div === 'all' || d.division_id === Number(div)).map((d) => ({ value: String(d.id), label: d.name_bn }))]} />
+        {kind === 'test' ? (
+          <Dropdown
+            compact
+            label="কেন্দ্র"
+            className="col-span-2 min-w-0 sm:col-span-1 sm:w-64"
+            value={fac}
+            onChange={setFac}
+            options={[{ value: 'all', label: 'সব কেন্দ্র' }, ...facOpts.map((f) => ({ value: String(f.id), label: `${f.name} (${bnNum(f.n)})` }))]}
+          />
+        ) : (
+          <Dropdown
+            compact
+            label={kind === 'pharmacy' ? 'উপজেলা / থানা' : 'এরিয়া'}
+            className="col-span-2 min-w-0 sm:col-span-1 sm:w-52"
+            value={area}
+            disabled={dist === 'all' || allAreas.length === 0}
+            onChange={setArea}
+            options={[{ value: 'all', label: dist === 'all' ? 'আগে জেলা বাছুন' : allAreas.length ? (kind === 'pharmacy' ? 'সব উপজেলা' : 'সব এরিয়া') : 'এরিয়া দেওয়া নেই' }, ...allAreas.map((a) => ({ value: a, label: a }))]}
+          />
+        )}
+        {(div !== 'all' || dist !== 'all' || area !== 'all' || fac !== 'all') && (
+          <button type="button" onClick={() => (setDiv('all'), setDist('all'), setArea('all'), setFac('all'))} className="col-span-2 min-h-10 rounded-xl px-3 text-sm font-bold text-brand underline underline-offset-2 sm:col-span-1">
+            ✕ ফিল্টার মুছুন
+          </button>
+        )}
       </div>
+      <p className="text-xs font-semibold text-ink-soft" data-testid="listed-summary">
+        মোট {bnNum(totalAll)}টি · দেখানো হচ্ছে {bnNum(shownFrom)}–{bnNum(shownTo)} · প্রতি পেজে {bnNum(PER)}টি
+      </p>
       {msg && <p className={`rounded-xl px-3 py-2 text-sm font-semibold ${msg.ok ? 'bg-emerald-500/12 text-emerald-600' : 'bg-red-500/10 text-red-500'}`}>{msg.text}</p>}
 
       <div className="space-y-2">
@@ -255,17 +327,15 @@ export default function AdminHealthListed({
         {rows && !rows.length && !mineSlice.length && <p className="rounded-xl border border-line p-6 text-center text-sm text-ink-soft">মিলে এমন কিছু নেই।</p>}
       </div>
 
-      <div className="flex items-center justify-center gap-3">
-        <button onClick={() => setPage((p) => Math.max(0, p - 1))} disabled={page === 0} className="min-h-10 rounded-xl border border-line-strong px-4 text-sm font-bold text-ink hover:bg-overlay disabled:opacity-40" data-testid="listed-prev">
-          ← আগের
-        </button>
-        <span className="rounded-xl bg-overlay px-4 py-2 text-sm font-bold text-ink">
-          পাতা {bnNum(page + 1)} / {bnNum(pages)}
-        </span>
-        <button onClick={() => setPage((p) => Math.min(pages - 1, p + 1))} disabled={page >= pages - 1} className="min-h-10 rounded-xl border border-line-strong px-4 text-sm font-bold text-ink hover:bg-overlay disabled:opacity-40" data-testid="listed-next">
-          পরের →
-        </button>
-      </div>
+      <Pager
+        page={page + 1}
+        pages={pages}
+        onPage={(p) => {
+          setPage(p - 1);
+          document.querySelector(`[data-testid="admin-listed-${kind}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }}
+        testId="listed-pager"
+      />
 
       {viewing && (
         <Modal title={titleOf(kind, viewing)} onClose={() => setViewing(null)}>

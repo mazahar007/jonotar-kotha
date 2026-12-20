@@ -42,6 +42,11 @@ const STALE_DAYS = 30;
  * compared across centres, pharmacies (open at night) and ambulances.
  * Every entry shows when it was last checked and has a "তথ্য ভুল?" button.
  */
+type HealthLoc = { division: 'all' | number; district: 'all' | number; area: string; union: string };
+const NO_LOC: HealthLoc = { division: 'all', district: 'all', area: 'all', union: 'all' };
+/** per-tab area choice, remembered in this browser (v2: one entry per tab) */
+const LOC_KEY = 'jk_health_area_v2';
+
 export default function HealthClient() {
   const PER_PAGE = usePerPage();
   const router = useRouter();
@@ -51,10 +56,9 @@ export default function HealthClient() {
   const [data, setData] = useState<HealthData | null>(null);
   const [q, setQ] = useState('');
   // বিভাগ → জেলা filter ('all' or the id). Remembered on this phone.
-  const [division, setDivision] = useState<'all' | number>('all');
-  const [district, setDistrict] = useState<'all' | number>('all');
-  const [area, setArea] = useState<string>('all');
-  const [union, setUnion] = useState<string>('all');
+  // Each tab keeps its own বিভাগ / জেলা / এরিয়া / ইউনিয়ন — picking one for হাসপাতাল does not change ডাক্তার or ফার্মেসি.
+  const [locs, setLocs] = useState<Partial<Record<Tab, HealthLoc>>>({});
+  const { division, district, area, union } = locs[tab] ?? NO_LOC;
   const [specialty, setSpecialty] = useState('all');
   // ডাক্তার: by the kind of place and by one place
   const [dType, setDType] = useState<'all' | FacilityType>('all');
@@ -160,27 +164,35 @@ export default function HealthClient() {
 
   useEffect(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem('jk_health_area') || 'null');
-      if (saved) {
-        if (typeof saved.division === 'number') setDivision(saved.division);
-        if (typeof saved.district === 'number') setDistrict(saved.district);
-        if (typeof saved.area === 'string' && saved.area) setArea(saved.area);
-        if (typeof saved.union === 'string' && saved.union) setUnion(saved.union);
+      const saved = JSON.parse(localStorage.getItem(LOC_KEY) || 'null');
+      if (saved && typeof saved === 'object') {
+        const out: Partial<Record<Tab, HealthLoc>> = {};
+        for (const t of TABS.map((x) => x.id)) {
+          const v = saved[t];
+          if (!v || typeof v !== 'object') continue;
+          out[t] = {
+            division: typeof v.division === 'number' ? v.division : 'all',
+            district: typeof v.district === 'number' ? v.district : 'all',
+            area: typeof v.area === 'string' && v.area ? v.area : 'all',
+            union: typeof v.union === 'string' && v.union ? v.union : 'all',
+          };
+        }
+        setLocs(out);
       }
     } catch {
       /* ignore */
     }
   }, []);
   function pickArea(v: 'all' | number, d: 'all' | number, a: string = 'all', u: string = 'all') {
-    setDivision(v);
-    setDistrict(d);
-    setArea(a);
-    setUnion(u);
-    try {
-      localStorage.setItem('jk_health_area', JSON.stringify({ division: v, district: d, area: a, union: u }));
-    } catch {
-      /* ignore */
-    }
+    setLocs((m) => {
+      const next = { ...m, [tab]: { division: v, district: d, area: a, union: u } };
+      try {
+        localStorage.setItem(LOC_KEY, JSON.stringify(next));
+      } catch {
+        /* ignore */
+      }
+      return next;
+    });
   }
   // A remembered area that has no entries any more would hide everything: drop it.
   useEffect(() => {
