@@ -153,7 +153,7 @@ export default function AdminHealthListed({
     }
     setRows(null);
     const u = new URLSearchParams({ offset: String(listedOffset), limit: String(needListed), t: String(tick + refreshToken * 1000) });
-    if (q.trim()) u.set('q', q.trim());
+    if (q.trim().length >= 3) u.set('q', q.trim());
     if (dist !== 'all') u.set('district', dist);
     else if (div !== 'all') u.set('division', div);
     if (kind !== 'doctor' || dist !== 'all') areaParam(u);
@@ -169,7 +169,7 @@ export default function AdminHealthListed({
             if (kind === 'test' && Array.isArray(d?.facilities)) setFacOpts(d.facilities);
           })
           .catch(() => live && setRows([])),
-      q ? 300 : 0
+      q.trim().length >= 3 ? 400 : 0
     );
     return () => {
       live = false;
@@ -182,7 +182,7 @@ export default function AdminHealthListed({
   useEffect(() => {
     if (needListed > 0) return;
     const u = new URLSearchParams({ offset: '0', limit: '1' });
-    if (q.trim()) u.set('q', q.trim());
+    if (q.trim().length >= 3) u.set('q', q.trim());
     if (dist !== 'all') u.set('district', dist);
     else if (div !== 'all') u.set('division', div);
     areaParam(u);

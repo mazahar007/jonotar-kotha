@@ -5,7 +5,9 @@
   "scripts": {
     "build": "next build",
     "dev": "next dev",
-    "start": "next start"
+    "start": "next start",
+    "data:index": "node --experimental-strip-types scripts/build-search-index.mjs",
+    "data:index:check": "node --experimental-strip-types scripts/build-search-index.mjs --check"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.47.10",

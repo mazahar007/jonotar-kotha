@@ -5,6 +5,7 @@ import ScrollRow from './ScrollRow';
 import { createPortal } from 'react-dom';
 import Dropdown from './Dropdown';
 import { makeMatcher } from '@/lib/search-match';
+import { MAX_OFFSET, MIN_QUERY } from '@/lib/list-query';
 import { specialtyGroup } from '@/lib/specialty';
 import Pager, { paginate } from '@/components/Pager';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -1143,6 +1144,13 @@ function DoctorCard({ d, onReport }: { d: HealthDoctor; onReport: (t: HealthTarg
   );
 }
 
+const SEARCH_DEBOUNCE = 400;
+/** what is sent to the API: trimmed, one space between words, lower-case — and nothing at all under ৩ অক্ষর */
+const searchQuery = (q: string) => {
+  const t = q.replace(/\s+/g, ' ').trim().toLowerCase();
+  return t.length >= MIN_QUERY ? t : '';
+};
+
 /**
  * টেস্টের খরচ from published price lists (hospitals' own pages, sasthyaseba.com,
  * a government fee chart): paged on the server, with category chips and a
@@ -1163,21 +1171,23 @@ function ListedTests({ q, division, district, onTop }: { q: string; division: nu
     if (district) u.set('district', String(district));
     if (category) u.set('category', category);
     if (facility !== 'all') u.set('facility', String(facility));
-    if (q.trim()) u.set('q', q.trim());
+    // a search needs ≥৩ অক্ষর, the same words always make the same URL (CDN cache hits), and typing waits 400 ms
+    const sq = searchQuery(q);
+    if (sq) u.set('q', sq);
     let live = true;
     const t = setTimeout(() => {
       fetch(`/api/health-services/test-prices?${u}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => live && setData(d))
         .catch(() => live && setData(null));
-    }, q.trim() ? 300 : 0);
+    }, sq ? SEARCH_DEBOUNCE : 0);
     return () => {
       live = false;
       clearTimeout(t);
     };
   }, [q, division, district, category, facility, page, PER_PAGE]);
   const total = data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const pages = Math.max(1, Math.min(Math.ceil(total / PER_PAGE), Math.floor(MAX_OFFSET / PER_PAGE) + 1));
   const from = (page - 1) * PER_PAGE + 1;
   const to = from - 1 + (data?.rows.length ?? 0);
   const catTotal = (data?.categories ?? []).reduce((a, c) => a + c.n, 0);
@@ -1268,21 +1278,22 @@ function ListedPharmacies({ q, division, district, onTop }: { q: string; divisio
     if (district) u.set('district', String(district));
     if (upazila) u.set('upazila', upazila);
     if (type) u.set('type', type);
-    if (q.trim()) u.set('q', q.trim());
+    const sq = searchQuery(q);
+    if (sq) u.set('q', sq);
     let live = true;
     const t = setTimeout(() => {
       fetch(`/api/health-services/pharmacies?${u}`)
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => live && setData(d))
         .catch(() => live && setData(null));
-    }, q.trim() ? 300 : 0);
+    }, sq ? SEARCH_DEBOUNCE : 0);
     return () => {
       live = false;
       clearTimeout(t);
     };
   }, [q, division, district, upazila, type, page, PER_PAGE]);
   const total = data?.total ?? 0;
-  const pages = Math.max(1, Math.ceil(total / PER_PAGE));
+  const pages = Math.max(1, Math.min(Math.ceil(total / PER_PAGE), Math.floor(MAX_OFFSET / PER_PAGE) + 1));
   const from = (page - 1) * PER_PAGE + 1;
   const to = from - 1 + (data?.rows.length ?? 0);
   const typeTotal = (data?.types ?? []).reduce((a, c) => a + c.n, 0);

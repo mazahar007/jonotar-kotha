@@ -25,6 +25,16 @@ interface Data {
   rows: [string, string, number, string, number, string, string, string, number, number, string][];
 }
 const D = raw as unknown as Data;
+/** Pre-computed by scripts/build-search-index.mjs: each row's sound skeleton — loaded when the first search arrives. */
+let skLoad: Promise<void> | null = null;
+function loadSkeletons(): Promise<void> {
+  return (skLoad ??= import('@/data/pharmacies-index.json').then((m) => {
+    const sk = (m.default as unknown as { n: number; sk: string[] }).sk;
+    if (sk.length !== D.rows.length) return; // stale index: the matcher works the skeleton out itself
+    const all = rows();
+    for (let i = 0; i < all.length; i++) all[i].sks ??= ' ' + sk[i];
+  }));
+}
 
 const norm = (s: string) => s.toLowerCase().replace(/[^a-z]/g, '');
 
@@ -42,8 +52,17 @@ interface Row {
   lng: number;
   osm: string;
   hay: string;
-  sk: string[] | null;
+  /** name, normalised for the duplicate check */
+  nk: string;
+  /** the sound skeleton as " tok1 tok2 …" (leading space): "some word starts with X" is one includes(" X") */
+  sks: string | null;
 }
+interface Memo {
+  list: Row[];
+  typeCount: Map<string, number>;
+  upz: Map<string, number>;
+}
+const MEMO = new Map<string, Memo>();
 let ROWS: Row[] | null = null;
 function rows(): Row[] {
   if (ROWS) return ROWS;
@@ -61,7 +80,8 @@ function rows(): Row[] {
     lng,
     osm,
     hay: `${name} • ${alt} • ${chain} • ${upazila} • ${union} • ${address}`.toLowerCase(),
-    sk: null,
+    nk: nameKey(name),
+    sks: null,
   }));
   return ROWS;
 }
@@ -81,10 +101,10 @@ function matcher(query: string) {
   const q = query.trim().toLowerCase();
   if (!q) return null;
   const words = q.split(/\s+/).filter(Boolean).map((w) => ({ raw: w, sk: skeleton(w).replace(/ /g, '') }));
+  const starts = words.map((w) => ' ' + w.sk);
   return (r: Row, districtBn: string) => {
-    if (!r.sk) r.sk = skeleton(r.hay).split(' ').filter(Boolean);
-    const sks = r.sk;
-    return words.every((w) => r.hay.includes(w.raw) || districtBn.includes(w.raw) || (w.sk.length >= 2 && sks.some((s) => s.startsWith(w.sk))));
+    const sks = r.sks ?? (r.sks = ' ' + skeleton(r.hay));
+    return words.every((w, k) => r.hay.includes(w.raw) || districtBn.includes(w.raw) || (w.sk.length >= 2 && sks.includes(starts[k])));
   };
 }
 
@@ -101,7 +121,7 @@ function liveRows(ov: Record<string, Ov>): Row[] {
       const upazila = o.upazila ?? r.upazila;
       const union = o.union ?? r.union;
       const address = o.address ?? r.address;
-      out.push({ ...r, name, upazila, union, address, hay: `${name} • ${r.alt} • ${r.chain} • ${upazila} • ${union} • ${address}`.toLowerCase(), sk: null });
+      out.push({ ...r, name, upazila, union, address, hay: `${name} • ${r.alt} • ${r.chain} • ${upazila} • ${union} • ${address}`.toLowerCase(), nk: nameKey(name), sks: null });
     }
   }
   return out;
@@ -110,6 +130,7 @@ function liveRows(ov: Record<string, Ov>): Row[] {
 /* ---- a pharmacy the admin added by hand is not listed a second time from the OpenStreetMap list ---- */
 const nameKey = (s: string) => s.toLowerCase().replace(/[^a-z0-9\u0980-\u09ff]+/g, '');
 const dupKey = (district: number | null, name: string) => `${district ?? 0}|${nameKey(name)}`;
+const dupKeyNk = (district: number | null, nk: string) => `${district ?? 0}|${nk}`;
 let CK: { at: number; keys: Set<string> } | null = null;
 async function curatedKeys(): Promise<Set<string>> {
   if (CK && Date.now() - CK.at < 5 * 60_000) return CK.keys;
@@ -127,7 +148,7 @@ async function curatedKeys(): Promise<Set<string>> {
 export async function listedPharmacyTotal(): Promise<number> {
   const g = await geo();
   const [ov, dup] = await Promise.all([getHealthOverrides().catch(() => null), curatedKeys()]);
-  return liveRows(ov?.pharmacy ?? {}).filter((r) => !dup.has(dupKey(g.district[r.d], r.name))).length;
+  return liveRows(ov?.pharmacy ?? {}).filter((r) => !dup.has(dupKeyNk(g.district[r.d], r.nk))).length;
 }
 
 export const pharmacyListTotal = () => D.rows.length;
@@ -143,18 +164,38 @@ export async function getPharmacyPage(o: {
 }): Promise<PharmacyPage> {
   const g = await geo();
   const m = matcher((o.q ?? '').slice(0, 80));
+  if (m) await loadSkeletons();
   const ov = (await getHealthOverrides().catch(() => null))?.pharmacy ?? {};
   const inPlace = (r: Row) => (!o.division || g.division[r.d] === o.division) && (!o.district || g.district[r.d] === o.district);
   const dup = await curatedKeys();
-  const placed = liveRows(ov).filter((r) => !dup.has(dupKey(g.district[r.d], r.name)) && inPlace(r));
-  // upazila choices for the chosen district, counted before the search
-  const upz = new Map<string, number>();
-  if (o.district) for (const r of placed) if (r.upazila) upz.set(r.upazila, (upz.get(r.upazila) ?? 0) + 1);
-  // everything but the type: the chips count within this
-  const base = placed.filter((r) => (!o.upazila || r.upazila === o.upazila) && (!m || m(r, g.districtBn[r.d] ?? '')));
-  const typeCount = new Map<string, number>();
-  for (const r of base) typeCount.set(r.type, (typeCount.get(r.type) ?? 0) + 1);
-  const list = o.type ? base.filter((r) => r.type === o.type) : base;
+  // the last few searches are remembered: paging through one search costs a slice, not a scan of every pharmacy
+  const noOv = Object.keys(ov).length === 0;
+  const qn = (o.q ?? '').trim().toLowerCase().slice(0, 80);
+  const ck = noOv ? `${qn}|${o.division ?? ''}|${o.district ?? ''}|${o.upazila ?? ''}|${o.type ?? ''}|${dup.size}` : '';
+  let memo = ck ? MEMO.get(ck) : undefined;
+  if (memo) {
+    MEMO.delete(ck);
+    MEMO.set(ck, memo);
+  } else {
+    memo = compute();
+    if (ck) {
+      if (MEMO.size >= 60) MEMO.delete(MEMO.keys().next().value!);
+      MEMO.set(ck, memo);
+    }
+  }
+  const { list, typeCount, upz } = memo;
+
+  function compute(): Memo {
+    const placed = liveRows(ov).filter((r) => (dup.size === 0 || !dup.has(dupKeyNk(g.district[r.d], r.nk))) && inPlace(r));
+    // upazila choices for the chosen district, counted before the search
+    const upz = new Map<string, number>();
+    if (o.district) for (const r of placed) if (r.upazila) upz.set(r.upazila, (upz.get(r.upazila) ?? 0) + 1);
+    // everything but the type: the chips count within this
+    const base = placed.filter((r) => (!o.upazila || r.upazila === o.upazila) && (!m || m(r, g.districtBn[r.d] ?? '')));
+    const typeCount = new Map<string, number>();
+    for (const r of base) typeCount.set(r.type, (typeCount.get(r.type) ?? 0) + 1);
+    return { list: o.type ? base.filter((r) => r.type === o.type) : base, typeCount, upz };
+  }
   const offset = Math.max(0, o.offset ?? 0);
   const limit = Math.min(50, Math.max(1, o.limit ?? 16));
   const toOut = (r: Row): ListedPharmacy => ({
