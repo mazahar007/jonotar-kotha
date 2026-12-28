@@ -1,8 +1,10 @@
 import BottomNav from '@/components/BottomNav';
 import EmergencyStrip from '@/components/EmergencyStrip';
+import River from '@/components/river/River';
 import Header from '@/components/Header';
 import Hero from '@/components/Hero';
 import HomeFeed from '@/components/HomeFeed';
+import { getActiveBroadcasts } from '@/lib/broadcasts';
 import { getCategories, getReports, getVolunteers } from '@/lib/store';
 import { DEFAULT_SETTINGS, getHomeSections, getSettings } from '@/lib/settings';
 import { DEFAULT_HOME_SECTIONS } from '@/lib/home-sections';
@@ -20,12 +22,13 @@ async function safe<T>(load: () => Promise<T>, fallback: T): Promise<T> {
 }
 
 export default async function HomePage() {
-  const [categories, reports, volunteers, settings, sections] = await Promise.all([
+  const [categories, reports, volunteers, settings, sections, alerts] = await Promise.all([
     safe(() => getCategories(), []),
     safe(() => getReports(), []),
     safe(() => getVolunteers(), []),
     safe(() => getSettings(), DEFAULT_SETTINGS),
     safe(() => getHomeSections(), DEFAULT_HOME_SECTIONS),
+    safe(() => getActiveBroadcasts({ division_id: 8, district_id: 1, upazila_id: 1, thana_id: null }), []),
   ]);
   return (
     <>
@@ -33,7 +36,8 @@ export default async function HomePage() {
           whose background spans the full viewport from the top edge. */}
       <Header overlay />
       {/* Search, every service and the little 3D neighbourhood; then the sections in the admin's order. */}
-      <Hero settings={settings} alert={<EmergencyStrip />} />
+      <River>
+      <Hero settings={settings} alert={<EmergencyStrip first={alerts.map(({ id, title, body }) => ({ id, title, body }))} />} />
       <HomeFeed
         sections={sections}
         categories={categories}
@@ -44,6 +48,7 @@ export default async function HomePage() {
         footerBlurb={settings.footer_blurb}
         emergencyNumbers={settings.emergency_numbers.length > 0 ? settings.emergency_numbers : DEFAULT_SETTINGS.emergency_numbers}
       />
+      </River>
       <BottomNav />
     </>
   );

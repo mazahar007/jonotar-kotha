@@ -56,7 +56,7 @@ export default function HomeMemberSections({ look }: { look?: { band: boolean; t
 
   if (!member || !elaka) return null;
   return (
-    <HomeSection orb={look?.orb ?? 'bottom-left'} tone={look?.tone ?? 'teal'} band={look?.band ?? false}>
+    <HomeSection stop="people" at={0.64} beside>
       <section className="grid items-center gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-16" data-testid="home-amar-elaka">
         <SampleSectionHead
           badge="সদস্য"

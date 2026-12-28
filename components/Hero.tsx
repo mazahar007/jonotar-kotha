@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { IconCheck, IconPin } from './icons';
 import HomeStart from './HomeStart';
+import { Ghat } from './HomeSection';
 import SiteSearch from './ui/SiteSearch';
 import { DEFAULT_SETTINGS, type SiteSettings } from '@/lib/settings';
 
@@ -13,13 +14,15 @@ export default function Hero({ settings, alert }: { settings?: SiteSettings; ale
   const s = settings ?? DEFAULT_SETTINGS;
   const pills = s.hero_pills.length > 0 ? s.hero_pills : DEFAULT_SETTINGS.hero_pills;
   return (
-    <section className="hero-fullbleed relative bg-[var(--bg)]">
-      <div aria-hidden className="jk-sky absolute inset-0" />
+    <section className="hero-fullbleed relative ">
       <div className="relative mx-auto grid w-full max-w-7xl grid-cols-[minmax(0,1fr)] gap-x-10 gap-y-6 px-4 pb-10 pt-[104px] sm:pt-28 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.12fr)] lg:pt-[120px]">
         {/* above the services: the search results drop over them */}
         <div className="relative z-20 min-w-0 self-center">
           {alert}
-          <p className="flex flex-wrap items-center gap-x-2 text-sm font-semibold text-ink-soft">
+          <div className="relative flex min-h-[172px] flex-col justify-end lg:min-h-0">
+          {/* phones: the village stands beside the name */}
+          <Ghat stop="hero" at={0.7} className="absolute -inset-x-4 inset-y-0 lg:hidden" />
+          <p className="relative flex max-w-[58%] flex-wrap items-center gap-x-2 text-sm lg:max-w-none font-semibold text-ink-soft">
             {s.hero_live && (
               <span className="inline-flex items-center gap-1.5 text-[color:var(--chip-green-tx)]">
                 <span aria-hidden className="blink-dot h-2 w-2 rounded-full bg-emerald-500" />
@@ -28,7 +31,7 @@ export default function Hero({ settings, alert }: { settings?: SiteSettings; ale
             )}
             {s.hero_badge}
           </p>
-          <h1 className="mt-2 text-[2.05rem] font-bold leading-[var(--head-lh)] tracking-tight text-ink sm:text-5xl lg:text-[3.4rem]">
+          <h1 className="relative mt-2 text-[2.05rem] font-bold leading-[var(--head-lh)] tracking-tight text-ink sm:text-5xl lg:text-[3.4rem]">
             <span className="block">{s.hero_line1}</span>
             {(s.hero_line2 || s.hero_line3) && (
               <span className="text-gradient block text-[1.45rem] sm:text-4xl lg:text-[2.6rem] lg:leading-[1.25]">
@@ -36,6 +39,7 @@ export default function Hero({ settings, alert }: { settings?: SiteSettings; ale
               </span>
             )}
           </h1>
+          </div>
           <p className="mt-2.5 max-w-xl text-[15px] leading-relaxed text-ink-soft sm:text-lg">{s.hero_subtext}</p>
           <div className="mt-5 max-w-xl">
             <SiteSearch />

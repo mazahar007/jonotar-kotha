@@ -16,8 +16,8 @@ const DISMISS_KEY = 'jk-dismissed-broadcasts';
  * A live notice for the area, right under the header. Shown only while there is one;
  * ✕ hides that notice in this browser. (The old strip's fixed links are in the services grid now.)
  */
-export default function EmergencyStrip() {
-  const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
+export default function EmergencyStrip({ first = [] }: { /** what the server already knew */ first?: Broadcast[] }) {
+  const [broadcasts, setBroadcasts] = useState<Broadcast[]>(first);
   const [dismissed, setDismissed] = useState<number[]>([]);
 
   useEffect(() => {
@@ -50,7 +50,7 @@ export default function EmergencyStrip() {
 
   if (!b) return null;
   return (
-    <section aria-label="জরুরি সতর্কতা" className="jk-fade mb-5 flex items-center gap-1 rounded-2xl bg-amber-400 pr-1 text-[#2b1a02]">
+    <section aria-label="জরুরি সতর্কতা" className="mb-5 flex items-center gap-1 rounded-2xl bg-amber-400 pr-1 text-[#2b1a02]">
       <Link href={`/broadcasts/${b.id}`} className="flex min-h-[52px] min-w-0 flex-1 items-center gap-3 px-3.5 py-2">
         <IconAlert className="h-6 w-6 shrink-0" />
         <span className="line-clamp-2 min-w-0 flex-1 text-[15px] font-bold leading-snug">{b.title}</span>

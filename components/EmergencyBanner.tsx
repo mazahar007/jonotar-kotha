@@ -26,10 +26,10 @@ export default function EmergencyBanner({
   fullWidth?: boolean;
 }) {
   return (
-    <div className={`relative overflow-hidden ${fullWidth ? '' : 'rounded-3xl'}`}>
+    <div className={`relative overflow-hidden rounded-3xl ${fullWidth ? 'shadow-[0_7px_0_#7f1212,0_20px_26px_-14px_rgba(80,10,10,0.6)]' : ''}`}>
       <div aria-hidden className="absolute inset-0 bg-gradient-to-r from-[#c81e1e] via-[#dc2626] to-[#c81e1e]" />
       <div aria-hidden className="noise absolute inset-0" />
-      <div className={fullWidth ? 'relative mx-auto w-full max-w-7xl px-4 py-7 sm:py-9' : 'relative px-6 py-10 sm:px-14 sm:py-14'}>
+      <div className={fullWidth ? 'relative px-5 py-6 sm:px-8 sm:py-8' : 'relative px-6 py-10 sm:px-14 sm:py-14'}>
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-6">
             <div className="relative hidden shrink-0 sm:block">

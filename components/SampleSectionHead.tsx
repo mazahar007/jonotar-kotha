@@ -83,7 +83,7 @@ export default function SampleSectionHead({
             <span className="text-gradient">{gradient}</span>
           </h2>
         </div>
-        {action ? <div className="shrink-0">{action}</div> : null}
+        {action ? <div className="jk-headact relative shrink-0">{action}</div> : null}
       </div>
       {subtext ? <p className={`mt-1.5 line-clamp-2 text-[15px] leading-relaxed text-ink-soft sm:line-clamp-none sm:text-base ${centered ? 'mx-auto max-w-lg' : 'max-w-2xl'}`}>{subtext}</p> : null}
     </div>

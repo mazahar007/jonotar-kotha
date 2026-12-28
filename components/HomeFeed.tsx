@@ -3,23 +3,29 @@
 import type { Category, Report, Volunteer } from '@/lib/types';
 import { DEFAULT_HOME_SECTIONS, isCustom, sectionLook, type HomeSectionConfig, type SectionLook } from '@/lib/home-sections';
 import { SectionHeadContext } from './SectionHeadContext';
-import HomeReportsSection from './HomeReportsSection';
 import CustomHomeSection from './CustomHomeSection';
 import type { EmergencyNumber } from '@/lib/settings';
-import CommunityBoards from './CommunityBoards';
 import EmergencyBanner from './EmergencyBanner';
-import HomeMemberSections, { HomeSurveySection } from './HomeMemberSections';
-import HomeServicesSection from './HomeServicesSection';
-import HomeSocialSection from './HomeSocialSection';
-import HomeBazarSection from './HomeBazarSection';
-import HomeListingsSection from './HomeListingsSection';
-import HomeWeatherSection from './HomeWeatherSection';
-import HomeSection from './HomeSection';
+import HomeSection, { Ghat } from './HomeSection';
 import HomeStatsStrip from './HomeStatsStrip';
-import RoadsExplorer from './RoadsExplorer';
-import SafetyScoreSection from './SafetyScoreSection';
 import SampleSectionHead from './SampleSectionHead';
 import SiteFooter from './SiteFooter';
+import Near from './Near';
+
+// Each section's code and data arrive when the reader gets near it; its heading is there from the start.
+const load = {
+  reports: () => import('./HomeReportsSection'),
+  boards: () => import('./CommunityBoards'),
+  people: () => import('./HomeMemberSections'),
+  survey: () => import('./HomeMemberSections').then((m) => ({ default: m.HomeSurveySection })),
+  services: () => import('./HomeServicesSection'),
+  social: () => import('./HomeSocialSection'),
+  bazar: () => import('./HomeBazarSection'),
+  listings: () => import('./HomeListingsSection'),
+  weather: () => import('./HomeWeatherSection'),
+  roads: () => import('./RoadsExplorer'),
+  safety: () => import('./SafetyScoreSection'),
+};
 
 /**
  * Every home section below the hero, in the order set in admin → হোম সেকশন
@@ -52,8 +58,11 @@ export default function HomeFeed({
     .map((sec) => {
       if (sec.key === 'emergency') {
         return (
-          <section key={sec.key} className="section-fullbleed relative">
+          <section key={sec.key} id="ghat-emergency" className="relative scroll-mt-24 pb-6">
+            <Ghat stop="emergency" at={0.6} />
+            <div className="mx-auto w-full max-w-7xl px-4">
             <EmergencyBanner numbers={emergencyNumbers} fullWidth title={sec.title} text={sec.subtext} buttonText={sec.button_text} buttonLink={sec.button_link} />
+            </div>
           </section>
         );
       }
@@ -67,7 +76,7 @@ export default function HomeFeed({
           {sec.key === 'people' ? (
             body
           ) : (
-            <HomeSection orb={look.orb} tone={look.tone} band={look.band} fadeTop={i === 0}>
+            <HomeSection stop={sec.key} at={i % 2 ? 0.34 : 0.66} beside={BESIDE.has(sec.key)}>
               {body}
             </HomeSection>
           )}
@@ -78,10 +87,14 @@ export default function HomeFeed({
   return (
     <>
       {blocks}
+      <Ghat stop="sea" className="h-[190px] sm:h-[230px]" />
       <SiteFooter siteName={siteName} numbers={emergencyNumbers} footerText={footerText} blurb={footerBlurb} />
     </>
   );
 }
+
+/** sections whose heading stands alone on the left, so the scene can stand beside it on wide screens */
+const BESIDE = new Set<string>(['survey', 'reports', 'weather', 'services', 'social', 'bazar', 'jobs', 'agro', 'travel']);
 
 function renderSection(
   sec: HomeSectionConfig,
@@ -89,29 +102,29 @@ function renderSection(
 ) {
   switch (sec.key) {
     case 'survey':
-      return <HomeSurveySection />;
+      return <Near h={[883, 576]} load={load.survey} />;
     case 'reports':
-      return <HomeReportsSection categories={d.categories} reports={d.reports} />;
+      return <Near h={[587, 552]} load={load.reports} with={{ categories: d.categories, reports: d.reports }} />;
     case 'weather':
-      return <HomeWeatherSection />;
+      return <Near h={[420, 330]} load={load.weather} />;
     case 'safety':
-      return <SafetyScoreSection />;
+      return <Near h={[674, 546]} load={load.safety} />;
     case 'services':
-      return <HomeServicesSection />;
+      return <Near h={[954, 552]} load={load.services} />;
     case 'roads':
-      return <RoadsExplorer variant="home" />;
+      return <Near h={[689, 489]} load={load.roads} with={{ variant: 'home' }} />;
     case 'social':
-      return <HomeSocialSection />;
+      return <Near h={[557, 749]} load={load.social} />;
     case 'bazar':
-      return <HomeBazarSection />;
+      return <Near h={[481, 349]} load={load.bazar} />;
     case 'jobs':
-      return <HomeListingsSection kind="job" />;
+      return <Near h={[366, 302]} load={load.listings} with={{ kind: 'job' }} />;
     case 'agro':
-      return <HomeListingsSection kind="agro" />;
+      return <Near h={[955, 811]} load={load.listings} with={{ kind: 'agro' }} />;
     case 'travel':
-      return <HomeListingsSection kind="travel" />;
+      return <Near h={[375, 334]} load={load.listings} with={{ kind: 'travel' }} />;
     case 'people':
-      return <HomeMemberSections look={d.look} />;
+      return <Near load={load.people} with={{ look: d.look }} bare />;
     case 'community':
       return (
         // lg: 2×2 grid so the leaderboard box matches the stats box; phones stack in DOM order
@@ -122,7 +135,7 @@ function renderSection(
           <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:[&>*]:h-full">
             <HomeStatsStrip reports={d.reports} volunteers={d.volunteers} grid />
           </div>
-          <CommunityBoards volunteers={d.volunteers} />
+          <Near load={load.boards} with={{ volunteers: d.volunteers }} bare />
         </div>
       );
     default:

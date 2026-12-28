@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from './WarmLink';
 import type { ReactNode } from 'react';
 import type { Service, ServiceIcon, Tone } from '@/lib/services-catalog';
 import * as I from '../icons';

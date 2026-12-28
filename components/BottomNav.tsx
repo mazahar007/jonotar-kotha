@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import WarmLink from './ui/WarmLink';
 import { usePathname } from 'next/navigation';
 import { useEffect, useState, type ReactNode } from 'react';
 import { IconDroplet, IconGrid, IconHome, IconUser } from './icons';
@@ -29,11 +30,11 @@ export default function BottomNav() {
   const tab = ({ href, label, Icon }: (typeof RIGHT)[number]) => {
     const on = (pending ?? pathname) === href;
     return (
-      <Link key={href} href={href} onClick={() => pathname !== href && setPending(href)} aria-busy={pending === href || undefined} aria-current={on ? 'page' : undefined} className="min-w-0 flex-1">
+      <WarmLink key={href} href={href} onClick={() => pathname !== href && setPending(href)} aria-busy={pending === href || undefined} aria-current={on ? 'page' : undefined} className="min-w-0 flex-1">
         <Face on={on} label={label}>
           {pending === href ? <span className="h-6 w-6 animate-spin rounded-full border-[3px] border-brand border-t-transparent" /> : <Icon className="h-6 w-6" />}
         </Face>
-      </Link>
+      </WarmLink>
     );
   };
   return (

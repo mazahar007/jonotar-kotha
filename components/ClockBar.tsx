@@ -42,19 +42,20 @@ export default function ClockBar() {
     return () => clearInterval(t);
   }, []);
 
-  const show = !hidden && on && now !== null;
+  const show = !hidden && on;
   useEffect(() => {
     document.documentElement.style.setProperty('--clock-h', show ? BAR_H : '0px');
     return () => document.documentElement.style.setProperty('--clock-h', '0px');
   }, [show]);
 
-  if (!show || !now) return null;
+  if (!show) return null;
   const tz = 'Asia/Dhaka';
-  const date = new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })
+  // the server doesn't know the reader's second: the bar comes first, its numbers a moment later
+  const date = !now ? '' : new Intl.DateTimeFormat('en-GB', { timeZone: tz, weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' })
     .format(now)
     .replace(/,/g, '')
     .toUpperCase();
-  const time = new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(now);
+  const time = !now ? '' : new Intl.DateTimeFormat('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).format(now);
   const dateLabel = date.replace(/^(\w+) /, '$1, ');
   return (
     <div

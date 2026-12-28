@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from './ui/WarmLink';
 import { usePathname } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useState } from 'react';

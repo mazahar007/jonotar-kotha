@@ -2,7 +2,8 @@
 
 import dynamic from 'next/dynamic';
 import { useMemo, useState } from 'react';
-import HomeTown from './HomeTown';
+import { Ghat } from './HomeSection';
+import { RiverSwitch } from './river/River';
 import ServiceTile, { Tile } from './ui/ServiceTile';
 import { IconGrid } from './icons';
 import { homeOrder, servicesFrom } from '@/lib/services-catalog';
@@ -30,7 +31,12 @@ export default function HomeStart() {
           <span className="text-[13px] font-semibold leading-tight text-ink">সব সেবা</span>
         </button>
       </nav>
-      <HomeTown services={list} className="order-3 min-w-0 self-center lg:order-2" />
+      <div className="order-3 flex min-w-0 justify-end lg:relative lg:order-2 lg:block">
+        <Ghat stop="hero" className="hidden lg:block lg:!h-full lg:min-h-[420px]" />
+        <div className="lg:absolute lg:right-0 lg:top-0">
+          <RiverSwitch />
+        </div>
+      </div>
       {all && <ServicesSheet onClose={() => setAll(false)} />}
     </>
   );
