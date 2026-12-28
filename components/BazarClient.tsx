@@ -166,8 +166,7 @@ export default function BazarClient() {
         <SectionHeader
           as="h1"
           gradient
-          icon={<IconBasket className="h-7 w-7" />}
-          tileClassName="bg-gradient-to-br from-[#2bb673] to-[#0a7a4b] text-white"
+          mark={['bazar', 'green']}
           title="আজকের বাজারদর"
           subtitle="চাল, ডাল, তেল, পেঁয়াজ, ডিম, মাছ-মাংসের দাম — এলাকার মানুষের জানানো, বাজার অনুযায়ী।"
           action={

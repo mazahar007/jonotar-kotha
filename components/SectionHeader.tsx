@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { IconChevronRight } from './icons';
+import { Tile } from './ui/ServiceTile';
+import type { ServiceIcon, Tone } from '@/lib/services-catalog';
 
 /**
  * Shared section header: icon in a colored rounded tile + BIG title +
@@ -17,8 +19,11 @@ export default function SectionHeader({
   as = 'h2',
   className = '',
   gradient = false,
+  mark,
 }: {
-  icon: ReactNode;
+  icon?: ReactNode;
+  /** the section's own icon and colour, the same as in the home grid and the menu */
+  mark?: [ServiceIcon, Tone];
   tileClassName?: string;
   title: string;
   subtitle?: ReactNode;
@@ -46,9 +51,11 @@ export default function SectionHeader({
           <div className="min-w-0">
             {/* icon beside the title at every width, so the list itself starts higher */}
             <div className="flex items-center gap-3 sm:gap-4">
-              <span className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl sm:h-14 sm:w-14 ${tileClassName}`}>
-                {icon}
-              </span>
+              {mark ? (
+                <Tile icon={mark[0]} tone={mark[1]} size="lg" />
+              ) : (
+                <span className={`inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-[18px] ${tileClassName}`}>{icon}</span>
+              )}
               <h1
                 className={`min-w-0 font-bold tracking-tight text-ink ${
                   long ? 'text-xl leading-[var(--head-lh)] sm:text-3xl' : 'text-[1.75rem] leading-[var(--head-lh)] sm:text-[2.6rem]'

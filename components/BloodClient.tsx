@@ -60,8 +60,7 @@ export default function BloodClient({ donors }: { donors: BloodDonor[] }) {
         <SectionHeader
           gradient
           as="h1"
-          icon={<IconDroplet className="h-6 w-6" />}
-          tileClassName="bg-red-100 text-brand"
+          mark={['blood', 'red']}
           title="রক্তদাতা এখনই"
           subtitle={
             <>

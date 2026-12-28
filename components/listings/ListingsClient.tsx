@@ -9,6 +9,7 @@ import AreaFilter, { NO_AREA } from './AreaFilter';
 import { useAreaDefault } from './useAreaDefault';
 import ListingCard, { ListingDetail } from './ListingCard';
 import ListingForm from './ListingForm';
+import type { ServiceIcon, Tone } from '@/lib/services-catalog';
 import AgroHubTop, { AgroTiles } from '../agro/AgroHubTop';
 import TravelTabs from '../travel/TravelTabs';
 import { bnNum } from '@/lib/time';
@@ -17,6 +18,8 @@ import { KINDS, type Listing, type ListingKind, type ListingPage } from '@/lib/l
 
 const PAGE_SIZE = 15;
 
+/** the section's icon, as in the home grid */
+const MARK: Partial<Record<ListingKind, [ServiceIcon, Tone]>> = { job: ['job', 'violet'], agro: ['agro', 'green'], travel: ['travel', 'teal'] };
 const TILE: Record<ListingKind, string> = {
   job: 'bg-sky-500/15 text-sky-300',
   agro: 'bg-emerald-500/15 text-emerald-300',
@@ -164,6 +167,7 @@ export default function ListingsClient({
         <SectionHeader
           as="h1"
           gradient
+          mark={emoji ? undefined : MARK[kind]}
           icon={
             <span className="text-2xl" aria-hidden>
               {emoji ?? cfg.emoji}

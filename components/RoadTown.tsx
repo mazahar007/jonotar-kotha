@@ -56,7 +56,7 @@ export default function RoadTown({ roads }: { roads: Road[] }) {
   };
 
   return (
-    <section className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-6" data-testid="road-town" aria-label="রাস্তার থ্রিডি শহর">
+    <section className="grid gap-4 lg:gap-6 lg:has-[canvas]:grid-cols-[minmax(0,1fr)_360px]" data-testid="road-town" aria-label="রাস্তার থ্রিডি শহর">
       <div className="min-w-0">
         <Scene3D
           load={load}
@@ -87,13 +87,13 @@ export default function RoadTown({ roads }: { roads: Road[] }) {
           }
         />
       </div>
-      <div className="min-w-0 lg:pt-11" data-testid="road-town-side">
+      <div className="min-w-0 lg:[:has(canvas)>&]:pt-11" data-testid="road-town-side">
         {picked ? (
           <RoadCard key={picked.id} road={picked} />
         ) : (
           <div className="rounded-3xl bg-overlay p-5">
             <h2 className="text-lg font-bold leading-snug text-ink">আগে যেগুলো জানা দরকার</h2>
-            <ul className="mt-3 space-y-1">
+            <ul className="mt-3 grid gap-1 lg:grid-cols-3 lg:[section:has(canvas)_&]:grid-cols-1">
               {sorted.slice(0, 6).map((r, i) => (
                 <li key={r.id}>
                   <button

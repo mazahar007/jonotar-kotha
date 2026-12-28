@@ -411,8 +411,7 @@ export default function HealthClient() {
         <SectionHeader
           as="h1"
           gradient
-          icon={<IconHospital className="h-7 w-7" />}
-          tileClassName="bg-gradient-to-br from-[#f8707a] to-[#d02a3c] text-white"
+          mark={['health', 'red']}
           title="স্বাস্থ্য সেবা"
           subtitle="হাসপাতাল, ডাক্তারের চেম্বার, টেস্টের খরচ, রাতে খোলা ফার্মেসি আর অ্যাম্বুলেন্স। খরচ ও সময় আনুমানিক, যাওয়ার আগে ফোন করে নিশ্চিত হোন।"
           action={

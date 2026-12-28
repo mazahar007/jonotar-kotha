@@ -16,8 +16,7 @@ export default function RoadsPage() {
         <SectionHeader
           gradient
           as="h1"
-          icon={<IconRoute className="h-6 w-6" />}
-          tileClassName="bg-orange-500/15 text-orange-300"
+          mark={['road', 'amber']}
           title="রোড ও মোড়ের অবস্থা"
           subtitle="রাস্তা ও গুরুত্বপূর্ণ মোড়ের লাইভ অবস্থা"
         />

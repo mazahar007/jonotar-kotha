@@ -9,7 +9,7 @@ import { useMember } from '@/lib/member';
 import { SOCIAL_CATEGORIES, type SocialCategory, type SocialPost } from '@/lib/social';
 import { bnNum } from '@/lib/time';
 import DistrictPicker, { type DistrictValue } from './DistrictPicker';
-import { IconMegaphone, IconX } from './icons';
+import { IconX } from './icons';
 import SocialLightbox from './SocialLightbox';
 import SocialPostCard from './SocialPostCard';
 import SocialSubmitForm from './SocialSubmitForm';
@@ -104,8 +104,7 @@ export default function SocialFeedClient() {
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
         <SectionHeader
           as="h1"
-          icon={<IconMegaphone className="h-6 w-6" />}
-          tileClassName="bg-blue-500/15 text-blue-300"
+          mark={['social', 'blue']}
           title="সোশ্যাল মিডিয়া লাইভ পোস্ট"
           subtitle="ট্রেন আপডেট, তথ্য জানতে চাওয়া, রক্তের প্রয়োজন — এলাকার ফেসবুক গ্রুপ ও পেজের গুরুত্বপূর্ণ আর ভাইরাল পোস্টগুলো এক জায়গায়।"
           action={

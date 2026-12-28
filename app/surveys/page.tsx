@@ -35,8 +35,7 @@ export default function SurveysPage() {
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
         <SectionHeader
           as="h1"
-          icon={<IconCheck className="h-6 w-6" />}
-          tileClassName="bg-violet-500/15 text-violet-300"
+          mark={['poll', 'violet']}
           title="এলাকার জরিপ"
           subtitle="আপনার নিজ এলাকার প্রশ্নে মত দিন — প্রতিটি জরিপে একজন সদস্য একবারই ভোট দিতে পারেন।"
           action={
