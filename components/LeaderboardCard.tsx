@@ -30,7 +30,7 @@ export default function LeaderboardCard({
   rows: LeaderRow[];
 }) {
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-line bg-overlay p-6 transition-all duration-300 hover:border-line-strong">
+    <div className="flex h-full flex-col jk-card p-5 sm:p-6 transition-all duration-300 hover:border-line-strong">
       <div className="mb-5 flex items-center gap-3">
         <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tile}`}>
           <Icon className="h-5 w-5" />

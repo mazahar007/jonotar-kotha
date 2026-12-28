@@ -54,7 +54,7 @@ export default function Sheet({ title, onClose, children, footer, wide = false, 
             <IconX className="h-5 w-5" />
           </button>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">{children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto pt-1 overscroll-contain px-5 pb-5">{children}</div>
         {footer && <div className="shrink-0 border-t border-line bg-surface px-5 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3">{footer}</div>}
       </div>
     </div>,

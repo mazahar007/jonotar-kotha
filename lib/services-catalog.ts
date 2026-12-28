@@ -81,6 +81,9 @@ const SEARCHABLE: (Omit<Service, 'hint'> & { needs: string; url: (q: string) => 
   { href: '/reports', needs: '/reports', label: 'রিপোর্টে', icon: 'report', tone: 'blue', url: (q) => `/reports?q=${q}` },
 ];
 
+/** Everyday goods: "আলু" typed on the home page means its price, not a hospital of that name. */
+const GOODS = 'চাল ডাল তেল পেঁয়াজ পেয়াজ আলু ডিম চিনি লবণ আটা ময়দা মাছ মাংস মুরগি গরু ইলিশ রুই দুধ রসুন আদা মরিচ টমেটো বেগুন সবজি জিরা হলুদ ধান গম পাট ভুট্টা rice dal oil onion potato egg sugar salt fish chicken beef milk garlic ginger chili alu dim chal tel peyaj'.split(' ');
+
 /** Shortcuts inside a section that people ask for by name. */
 const DEEP: (Service & { needs: string; words: string })[] = [
   { href: '/health?tab=doctors', needs: '/health', label: 'ডাক্তারের চেম্বার', hint: 'কে কোথায়, কখন বসেন', icon: 'doctor', tone: 'blue', words: 'ডাক্তার চেম্বার বিশেষজ্ঞ doctor daktar' },
@@ -107,5 +110,9 @@ export function searchServices(q: string, nav: NavItem[] = DEFAULT_NAV): Hits {
     ...list.filter((s) => match([s.label, metaOf(s.href)?.words])),
   ].slice(0, 5);
   const e = encodeURIComponent(t.slice(0, 60));
-  return { services, lookups: SEARCHABLE.filter((x) => on.has(x.needs)).map((x) => ({ href: x.url(e), label: x.label, icon: x.icon, tone: x.tone })) };
+  const words = t.toLowerCase().normalize('NFC').split(/[\s,।]+/);
+  const goods = GOODS.some((g) => words.includes(g.normalize('NFC')));
+  const at = SEARCHABLE.filter((x) => on.has(x.needs));
+  const order = goods ? [...at.filter((x) => x.needs === '/bazar'), ...at.filter((x) => x.needs === '/agro'), ...at.filter((x) => x.needs !== '/bazar' && x.needs !== '/agro')] : at;
+  return { services, lookups: order.map((x) => ({ href: x.url(e), label: x.label, icon: x.icon, tone: x.tone })) };
 }

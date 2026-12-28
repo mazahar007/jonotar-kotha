@@ -26,7 +26,7 @@ export default function HomeStatsStrip({
     { value: volunteers.length, unit: ' জন', label: 'স্বেচ্ছাসেবক', sub: 'এলাকার পাশে আছেন', Icon: IconUsers, tile: 'bg-amber-500/10 text-amber-400', unitCls: 'text-amber-400' },
   ];
   return (
-    <div className={`relative overflow-hidden rounded-3xl border border-line bg-overlay ${grid ? 'h-full' : ''}`}>
+    <div className={`relative overflow-hidden jk-card ${grid ? 'h-full' : ''}`}>
       <div aria-hidden className="pointer-events-none absolute inset-0 bg-gradient-to-br from-brand/[0.04] via-transparent to-brand-dark/[0.04]" />
       <dl className={`relative grid grid-cols-2 ${grid ? 'h-full grid-rows-2' : 'lg:grid-cols-4'}`}>
         {stats.map(({ value, unit, label, sub, Icon, tile, unitCls }, i) => (
