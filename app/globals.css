@@ -1129,53 +1129,64 @@ body { padding-top: var(--clock-h); }
    The page is the land. Cards are slabs lying on it, seen from the
    same side as the houses and boats, and sink when pressed.
    ============================================================ */
-.jk-river {
-  --land: #e4f2df;
+.jk-land {
+  --bg: #e4f2df;
+  --bg-alt: #d9ecd3;
   --land2: #d9ecd3;
   --water: #a5d8f0;
   --bank: #efe0b8;
   --slab: #c3d3c4;
   --ink-soft: #3f4c5f;
-  background-color: var(--land);
-  background-image: linear-gradient(var(--land), var(--land)), repeating-linear-gradient(115deg, transparent 0 46px, var(--land2) 46px 92px);
-  background-image: repeating-linear-gradient(115deg, transparent 0 70px, color-mix(in srgb, var(--land2) 60%, transparent) 70px 140px);
+  --glass-bg: rgba(255, 255, 255, 0.86);
+  --color-cream: var(--bg);
+  --color-cream-dark: var(--bg-alt);
+  --color-ink-soft: var(--ink-soft);
 }
-.dark .jk-river {
-  --land: #11283a;
+.dark .jk-land {
+  --bg: #11283a;
+  --bg-alt: #143044;
   --land2: #143044;
   --water: #1b456c;
   --bank: #3a4552;
   --slab: #0a1724;
   --ink-soft: #c2cde0;
+  --glass-bg: rgba(19, 32, 52, 0.84);
+  --color-cream: var(--bg);
+  --color-cream-dark: var(--bg-alt);
+  --color-ink-soft: var(--ink-soft);
 }
-.jk-river .jk-card {
+/* the ground itself: soft field stripes */
+.jk-land {
+  background-image: repeating-linear-gradient(115deg, transparent 0 70px, color-mix(in srgb, var(--land2) 60%, transparent) 70px 140px);
+}
+.jk-land .jk-card {
   border-color: transparent;
   box-shadow: inset 0 0 0 1px var(--line), 0 6px 0 var(--slab), 0 18px 24px -14px rgba(8, 30, 40, 0.45);
 }
-.jk-river a.jk-card,
-.jk-river button.jk-card,
-.jk-river .jk-card-tap {
+.jk-land a.jk-card,
+.jk-land button.jk-card,
+.jk-land .jk-card-tap {
   transition: transform 0.16s, box-shadow 0.16s;
 }
 @media (hover: hover) {
-  .jk-river a.jk-card:hover,
-  .jk-river button.jk-card:hover,
-  .jk-river .jk-card-tap:hover {
+  .jk-land a.jk-card:hover,
+  .jk-land button.jk-card:hover,
+  .jk-land .jk-card-tap:hover {
     transform: translateY(-3px);
     box-shadow: inset 0 0 0 1px rgba(59, 130, 246, 0.5), 0 9px 0 var(--slab), 0 24px 28px -14px rgba(8, 30, 40, 0.5);
   }
 }
-.jk-river a.jk-card:active,
-.jk-river button.jk-card:active {
+.jk-land a.jk-card:active,
+.jk-land button.jk-card:active {
   transform: translateY(5px);
   box-shadow: inset 0 0 0 1px var(--line), 0 1px 0 var(--slab), 0 6px 10px -6px rgba(8, 30, 40, 0.4);
 }
-.jk-river .jk-tile[data-tone] {
+.jk-land .jk-tile[data-tone] {
   box-shadow: 0 5px 0 color-mix(in srgb, var(--t2, #334155) 62%, #04121f), 0 12px 14px -8px rgba(8, 30, 40, 0.5);
 }
 /* a heading's link can stand over a scene, so it brings its own ground */
-.jk-river .jk-headact > a,
-.jk-river .jk-headact > button {
+.jk-land .jk-headact > a,
+.jk-land .jk-headact > button {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -1184,3 +1195,41 @@ body { padding-top: var(--clock-h); }
 }
 [data-near] { min-height: var(--h); }
 @media (min-width: 1024px) { [data-near] { min-height: var(--hl); } }
+
+/* the ground reaches the edges of the screen on every public page */
+html:has(.jk-land),
+body:has(.jk-land) { background-color: #e4f2df; }
+body.has-bottom-nav:has(.jk-land) { background-image: linear-gradient(#8accea, #8accea); background-size: 100% 140px; background-repeat: no-repeat; background-position: bottom; }
+.dark body.has-bottom-nav:has(.jk-land) { background-image: linear-gradient(#0d2743, #0d2743); }
+html.dark:has(.jk-land),
+.dark body:has(.jk-land) { background-color: #11283a; }
+/* phones: 16px in every field, or iPhones zoom the page when the keyboard opens */
+@media (max-width: 1023px), (pointer: coarse) {
+  .jk-land :is(input, select, textarea):not([type='checkbox'], [type='radio'], [type='range']) { font-size: 16px; }
+}
+.jk-land .site-footer {
+  background: linear-gradient(180deg, #a5d8f0 0%, #8accea 100%);
+}
+.jk-land .site-footer::before { content: none; }
+.dark .jk-land .site-footer {
+  background: linear-gradient(180deg, #1b456c 0%, #0d2743 100%);
+}
+.jk-land .text-brand { color: var(--chip-blue-tx); }
+.jk-land summary.min-h-8 { min-height: 44px; padding-block: 8px; }
+.jk-land .leaflet-touch .leaflet-bar a, .jk-land .leaflet-bar a { width: 42px; height: 42px; line-height: 42px; }
+/* a phone held sideways has little height: the menu scrolls away and the bottom bar gets thin */
+@media (max-height: 480px) and (orientation: landscape) {
+  .jk-land header.sticky { position: relative; top: 0; } .jk-land header.fixed { position: absolute; top: 0; }
+  .jk-land .sticky:not(header) { top: var(--clock-h); }
+  nav[aria-label='মূল মেনু'] { left: auto; right: 0; top: var(--clock-h); bottom: 0; width: calc(72px + env(safe-area-inset-right)); border-top: 0; border-left: 1px solid var(--line); padding: 0 env(safe-area-inset-right) 0 0; }
+  nav[aria-label='মূল মেনু'] > * { flex-direction: column; height: 100%; justify-content: space-evenly; }
+  nav[aria-label='মূল মেনু'] a[href='/sos'] { margin: 0; height: 50px; width: 50px; font-size: 14px; }
+  .section-fullbleed, .hero-fullbleed { margin-inline: 0; }
+  body:has(nav[aria-label='মূল মেনু']) { padding-right: calc(72px + env(safe-area-inset-right)); padding-bottom: 0 !important; }
+}
+/* the keyboard is open: the bottom bar steps aside so the field stays in view */
+@media (max-width: 1023px) {
+  body:has(.jk-land :is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), textarea):focus) nav[aria-label='মূল মেনু'] { transform: translateY(130%); }
+}
+/* a long name or link inside a grid never widens the page */
+.jk-land .grid > * { min-width: 0; }

@@ -39,8 +39,7 @@ export default function AmarElakaPage() {
         <SectionHeader
           gradient
           as="h1"
-          icon={<IconUsers className="h-6 w-6" />}
-          tileClassName="bg-emerald-500/15 text-emerald-300"
+          mark={['people', 'teal']}
           title="আমার এলাকার মানুষ"
           subtitle="নিজ এলাকার কে কোথায় আছেন"
         />

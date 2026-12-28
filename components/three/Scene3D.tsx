@@ -190,7 +190,7 @@ export default function Scene3D<D>({
             {(['3d', 'flat'] as const).map((k) => {
               const on = k === 'flat' ? flatOn : !flatOn;
               return (
-                <button key={k} type="button" aria-pressed={on} onClick={() => choose(k)} className={`min-h-9 rounded-full px-3.5 text-xs font-bold transition ${on ? 'bg-ink text-[var(--bg)]' : 'text-ink-soft hover:text-ink'}`}>
+                <button key={k} type="button" aria-pressed={on} onClick={() => choose(k)} className={`min-h-11 rounded-full px-4 text-xs font-bold transition ${on ? 'bg-ink text-[var(--bg)]' : 'text-ink-soft hover:text-ink'}`}>
                   {k === '3d' ? 'থ্রিডি' : 'সাধারণ'}
                 </button>
               );

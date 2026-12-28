@@ -238,8 +238,7 @@ function SubmitForm() {
       <SectionHeader
         gradient
         as="h1"
-        icon={<IconRoute className="h-6 w-6" />}
-        tileClassName="bg-orange-500/15 text-orange-300"
+        mark={['road', 'amber']}
         title="অবস্থা জানান"
         subtitle="কোন জায়গার কী অবস্থা — সবাইকে জানান"
       />

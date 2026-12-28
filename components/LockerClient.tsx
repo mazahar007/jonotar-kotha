@@ -15,8 +15,7 @@ export default function LockerClient({ items }: { items: EvidenceItem[] }) {
         <SectionHeader
           gradient
           as="h1"
-          icon={<IconLock className="h-6 w-6" />}
-          tileClassName="btn-gradient text-white"
+          mark={['lock', 'slate']}
           title="প্রমাণ লকার"
           subtitle="গোপন প্রমাণ নিরাপদে সংরক্ষণ করুন"
           action={

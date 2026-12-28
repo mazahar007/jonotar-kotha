@@ -190,7 +190,7 @@ export default function AreaScopeBar({ scope, compact = false, noun = 'রিপ
       )}
 
       {!open && scope.changed && scope.homeArea && (
-        <button type="button" onClick={scope.reset} className="mt-2.5 text-[13px] font-bold text-brand underline underline-offset-2" data-testid="area-scope-reset">
+        <button type="button" onClick={scope.reset} className="mt-1 min-h-11 text-[13px] font-bold text-brand underline underline-offset-2" data-testid="area-scope-reset">
           ↩︎ আমার এলাকায় ফিরুন ({scope.homeLabel})
         </button>
       )}

@@ -7,18 +7,18 @@ import { IconWifi } from '@/components/icons';
  */
 export default function OfflinePage() {
   return (
-    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center bg-cream px-6 text-center">
-      <span className="flex h-20 w-20 items-center justify-center rounded-full bg-surface text-red-400">
+    <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center px-6 text-center">
+      <span className="flex h-20 w-20 items-center justify-center rounded-3xl jk-card text-red-400">
         <IconWifi className="h-10 w-10" />
       </span>
       <h1 className="mt-6 text-2xl font-bold text-ink">ইন্টারনেট নেই</h1>
-      <p className="mt-3 text-sm leading-relaxed text-ink-soft">
+      <p className="mt-3 text-base leading-relaxed text-ink-soft">
         আপনার ডিভাইস অফলাইনে আছে — কিছু তথ্য ক্যাশ থেকে দেখানো হচ্ছে।
         সংযোগ ফিরলে পেজটি আবার লোড করুন।
       </p>
       <Link
         href="/"
-        className="mt-6 flex min-h-11 items-center justify-center rounded-2xl bg-red-500 px-6 text-sm font-bold text-white"
+        className="mt-6 flex min-h-12 items-center justify-center rounded-2xl bg-red-500 px-6 text-sm font-bold text-white"
       >
         আবার চেষ্টা করুন
       </Link>

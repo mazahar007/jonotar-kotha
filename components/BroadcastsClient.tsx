@@ -61,8 +61,7 @@ export default function BroadcastsClient() {
       <section className="space-y-4">
         <SectionHeader
           as="h1"
-          icon={<IconAlert className="h-6 w-6" />}
-          tileClassName="bg-red-500/15 text-red-300"
+          mark={['alert', 'amber']}
           title="জরুরি ঘোষণা"
           subtitle="আপনার এলাকার সক্রিয় সতর্কবার্তা — এলাকা বেছে নিয়ে দেখুন"
         />
@@ -84,10 +83,10 @@ export default function BroadcastsClient() {
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-overlay-strong">
                 <IconAlert className="h-5 w-5" />
               </span>
-              <span className="flex min-h-11 flex-1 items-center gap-2">
+              <span className="flex min-h-11 min-w-0 flex-1 items-center gap-2">
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-bold">{b.title}</span>
-                  <span className="block truncate text-[13px] text-white/85">{b.body}</span>
+                  <span className="line-clamp-2 text-sm leading-snug text-white">{b.body}</span>
                 </span>
                 <IconChevronRight className="h-5 w-5 shrink-0" />
               </span>

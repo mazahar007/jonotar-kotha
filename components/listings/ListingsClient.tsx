@@ -160,7 +160,7 @@ export default function ListingsClient({
     <>
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4" data-testid={`listings-${kind}`}>
         {backTo && (
-          <Link href={backTo.href} className="mb-2 inline-flex items-center gap-1 text-sm font-bold text-brand">
+          <Link href={backTo.href} className="mb-1 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand">
             ← {backTo.label}
           </Link>
         )}

@@ -108,10 +108,10 @@ export default function BookingsClient() {
   return (
     <>
       <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-4 lg:pb-12" data-testid="agro-bookings">
-        <Link href="/agro" className="mb-2 inline-flex items-center gap-1 text-sm font-bold text-brand">
+        <Link href="/agro" className="mb-1 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand">
           ← এগ্রো বিজনেস হাব
         </Link>
-        <SectionHeader as="h1" gradient icon={<span className="text-2xl">🗓️</span>} tileClassName="bg-emerald-500/15 text-emerald-300" title="আমার বুকিং" subtitle="যন্ত্র ভাড়ার অনুরোধ — আপনার পাঠানো আর আপনার যন্ত্রে আসা। নিশ্চিত করলে দুই পক্ষই নোটিফিকেশন পান।" />
+        <SectionHeader as="h1" gradient mark={['agro', 'green']} title="আমার বুকিং" subtitle="যন্ত্র ভাড়ার অনুরোধ — আপনার পাঠানো আর আপনার যন্ত্রে আসা। নিশ্চিত করলে দুই পক্ষই নোটিফিকেশন পান।" />
         {!member ? (
           <div className="mt-6 rounded-3xl border border-dashed border-line p-8 text-center">
             <p className="text-3xl" aria-hidden>🔐</p>

@@ -43,10 +43,10 @@ export default function JobsDesk() {
   return (
     <>
       <main className="mx-auto w-full max-w-6xl px-4 pb-28 pt-4 lg:pb-12" data-testid="jobs-desk">
-        <Link href="/jobs" className="mb-2 inline-flex items-center gap-1 text-sm font-bold text-brand">
+        <Link href="/jobs" className="mb-1 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand">
           ← চাকরির বাজার
         </Link>
-        <SectionHeader as="h1" gradient icon={<span className="text-2xl">🧾</span>} tileClassName="bg-sky-500/15 text-sky-300" title="আমার চাকরির ডেস্ক" subtitle="প্রোফাইল একবার বানান, এক ক্লিকে আবেদন করুন — অবস্থা আর বার্তা এখানেই দেখুন।" />
+        <SectionHeader as="h1" gradient mark={['job', 'violet']} title="আমার চাকরির ডেস্ক" subtitle="প্রোফাইল একবার বানান, এক ক্লিকে আবেদন করুন — অবস্থা আর বার্তা এখানেই দেখুন।" />
         {!member ? (
           <div className="mt-6 rounded-3xl border border-dashed border-line p-8 text-center">
             <p className="text-3xl" aria-hidden>🔐</p>

@@ -188,8 +188,8 @@ export default function ReportForm({ embedded = false, onViewReports }: { embedd
                 <button
                   key={c}
                   onClick={() => setCategory(c)}
-                  className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
-                    category === c ? 'bg-brand text-white' : 'bg-surface text-ink-soft shadow-sm lg:bg-cream'
+                  className={`min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
+                    category === c ? 'bg-brand text-white' : 'bg-surface text-ink-soft shadow-sm ring-1 ring-inset ring-[color:var(--line-strong)]'
                   }`}
                 >
                   {c}
@@ -210,7 +210,7 @@ export default function ReportForm({ embedded = false, onViewReports }: { embedd
           </div>
 
           {/* Administrative location — বিভাগ → জেলা → উপজেলা → থানা → ইউনিয়ন */}
-          <div className="jk-card p-4 shadow-sm lg:bg-cream lg:shadow-none">
+          <div className="jk-card p-4 shadow-sm ring-1 ring-inset ring-[color:var(--line-strong)] lg:shadow-none">
             <p className="mb-3 text-sm font-bold text-ink">এলাকা নির্বাচন করুন</p>
             <LocationPicker value={location} onChange={setLocation} />
           </div>
@@ -223,7 +223,7 @@ export default function ReportForm({ embedded = false, onViewReports }: { embedd
 
           <button
             onClick={() => setAnonymous(!anonymous)}
-            className="jk-card flex w-full items-center justify-between p-4 shadow-sm lg:bg-cream lg:shadow-none"
+            className="jk-card flex w-full items-center justify-between p-4 shadow-sm ring-1 ring-inset ring-[color:var(--line-strong)] lg:shadow-none"
           >
             <span className="text-left text-sm font-bold text-ink">
               বেনামী নাগরিক
@@ -242,7 +242,7 @@ export default function ReportForm({ embedded = false, onViewReports }: { embedd
 
           <button
             onClick={() => setSaveToLocker(!saveToLocker)}
-            className="jk-card flex w-full items-center justify-between p-4 shadow-sm lg:bg-cream lg:shadow-none"
+            className="jk-card flex w-full items-center justify-between p-4 shadow-sm ring-1 ring-inset ring-[color:var(--line-strong)] lg:shadow-none"
           >
             <span className="flex items-center gap-2 text-sm font-bold text-ink">
               <IconLock className="h-5 w-5 text-ink-soft" />
@@ -280,8 +280,7 @@ export default function ReportForm({ embedded = false, onViewReports }: { embedd
     <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
       <SectionHeader
         as="h1"
-        icon={<IconMegaphone className="h-6 w-6" />}
-        tileClassName="btn-gradient text-white"
+        mark={['report', 'blue']}
         title="নতুন সমস্যা জানান"
         subtitle="আপনার এলাকার সমস্যা জানান — লগইন ছাড়াও পাঠানো যায়। অ্যাডমিন অনুমোদন দিলেই প্রকাশ হবে।"
       />

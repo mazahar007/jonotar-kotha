@@ -97,7 +97,7 @@ export default function QAClient() {
   return (
     <>
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4" data-testid="agro-qa">
-        <Link href="/agro" className="mb-2 inline-flex items-center gap-1 text-sm font-bold text-brand">
+        <Link href="/agro" className="mb-1 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand">
           ← এগ্রো বিজনেস হাব
         </Link>
         <SectionHeader

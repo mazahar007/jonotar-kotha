@@ -34,7 +34,7 @@ export default function Hero({ settings, alert }: { settings?: SiteSettings; ale
           <h1 className="relative mt-2 text-[2.05rem] font-bold leading-[var(--head-lh)] tracking-tight text-ink sm:text-5xl lg:text-[3.4rem]">
             <span className="block">{s.hero_line1}</span>
             {(s.hero_line2 || s.hero_line3) && (
-              <span className="text-gradient block text-[1.45rem] sm:text-4xl lg:text-[2.6rem] lg:leading-[1.25]">
+              <span className="text-gradient block text-[1.45rem] sm:text-3xl lg:text-[2.6rem] lg:leading-[1.25]">
                 {s.hero_line2} {s.hero_line3}
               </span>
             )}

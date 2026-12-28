@@ -48,7 +48,7 @@ export default function ReportCard({
           <StatusBadge status={report.status} />
         </div>
         <h3 className={`mt-1.5 break-words font-bold leading-snug text-ink ${roomy ? 'text-xl' : 'text-[17px]'}`}>
-          <Link href={`/reports/${report.id}`} className="hover:underline hover:underline-offset-4">
+          <Link href={`/reports/${report.id}`} className="-my-1 block min-h-11 py-2 hover:underline hover:underline-offset-4">
             {report.title}
           </Link>
         </h3>

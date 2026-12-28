@@ -37,7 +37,7 @@ export function measure(root: HTMLElement): Layout {
     if (!b.height) continue;
     const key = el.dataset.stop!;
     const y = b.top - r.top;
-    const at = Number((w >= 1024 && el.dataset.atLg) || el.dataset.at || 0.5);
+    const at = key === 'hero' && w >= 640 && w < 1024 ? 0.86 : Number((w >= 1024 && el.dataset.atLg) || el.dataset.at || 0.5);
     const cx = b.width < w * 0.8 && !phone ? b.left - r.left + b.width / 2 : left + inner * at;
     const k = Number(el.dataset.k ?? 0) || (key === 'hero' ? Math.min(b.width / 12.6, b.height / 8.2) : Math.min(b.height / 6.6, phone ? 25 : 42));
     stops.push({ key, x: cx, y: y + b.height * (key === 'hero' && b.height < 260 ? 0.56 : 0.66), k });

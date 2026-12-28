@@ -67,7 +67,7 @@ export default function LiveShareViewer({ id }: { id: string }) {
         <div className="jk-card p-8 text-center shadow-sm">
           <p className="font-bold text-ink">শেয়ারটি পাওয়া যায়নি</p>
           <p className="mt-1 text-sm text-ink-soft">লিংকটি ভুল হতে পারে অথবা শেয়ারটি মুছে ফেলা হয়েছে।</p>
-          <Link href="/" className="mt-4 inline-block font-bold text-brand">
+          <Link href="/" className="mt-2 inline-flex min-h-11 items-center font-bold text-brand">
             হোমে যান
           </Link>
         </div>

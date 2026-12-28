@@ -264,7 +264,7 @@ function Dashboard() {
             <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
             {/* phones/tablets: camera on the cover; on desktop the actions sit in one row beside the name */}
             <div className="absolute bottom-3 right-3 lg:hidden">
-              <button onClick={() => go('photos')} aria-label="কভার ছবি বদলান" className="flex h-9 items-center gap-1.5 rounded-full bg-black/55 px-3 text-[13px] font-bold text-white backdrop-blur transition hover:bg-black/70">
+              <button onClick={() => go('photos')} aria-label="কভার ছবি বদলান" className="flex min-h-11 items-center gap-1.5 rounded-full bg-black/55 px-3 text-[13px] font-bold text-white backdrop-blur transition hover:bg-black/70">
                 <IconCamera className="h-4 w-4" /> <span className="hidden sm:inline">কভার ছবি বদলান</span>
               </button>
             </div>
@@ -276,14 +276,14 @@ function Dashboard() {
                 type="button"
                 onClick={() => go('photos')}
                 aria-label="প্রোফাইল ছবি বদলান"
-                className="absolute bottom-0.5 right-0.5 flex h-8 w-8 items-center justify-center rounded-full border-2 border-[color:var(--color-cream)] bg-overlay-strong text-ink backdrop-blur sm:h-9 sm:w-9"
+                className="absolute -bottom-1 -right-1 flex h-11 w-11 items-center justify-center rounded-full border-2 border-[color:var(--color-cream)] bg-overlay-strong text-ink backdrop-blur sm:h-9 sm:w-9"
               >
                 <IconCamera className="h-4 w-4" />
               </button>
             </div>
             <div className="min-w-0 flex-1 pb-1">
               <h1 className="flex items-center gap-1.5 text-xl font-bold text-ink sm:text-3xl">
-                <span className="truncate">{member.name}</span>
+                <span className="line-clamp-2 break-words">{member.name}</span>
                 {fullyVerified && (
                   <span title="ভেরিফাইড" className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand text-white sm:h-6 sm:w-6">
                     <IconCheck className="h-3 w-3 sm:h-3.5 sm:w-3.5" />
@@ -476,12 +476,12 @@ function AccessNotice({ member, onChat }: { member: MemberSelfPayload; onChat: (
         : { tone: 'border-red-500/40 bg-red-500/10', title: '⛔ আপনার অ্যাকাউন্ট ব্যান করা হয়েছে', text: member.status_note ? `কারণ: ${member.status_note}` : 'সদস্যের কোনো কাজ করা যাবে না।' };
   return (
     <div className={`mt-4 flex flex-wrap items-center gap-3 rounded-2xl border p-4 ${v.tone}`} data-testid="access-notice">
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-[1_1_15rem]">
         <p className="font-bold text-ink">{v.title}</p>
         <p className="mt-0.5 text-sm text-ink-soft">{v.text}</p>
       </div>
       {member.access !== 'banned' && (
-        <button type="button" onClick={onChat} className="min-h-11 shrink-0 rounded-xl btn-gradient px-4 text-sm font-bold text-white">
+        <button type="button" onClick={onChat} className="min-h-11 shrink-0 max-sm:w-full rounded-xl btn-gradient px-4 text-sm font-bold text-white">
           অ্যাডমিনকে বার্তা দিন
         </button>
       )}
@@ -528,7 +528,7 @@ function MobileTabs({
             role="tab"
             aria-selected={tab === m.t}
             onClick={() => go(m.t)}
-            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
+            className={`shrink-0 whitespace-nowrap rounded-full px-4 py-2.5 min-h-11 text-sm font-semibold transition ${
               tab === m.t ? 'bg-brand/15 text-brand' : 'text-ink-soft hover:bg-overlay'
             }`}
           >
@@ -539,7 +539,7 @@ function MobileTabs({
           type="button"
           onClick={() => setMore(true)}
           aria-haspopup="dialog"
-          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition ${
+          className={`flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full px-4 py-2.5 min-h-11 text-sm font-semibold transition ${
             inMore ? 'bg-brand/15 text-brand' : 'text-ink-soft hover:bg-overlay'
           }`}
         >
@@ -639,7 +639,7 @@ function Overview({
           <p className="text-sm font-bold text-amber-200">প্রোফাইল {bnNum(pct)}% সম্পূর্ণ — বাকি আছে:</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {todo.map((t) => (
-              <button key={t.id} onClick={() => go(t.id)} className="rounded-full bg-amber-500 px-3.5 py-1.5 text-[13px] font-bold text-white transition hover:bg-amber-400">
+              <button key={t.id} onClick={() => go(t.id)} className="min-h-11 rounded-full bg-amber-600 px-3.5 py-1.5 text-[13px] font-bold text-white transition hover:bg-amber-400">
                 {t.label} →
               </button>
             ))}

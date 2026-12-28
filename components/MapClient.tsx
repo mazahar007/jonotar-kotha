@@ -124,8 +124,8 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
                 type="button"
                 onClick={() => toggle(k.key)}
                 aria-pressed={on}
-                className={`flex shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-xs font-bold transition ${
-                  on ? 'bg-surface text-ink ring-1 ring-inset ring-line-strong' : 'bg-transparent text-ink-soft line-through opacity-60 ring-1 ring-inset ring-line'
+                className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-bold transition ${
+                  on ? 'bg-surface text-ink ring-1 ring-inset ring-[color:var(--line-strong)]' : 'bg-transparent text-ink-soft line-through opacity-60 ring-1 ring-inset ring-[color:var(--line)]'
                 }`}
               >
                 <span className="h-3 w-3 rounded-full ring-2 ring-white/70" style={{ background: KIND_COLORS[k.key] }} />
@@ -282,7 +282,7 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
                               onMouseEnter={() => !mine && setHover({ id: r.id, s: i })}
                               onClick={() => rate(r.id, i)}
                               aria-label={`${r.area}: ${bnNum(i)} তারা`}
-                              className="flex h-9 w-8 items-center justify-center transition active:scale-90 disabled:cursor-default"
+                              className="flex h-11 w-10 items-center justify-center transition active:scale-90 disabled:cursor-default"
                             >
                               <IconStar className={`h-6 w-6 ${i <= shown ? 'fill-current text-amber-400' : 'text-ink-soft/40'}`} />
                             </button>

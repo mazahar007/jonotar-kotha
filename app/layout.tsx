@@ -1,3 +1,4 @@
+import { LandShell } from '@/components/PageLand';
 import HeadingSpacing from '@/components/HeadingSpacing';
 import ClockBar from '@/components/ClockBar';
 import { Suspense } from 'react';
@@ -81,7 +82,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <WelcomePopup />
         <BadgeToast />
         {/* One fluid column at every width: tablets use their whole screen too. */}
-        <div className="min-h-dvh w-full bg-cream">
+        <LandShell>
           {/* Phase 29 — inner pages get the shared header, background orbs and
               footer here (SiteChrome decides by route). */}
           <div className="relative isolate mx-auto w-full min-w-0 max-w-7xl flex-1">
@@ -89,7 +90,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             {children}
             <SiteFooterAuto />
           </div>
-        </div>
+        </LandShell>
       </body>
     </html>
   );

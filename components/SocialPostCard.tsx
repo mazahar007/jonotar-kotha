@@ -108,7 +108,7 @@ export default function SocialPostCard({
 
       {/* footer */}
       <div className="mt-4 flex items-center justify-between gap-2 border-t border-line px-4 py-3">
-        <button type="button" onClick={() => onOpen?.(post)} className="text-sm font-semibold text-ink-soft transition hover:text-ink">
+        <button type="button" onClick={() => onOpen?.(post)} className="-my-2 min-h-11 pr-4 text-sm font-semibold text-ink-soft transition hover:text-ink">
           বিস্তারিত
         </button>
         {post.post_url ? (

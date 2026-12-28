@@ -65,7 +65,7 @@ export default function SectionHeader({
                 <span className="text-gradient">{tail}</span>
               </h1>
             </div>
-            {subtitle ? <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft sm:text-base">{subtitle}</p> : null}
+            {subtitle ? <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft sm:max-w-[min(42rem,54vw)] sm:text-base">{subtitle}</p> : null}
           </div>
           {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
         </div>

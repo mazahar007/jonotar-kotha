@@ -176,7 +176,7 @@ export default function SurveyCard({
                 <Link href="/register" className={primaryBtn}>
                   নিবন্ধন করুন
                 </Link>
-                <Link href="/surveys" className="group text-sm font-semibold text-ink-soft transition-colors hover:text-ink">
+                <Link href="/surveys" className="group inline-flex min-h-11 items-center text-sm font-semibold text-ink-soft transition-colors hover:text-ink">
                   সব জরিপ দেখুন
                   <span className="ml-1 inline-block transition-transform group-hover:translate-x-1">→</span>
                 </Link>

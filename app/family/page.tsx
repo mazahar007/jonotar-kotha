@@ -14,8 +14,7 @@ export default async function FamilyPage() {
         <SectionHeader
           gradient
           as="h1"
-          icon={<IconUsers className="h-6 w-6" />}
-          tileClassName="bg-amber-500/15 text-amber-300"
+          mark={['family', 'amber']}
           title="পরিবার ট্র্যাকিং"
           subtitle="আপনার প্রিয়জনরা এখন কোথায়"
         />

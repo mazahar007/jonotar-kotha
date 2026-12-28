@@ -55,8 +55,7 @@ export default function NotificationsPage() {
     <>
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
         <SectionHeader
-          icon={<IconBell className="h-6 w-6" />}
-          tileClassName="bg-violet-500/15 text-violet-300"
+          mark={['bell', 'blue']}
           title="নোটিফিকেশন"
           subtitle="এলাকার জরুরি খবর, রোড আপডেট আর ঘোষণা — সব এখানে"
           as="h1"
