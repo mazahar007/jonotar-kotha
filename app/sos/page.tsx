@@ -226,7 +226,9 @@ export default function SosPage() {
         </section>
 
         {/* ---- live location share ---- */}
-        <LiveSharePanel />
+        <div id="live-share" className="scroll-mt-4">
+          <LiveSharePanel />
+        </div>
       </div>
 
       {/* ---- emergency numbers ---- */}

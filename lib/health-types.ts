@@ -183,6 +183,30 @@ export interface TestPricePage {
   collected: string;
 }
 
+/** The same test at every centre that publishes its price, cheapest first. */
+export interface TestComparePage {
+  rows: { id: number; name: string; price: number; full_price: number; facility_name: string; district_name: string | null; source_url: string }[];
+  collected: string;
+}
+
+/** Tests people ask about most, with the standard name used in data/test-prices.json. */
+export const COMPARE_TESTS: { name: string; bn: string }[] = [
+  { name: 'Complete Blood Count (CBC)', bn: 'CBC' },
+  { name: 'Dengue NS1 Antigen', bn: 'ডেঙ্গু NS1' },
+  { name: 'Fasting Blood Sugar (FBS)', bn: 'খালি পেটে সুগার' },
+  { name: 'HbA1c', bn: 'HbA1c (ডায়াবেটিস)' },
+  { name: 'Lipid Profile', bn: 'লিপিড প্রোফাইল' },
+  { name: 'Serum Creatinine', bn: 'ক্রিয়েটিনিন (কিডনি)' },
+  { name: 'SGPT (ALT)', bn: 'SGPT (লিভার)' },
+  { name: 'TSH', bn: 'থাইরয়েড (TSH)' },
+  { name: 'Urine R/M/E', bn: 'ইউরিন R/E' },
+  { name: 'ECG', bn: 'ইসিজি' },
+  { name: 'Echocardiogram', bn: 'ইকো' },
+  { name: 'X-Ray Chest P/A View', bn: 'বুকের এক্স-রে' },
+  { name: 'Vitamin D (25-OH)', bn: 'ভিটামিন ডি' },
+  { name: 'CT Scan of Brain', bn: 'মাথার সিটি স্ক্যান' },
+];
+
 /** One pharmacy from OpenStreetMap (data/pharmacies.json), not checked by us. */
 export interface ListedPharmacy {
   id: number;

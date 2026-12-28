@@ -246,6 +246,16 @@ export default function LiveSharePanel() {
     }
   }, [member]);
 
+  // /blood থেকে এলে উদ্দেশ্য আর গ্রুপ আগে থেকেই বাছা থাকে; শেয়ার শুরু করেন ব্যবহারকারী নিজে
+  useEffect(() => {
+    const u = new URLSearchParams(window.location.search);
+    if (u.get('purpose') !== 'blood') return;
+    setPurpose('blood');
+    const g = u.get('group') ?? '';
+    if ((BLOOD_GROUPS as readonly string[]).includes(g)) setBloodGroup(g);
+    document.getElementById('live-share')?.scrollIntoView({ block: 'start' });
+  }, []);
+
   function choosePurpose(p: LiveSharePurpose) {
     setPurpose(p);
     if (!showPhoneTouched.current) setShowPhone(p === 'danger' || p === 'blood');

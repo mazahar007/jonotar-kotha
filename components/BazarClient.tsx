@@ -8,11 +8,17 @@ import { IconAlert, IconCheck, IconClock, IconX } from '@/components/icons';
 import { getStoredToken, useMember } from '@/lib/member';
 import { bnNum, timeAgoBn } from '@/lib/time';
 import { BAZAR_CATEGORIES, type BazarData, type MarketItem, type PriceSummary } from '@/lib/bazar-types';
+import Scene3D, { type Label3D } from './three/Scene3D';
+import type { HaatData } from './three/haat';
 import Select from './Select';
 import AreaFilter, { NO_AREA, type AreaValue } from './listings/AreaFilter';
 import { useAreaDefault } from './listings/useAreaDefault';
 
 const taka = (n: number | null) => (n == null ? '—' : `৳${bnNum(Math.round(n))}`);
+
+const loadHaat = () => import('./three/haat');
+/** গতকালের চেয়ে কত টাকা বদলেছে; তুলনার তথ্য না থাকলে null */
+const change = (s?: PriceSummary) => (s?.today == null || s.yesterday == null ? null : Math.round(s.today - s.yesterday));
 
 /** ▲ / ▼ / = against yesterday's median. */
 export function Trend({ s }: { s?: PriceSummary }) {
@@ -94,6 +100,57 @@ export default function BazarClient() {
     .filter((c) => cat === 'all' || c === cat)
     .map((c) => ({ c, rows: items.filter((i) => i.category === c) }))
     .filter((g) => g.rows.length);
+  const [picked, setPicked] = useState<number | null>(null);
+  const haat = useMemo<HaatData>(() => {
+    const match = (i: MarketItem) => !query || i.name.toLowerCase().includes(query);
+    return {
+      stalls: cats.map((c) => ({
+        cat: c,
+        items: (data?.items ?? [])
+          .filter((i) => i.category === c)
+          .map((i) => ({ id: i.id, name: i.name, move: Math.sign(change(sumOf(i.id)) ?? 0) as -1 | 0 | 1, on: match(i) })),
+      })),
+      cat: cat === 'all' ? null : cat,
+      sel: picked,
+    };
+  }, [data, cats, cat, query, picked, sumOf]);
+  const labels = useMemo<Label3D[]>(() => {
+    const out: Label3D[] = [];
+    for (const st of haat.stalls) {
+      const open = haat.cat === st.cat;
+      if (!haat.cat && !query) out.push({ id: `s:${st.cat}`, rank: 0.5, text: st.cat });
+      for (const it of st.items) {
+        if (!it.on || (haat.cat && !open)) continue;
+        const s = sumOf(it.id);
+        const p = s?.today ?? s?.last_known;
+        const d = change(s);
+        if (p == null || (!open && !query && !it.move && it.id !== picked)) continue;
+        out.push({
+          id: String(it.id),
+          rank: it.id === picked ? 0 : open || query ? 1 : 3 - Math.min(1, Math.abs(d ?? 0) / p),
+          tone: it.id === picked ? 'on' : 'plain',
+          text: (
+            <>
+              {it.name.replace(/\s*\(.*\)/, '')} <b>{taka(p)}</b>
+              {d ? <span className={d > 0 ? 'text-[color:var(--chip-red-tx)]' : 'text-[color:var(--chip-green-tx)]'}> {d > 0 ? '▲' : '▼'}{bnNum(Math.abs(d))}</span> : null}
+            </>
+          ),
+        });
+      }
+    }
+    return out;
+  }, [haat, query, picked, sumOf]);
+  const moved = useMemo(() => {
+    const xs = (data?.items ?? []).map((it) => ({ it, d: change(sumOf(it.id)) ?? 0 })).filter((x) => x.d !== 0);
+    return { up: xs.filter((x) => x.d > 0).sort((a, b) => b.d - a.d), down: xs.filter((x) => x.d < 0).sort((a, b) => a.d - b.d) };
+  }, [data, sumOf]);
+  const pickedItem = data?.items.find((i) => i.id === picked) ?? null;
+  const pickedSum = picked != null ? sumOf(picked) : undefined;
+  function choose(id: number | null) {
+    setPicked(id);
+    const it = data?.items.find((i) => i.id === id);
+    if (it && cat !== 'all') setCat(it.category);
+  }
   const lastUpdate = (data?.summaries ?? []).filter((s) => s.market_id === (market === 'all' ? null : market)).reduce<string | null>((a, s) => (s.last_at && (!a || s.last_at > a) ? s.last_at : a), null);
   const marketName = market === 'all' ? (areaName ? `${areaName}-এর সব বাজার` : 'সারা দেশ') : data?.markets.find((m) => m.id === market)?.name ?? '';
 
@@ -184,7 +241,10 @@ export default function BazarClient() {
             {['all', ...cats].map((c) => (
               <button
                 key={c}
-                onClick={() => setCat(c)}
+                onClick={() => {
+                  setCat(c);
+                  setPicked(null);
+                }}
                 aria-pressed={cat === c}
                 className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition ${cat === c ? 'bg-brand text-white' : 'bg-overlay text-ink-soft hover:text-ink'}`}
               >
@@ -192,6 +252,72 @@ export default function BazarClient() {
               </button>
             ))}
           </div>
+        )}
+
+        {data && !data.needs_sql && data.items.length > 0 && (
+          <section className="mt-5" data-testid="bazar-haat" aria-label="থ্রিডি হাট">
+            <Scene3D
+              load={loadHaat}
+              data={haat}
+              labels={labels}
+              onPick={(id) => choose(picked === Number(id) ? null : Number(id))}
+              label="থ্রিডি হাট, প্রতি ধরনের পণ্যের একটা দোকান। সব দাম নিচের তালিকায় আছে।"
+              hint="পণ্যে চাপ দিলে দাম, ওপরের বোতামে দোকান বদলায়"
+              height="h-[400px] sm:h-[480px] lg:h-[560px]"
+              flat={null}
+            >
+              {pickedItem && (
+                <div className="absolute inset-x-3 bottom-16 rounded-2xl border border-line bg-surface p-3.5 shadow-2xl sm:bottom-3 sm:right-auto sm:w-80" data-testid="haat-card">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-bold text-ink">{pickedItem.name}</p>
+                      <p className="text-xs text-ink-soft">প্রতি {pickedItem.unit}</p>
+                    </div>
+                    <button type="button" onClick={() => setPicked(null)} aria-label="বন্ধ করুন" className="-mr-1 -mt-1 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-overlay text-ink-soft">
+                      <IconX className="h-4 w-4" />
+                    </button>
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap items-baseline gap-x-3">
+                    <span className="text-2xl font-bold text-ink">{taka(pickedSum?.today ?? pickedSum?.last_known ?? null)}</span>
+                    <Trend s={pickedSum} />
+                    {pickedSum?.today != null && pickedSum.min != null && pickedSum.max != null && pickedSum.max - pickedSum.min >= 1 && (
+                      <span className="text-xs text-ink-soft">
+                        {taka(pickedSum.min)} থেকে {taka(pickedSum.max)}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-1 text-xs text-ink-soft">{pickedSum?.today != null ? `আজ ${bnNum(pickedSum.count)} জনের জানানো` : pickedSum?.last_known_at ? `শেষ দাম ${timeAgoBn(pickedSum.last_known_at)}` : 'আজ কেউ জানায়নি'}</p>
+                  {member && (
+                    <button type="button" onClick={() => setReport(pickedItem)} className="btn-gradient mt-2.5 min-h-10 w-full rounded-xl text-sm font-bold">
+                      এই পণ্যের দাম জানান
+                    </button>
+                  )}
+                </div>
+              )}
+            </Scene3D>
+
+            {(moved.up.length > 0 || moved.down.length > 0) && (
+              <div className="mt-4 grid gap-3 sm:grid-cols-2" data-testid="bazar-moved">
+                {([['গতকালের চেয়ে বেড়েছে', moved.up, '▲', 'text-[color:var(--chip-red-tx)]', 'bg-red-500/10'], ['গতকালের চেয়ে কমেছে', moved.down, '▼', 'text-[color:var(--chip-green-tx)]', 'bg-emerald-500/10']] as const).map(([t, xs, mark, tx, bg]) => (
+                  <div key={t} className={`min-w-0 rounded-2xl p-4 ${bg}`}>
+                    <p className="text-sm font-bold text-ink">
+                      {t} <span className="text-ink-soft">{bnNum(xs.length)}টি</span>
+                    </p>
+                    <ul className="mt-2 flex flex-wrap gap-1.5">
+                      {xs.slice(0, 5).map(({ it, d }) => (
+                        <li key={it.id}>
+                          <button type="button" onClick={() => choose(it.id)} className="min-h-9 rounded-full bg-surface px-3 text-xs font-semibold text-ink transition hover:bg-surface2">
+                            {it.name} <b className={tx}>{mark} {taka(Math.abs(d))}</b>
+                          </button>
+                        </li>
+                      ))}
+                      {xs.length === 0 && <li className="text-xs text-ink-soft">কোনোটা নয়</li>}
+                    </ul>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
         )}
 
         <div className="mt-5" data-testid="bazar-list">

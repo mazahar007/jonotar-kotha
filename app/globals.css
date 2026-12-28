@@ -891,3 +891,36 @@ body { padding-top: var(--clock-h); }
 @media (prefers-reduced-motion: reduce) {
   .orbit-arc { animation: orbit-colour calc(var(--orbit-s, 30s) * 7) step-end infinite; }
 }
+
+/* ---- থ্রিডি দৃশ্য: পেছনের আকাশ আর জিনিসের গায়ের লেখা (components/three) ---- */
+.jk3d {
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(139, 92, 246, 0.16), transparent 70%),
+    linear-gradient(180deg, #eaf1ff 0%, #f7f9ff 55%, #ffffff 100%);
+}
+.dark .jk3d {
+  background:
+    radial-gradient(90% 70% at 50% 0%, rgba(99, 102, 241, 0.32), transparent 70%),
+    linear-gradient(180deg, #17213d 0%, #131c33 60%, #0f172a 100%);
+}
+.jk3d-label {
+  position: absolute;
+  left: 0;
+  top: 0;
+  max-width: 240px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--line-strong);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.6;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px -4px rgba(15, 23, 42, 0.35);
+}
+.jk3d-label[data-tone='on'] { background: #f59e0b; border-color: #f59e0b; color: #1c1206; }
+.jk3d-label[data-tone='good'] { background: #047857; border-color: #047857; color: #fff; }
+.jk3d-label[data-tone='bad'] { background: #dc2626; border-color: #dc2626; color: #fff; }
+.jk3d-label[data-tone='warn'] { background: #c2410c; border-color: #c2410c; color: #fff; }
+.jk3d-label[data-tone='dim'] { opacity: 0.6; }

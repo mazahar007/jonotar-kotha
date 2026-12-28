@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import ScrollRow from './ScrollRow';
 import { createPortal } from 'react-dom';
 import Dropdown from './Dropdown';
+import HealthMap from './health/HealthMap';
+import TestCompare from './health/TestCompare';
 import { makeMatcher } from '@/lib/search-match';
 import { MAX_OFFSET, MIN_QUERY } from '@/lib/list-query';
 import { specialtyGroup } from '@/lib/specialty';
@@ -392,6 +394,7 @@ export default function HealthClient() {
     return [...m.values()].sort((a, b) => b.n - a.n || a.name.localeCompare(b.name, 'bn'));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [serverFacs, data, division, district, area, dType, facById]);
+  const mapKind = tab === 'hospitals' ? 'hospital' : tab === 'doctors' ? 'doctor' : tab === 'pharmacy' ? 'pharmacy' : null;
   const pickedFac = dFacility === 'all' ? null : docFacilities.find((f) => f.id === dFacility) ?? (facById.get(dFacility) as DoctorFacility | undefined) ?? null;
 
   return (
@@ -427,7 +430,7 @@ export default function HealthClient() {
         </p>
 
         {/* on phones the tabs + search stay under the top bar while the list scrolls */}
-        <div className="sticky top-[calc(4.9rem+var(--clock-h,0px))] z-30 -mx-4 mt-3 border-b border-line/60 bg-cream/95 px-4 pb-2.5 pt-2 backdrop-blur-md sm:static sm:mx-0 sm:mt-6 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none" data-testid="health-sticky">
+        <div className="sticky top-[calc(4.9rem+var(--clock-h,0px))] z-30 -mx-4 mt-3 border-b border-line bg-cream/95 px-4 pb-2.5 pt-2 backdrop-blur-md sm:static sm:mx-0 sm:mt-6 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none" data-testid="health-sticky">
         {/* tabs: a 5-tile grid on phones (nothing hidden off-screen), pills from sm */}
         <div className="grid grid-cols-5 gap-1.5 sm:flex sm:flex-wrap sm:gap-2" role="tablist" aria-label="স্বাস্থ্য সেবার ধরন">
           {TABS.map((t) => {
@@ -572,6 +575,20 @@ export default function HealthClient() {
           </div>
         )}
 
+        {/* ৬৪ জেলার মানচিত্র: জেলা বাছলে ওপরের ফিল্টারই বদলায়। খোঁজার সময় সরে যায়, যাতে ফল আগে আসে। */}
+        {data && !query && mapKind && (
+          <HealthMap
+            kind={mapKind}
+            district={district === 'all' ? null : district}
+            inside={division === 'all' ? null : places.districts.filter((d) => d.division_id === division).map((d) => d.id)}
+            onPick={(sid) => {
+              const d = sid == null ? null : places.districts.find((x) => x.id === sid);
+              if (d) pickArea(d.division_id, d.id);
+              else if (sid == null) pickArea('all', 'all');
+            }}
+          />
+        )}
+
         {tab === 'hospitals' && data && (hospitalsAll.length > 0 || hasRegistry) && (
           <div data-testid="health-type">
             <Chips
@@ -683,6 +700,7 @@ export default function HealthClient() {
             )
           ) : (data.test_list_total ?? 0) > 0 ? (
             <>
+              {!query && <TestCompare division={division === 'all' ? null : division} district={district === 'all' ? null : district} />}
               {testGroups.length > 0 && (
                 <div className="mb-6 grid gap-4 lg:grid-cols-2">
                   {testGroups.map((g) => (

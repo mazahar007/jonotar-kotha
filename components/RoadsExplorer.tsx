@@ -10,6 +10,7 @@ import AreaScopeBar, { useAreaScope } from '@/components/AreaScope';
 import RoadCard from '@/components/RoadCard';
 import RoadPager from '@/components/RoadPager';
 import SampleSectionHead from '@/components/SampleSectionHead';
+import RoadTown from '@/components/RoadTown';
 import { IconChevronRight } from '@/components/icons';
 import { useMember } from '@/lib/member';
 import { ROAD_STATUS_META } from '@/lib/road-status';
@@ -233,6 +234,7 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
         {areaBar}
         {quickPost}
         {filters}
+        {display && display.length > 0 && <RoadTown roads={display} />}
         {list}
       </div>
     );
