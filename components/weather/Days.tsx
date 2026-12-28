@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { bnNum } from '@/lib/time';
 import { getAgree } from '@/lib/weather/api';
@@ -7,6 +8,8 @@ import { clock, dateBn, dayName } from '@/lib/weather/time';
 import { deg, n0, n1, sky, uvText } from '@/lib/weather/words';
 import type { Agree, Forecast, Place } from '@/lib/weather/types';
 import { Block, useSeen } from './ui';
+
+const Days3D = dynamic(() => import('./Days3D'), { ssr: false, loading: () => <div className="wx-days3d" /> });
 
 /** মডেলগুলো কতটা একমত */
 function trust(a: Agree | undefined): { word: string; why: string } | null {
@@ -40,7 +43,8 @@ export default function Days({ f, place }: { f: Forecast; place: Place }) {
   return (
     <div ref={ref}>
       <Block id="days" icon="📅" title={`আগামী ${bnNum(ds.length)} দিন`} note="প্রথম তিন-চার দিনের হিসাব সবচেয়ে কাজের। দিন যত দূরের, ভুলও তত বাড়ে। কোনো দিনে চাপ দিলে বিস্তারিত খুলবে।">
-        <ul className="divide-y divide-[var(--line)]">
+        {seen && ds.length > 2 && <Days3D days={ds} asOf={f.asOf} open={open} onPick={(at) => setOpen(open === at ? null : at)} />}
+        <ul className="mt-2 divide-y divide-[var(--line)]">
           {ds.map((d, i) => {
             const s = sky(d.code, true);
             const t = trust(ag.find((a) => a.at === d.at));

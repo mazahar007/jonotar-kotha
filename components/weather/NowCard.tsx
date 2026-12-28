@@ -120,7 +120,7 @@ export default function NowCard({ place, f, air, now, old }: { place: Place; f: 
           </div>
           <div className="text-base leading-relaxed">
             <p className="text-xl font-bold">{s.text}</p>
-            <p className="text-white/90">গায়ে লাগছে {deg(f.now.feels)}র মতো</p>
+            {f.now.feels != null && <p className="text-white/90">গায়ে লাগছে {deg(f.now.feels)}র মতো</p>}
             {full && d && (
               <p className="text-white/90">
                 আজ সর্বোচ্চ {deg(d.max)}, সর্বনিম্ন {deg(d.min)}

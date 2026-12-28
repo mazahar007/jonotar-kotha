@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { AirBlock, SunMoon } from './AirSun';
 import Alerts from './Alerts';
 import CountryMap from './CountryMap';
@@ -14,7 +15,10 @@ import { Bone, Fail } from './ui';
 import { useAir, useAlerts, useForecast, useNow, usePlace } from './useWeather';
 import './weather.css';
 
+const Sky3D = dynamic(() => import('./Sky3D'), { ssr: false, loading: () => <Bone className="h-[28rem] rounded-3xl" /> });
+
 const JUMP = [
+  ['sky3d', '৩ডি আকাশ'],
   ['hours', 'ঘণ্টায় ঘণ্টায়'],
   ['days', '১০ দিন'],
   ['map', '৩ডি মানচিত্র'],
@@ -55,7 +59,7 @@ export default function WeatherClient() {
       )}
 
       <nav className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" aria-label="এই পাতার অংশ">
-        {JUMP.filter(([id]) => f || !['hours', 'days', 'farm'].includes(id)).map(([id, t]) => (
+        {JUMP.filter(([id]) => f || !['sky3d', 'hours', 'days', 'farm'].includes(id)).map(([id, t]) => (
           <a key={id} href={`#${id}`} className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-surface px-4 text-sm font-bold text-ink transition hover:border-line-strong hover:bg-overlay">
             {t}
           </a>
@@ -64,6 +68,7 @@ export default function WeatherClient() {
 
       {f && (
         <>
+          <Sky3D key={`s_${place.id}`} f={f} place={place} now={now} />
           <Heeds f={f} air={air.data} />
           <Tips f={f} air={air.data} warned={alerts.live.some((a) => !a.districts || a.districts.includes(place.d))} />
           <Hours key={place.id} f={f} />
@@ -74,7 +79,7 @@ export default function WeatherClient() {
       <Satellite now={now} />
       <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-2">
         <AirBlock air={air.data} failed={air.failed} old={air.old} now={now} reload={air.reload} />
-        {f && <SunMoon f={f} now={now} />}
+        {f && <SunMoon f={f} place={place} now={now} />}
       </div>
       <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-2">
         {f && <Farm f={f} />}

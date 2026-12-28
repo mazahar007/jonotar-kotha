@@ -117,4 +117,18 @@ await t('MET Norway-র আসল উত্তর (২৮ ডিসেম্ব�
   assert.equal(f.days[0].max, 26.2); assert.equal(f.days[0].min, 16.5); assert.equal(f.days[0].r, 0.4); assert.equal(f.days[3].min, 11.6); assert.ok(f.days.length >= 9);
   assert.ok(f.days.every((d) => d.max != null && d.max >= d.min));
 });
+await t('আকাশে সূর্য আর চাঁদের জায়গা', () => {
+  const [lat, lng] = [23.723, 90.409];
+  // ঢাকার সূর্যোদয় আর সূর্যাস্তে সূর্য দিগন্তে, দুপুরে দক্ষিণে; ২৯ ডিসেম্বর দুপুরের উচ্চতা ৯০ - ২৩.৭ - ২৩.২ = ৪৩ ডিগ্রি
+  const deg = 180 / Math.PI;
+  let top = -9, at = 0;
+  for (let i = 0; i < 1440; i++) { const m = Date.UTC(2026, 11, 28, 18) + i * 60e3, a = time.sunAt(m, lat, lng).alt; if (a > top) [top, at] = [a, m]; }
+  assert.ok(Math.abs(top * deg - 43.1) < 0.6, `${top * deg}`);
+  assert.ok(Math.abs(Math.abs(time.sunAt(at, lat, lng).az) - Math.PI) < 0.03 || Math.abs(time.sunAt(at, lat, lng).az) < 0.03);
+  assert.ok(Math.abs(at - Date.UTC(2026, 11, 29, 6, 0)) < 5 * 60e3, new Date(at).toISOString());
+  const am = time.sunAt(at - 3 * 36e5, lat, lng), pm = time.sunAt(at + 3 * 36e5, lat, lng);
+  assert.ok(Math.abs(am.alt - pm.alt) < 0.02 && Math.sin(am.az) * Math.sin(pm.az) < 0);
+  // পূর্ণিমায় চাঁদ সূর্যের উল্টো দিকে
+  const full = time.moonAt(Date.UTC(2026, 11, 24, 1, 30), lat, lng); assert.ok(Math.abs(full.age - 0.5) < 0.04, `${full.age}`);
+});
 console.log(`${n}টি পরীক্ষা পাস`);

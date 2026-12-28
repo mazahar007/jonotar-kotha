@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
 import { bnNum, timeAgoBn } from '@/lib/time';
@@ -10,6 +11,8 @@ import { farm, heeds, n0, n1, tips } from '@/lib/weather/words';
 import type { Air, Forecast, Sea } from '@/lib/weather/types';
 import { Block, Bone, Fail, useSeen } from './ui';
 import { useFresh } from './useWeather';
+
+const Sea3D = dynamic(() => import('./Small3D').then((m) => m.Sea3D), { ssr: false, loading: () => <div className="wx-seabox" /> });
 
 export function Heeds({ f, air }: { f: Forecast; air: Air | null }) {
   const list = heeds(f, air);
@@ -106,6 +109,8 @@ export function SeaBlock({ now }: { now: number }) {
   const [sea, setSea] = useState<Sea | null>(null);
   const [old, setOld] = useState(false);
   const [bad, setBad] = useState(false);
+  const [spot, setSpot] = useState('coxsbazar');
+  const [flat, setFlat] = useState(false);
   const load = useCallback((force = false) => {
     setBad(false);
     getSea(force)
@@ -116,6 +121,7 @@ export function SeaBlock({ now }: { now: number }) {
     if (seen) load();
   }, [seen, load]);
   useFresh(load, 61 * 60e3, seen);
+  const at = sea?.points.find((p) => p.id === spot && p.now != null) ?? sea?.points.find((p) => p.now != null);
   return (
     <div ref={ref}>
       <Block id="sea" icon="🌊" title="জেলে ও উপকূলের জন্য" note="সাগরে যাওয়ার আগে ওপরের সরকারি সতর্কতা আর বন্দরের সংকেত আগে দেখুন। এখানে ঢেউ কম দেখালেও সংকেত থাকলে যাবেন না।">
@@ -125,24 +131,37 @@ export function SeaBlock({ now }: { now: number }) {
           <Bone className="h-56" />
         ) : (
           <>
+            {at && !flat && (
+              <figure className="mb-3">
+                <Sea3D h={at.now!} period={at.period ?? 7} onFail={() => setFlat(true)} />
+                <figcaption className="mt-2 text-xs leading-relaxed text-ink-soft">
+                  <b className="text-sm text-ink">
+                    {at.name}: {n1(at.now, ' মিটার')} ঢেউ{at.period != null ? `, ${n0(at.period)} সেকেন্ড পরপর` : ''}।
+                  </b>{' '}
+                  মানুষ (১.৭ মিটার), নৌকা আর ঢেউয়ের উচ্চতা একই মাপে আঁকা। দুই ঢেউয়ের মাঝের দূরত্ব আসলে আরও বেশি। নিচের তালিকায় জায়গা বদলান।
+                </figcaption>
+              </figure>
+            )}
             <ul className="divide-y divide-[var(--line)]" data-testid="wx-sea">
               {sea.points.map((p) => (
-                <li key={p.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
-                  <span className="min-w-0">
-                    <b className="block text-ink">{p.name}</b>
-                    <span className="text-xs text-ink-soft">
-                      {p.days
-                        .slice(1)
-                        .filter((d) => d.max != null)
-                        .map((d) => `${dayName(d.at, now)} ${n1(d.max)} মি`)
-                        .join(', ')}
-                      {p.sst != null ? `, পানি ${n0(p.sst, '°')}` : ''}
+                <li key={p.id}>
+                  <button type="button" aria-pressed={at?.id === p.id} disabled={p.now == null} onClick={() => setSpot(p.id)} className={`flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1 rounded-xl px-2 py-3 text-left transition hover:bg-overlay ${at?.id === p.id && !flat ? 'bg-overlay' : ''}`}>
+                    <span className="min-w-0">
+                      <b className="block text-ink">{p.name}</b>
+                      <span className="text-xs text-ink-soft">
+                        {p.days
+                          .slice(1)
+                          .filter((d) => d.max != null)
+                          .map((d) => `${dayName(d.at, now)} ${n1(d.max)} মি`)
+                          .join(', ')}
+                        {p.sst != null ? `, পানি ${n0(p.sst, '°')}` : ''}
+                      </span>
                     </span>
-                  </span>
-                  <span className="text-right">
-                    <b className="text-lg text-ink">{n1(p.now, ' মিটার')}</b>
-                    <span className="block text-xs text-ink-soft">{wave(p.now)}</span>
-                  </span>
+                    <span className="text-right">
+                      <b className="text-lg text-ink">{n1(p.now, ' মিটার')}</b>
+                      <span className="block text-xs text-ink-soft">{wave(p.now)}</span>
+                    </span>
+                  </button>
                 </li>
               ))}
             </ul>

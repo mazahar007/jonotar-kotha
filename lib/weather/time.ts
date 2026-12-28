@@ -59,3 +59,24 @@ export function moon(ms: number): { age: number; name: string; lit: number } {
   const name = age < 0.03 || age > 0.97 ? 'অমাবস্যা' : age < 0.22 ? 'বাড়ন্ত সরু চাঁদ' : age < 0.28 ? 'বাড়ন্ত আধখানা চাঁদ' : age < 0.47 ? 'বাড়ন্ত চাঁদ' : age < 0.53 ? 'পূর্ণিমা' : age < 0.72 ? 'ক্ষয়ে আসা চাঁদ' : age < 0.78 ? 'শেষ আধখানা চাঁদ' : 'ক্ষয়ে আসা সরু চাঁদ';
   return { age, name, lit: Math.round(((1 - Math.cos(2 * Math.PI * age)) / 2) * 100) };
 }
+
+/** সূর্য আকাশের কোথায়: উচ্চতা আর উত্তর থেকে ঘড়ির কাঁটার দিকে কোণ, রেডিয়ানে (ভুল আধা ডিগ্রির মধ্যে) */
+export function sunAt(ms: number, lat: number, lng: number): { alt: number; az: number } {
+  const rad = Math.PI / 180;
+  const n = (ms - Date.UTC(2000, 0, 1, 12)) / DAY;
+  const M = (357.5291 + 0.98560028 * n) * rad;
+  const L = (280.459 + 0.98564736 * n) * rad + (1.915 * Math.sin(M) + 0.02 * Math.sin(2 * M)) * rad;
+  const e = 23.44 * rad;
+  const dec = Math.asin(Math.sin(e) * Math.sin(L));
+  const ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L));
+  const ha = (280.46061837 + 360.98564737 * n + lng) * rad - ra;
+  const p = lat * rad;
+  const alt = Math.asin(Math.sin(p) * Math.sin(dec) + Math.cos(p) * Math.cos(dec) * Math.cos(ha));
+  const az = Math.atan2(-Math.sin(ha), Math.tan(dec) * Math.cos(p) - Math.sin(p) * Math.cos(ha));
+  return { alt, az: (az + 2 * Math.PI) % (2 * Math.PI) };
+}
+/** চাঁদ মোটামুটি কোথায়: তার বয়স যত, সূর্যের তত পেছনে। ছবি আঁকার জন্য, মাপার জন্য নয়। */
+export function moonAt(ms: number, lat: number, lng: number): { alt: number; az: number; age: number } {
+  const { age } = moon(ms);
+  return { ...sunAt(ms - age * DAY, lat, lng), age };
+}

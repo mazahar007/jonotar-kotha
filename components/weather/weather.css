@@ -75,3 +75,16 @@
 .wx-dot[data-old='1'] { background: #f59e0b; animation: none; }
 @keyframes wx-pulse { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); } 70%, 100% { box-shadow: 0 0 0 9px rgba(16, 185, 129, 0); } }
 @media (prefers-reduced-motion: reduce) { .wx-dot { animation: none; } }
+
+/* ---- ছোট ৩ডি দৃশ্য ---- */
+.wx-stage { isolation: isolate; }
+.wx-turn { touch-action: pan-y; cursor: grab; outline-offset: -3px; }
+.wx-turn:active { cursor: grabbing; }
+.wx-pin { position: absolute; left: 0; top: 0; white-space: nowrap; }
+.wx-pin:not([style]) { visibility: hidden; }
+.wx-village { height: clamp(300px, 46vw, 460px); background: #7fb2d8; }
+.wx-days3d { height: 330px; min-width: 620px; background: linear-gradient(180deg, #1c3357 0%, #13233f 100%); }
+.wx-dome { height: 250px; background: linear-gradient(180deg, #21466f 0%, #3f7299 100%); }
+.wx-moon { width: 96px; height: 96px; background: #0b1226; }
+.wx-dust { height: 210px; background: linear-gradient(180deg, #1c2b45 0%, #131d33 100%); }
+.wx-seabox { height: 250px; background: linear-gradient(180deg, #6fa8cf 0%, #cfe6f3 62%, #dcecf4 100%); }

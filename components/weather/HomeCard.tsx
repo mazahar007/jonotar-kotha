@@ -46,7 +46,7 @@ export default function HomeCard() {
               <b className="text-6xl leading-none">{deg(f.now.t)}</b>
               <span className="leading-relaxed">
                 <b className="block text-lg">{s.text}</b>
-                <span className="text-sm text-white/90">গায়ে লাগছে {deg(f.now.feels)}</span>
+                {f.now.feels != null && <span className="text-sm text-white/90">গায়ে লাগছে {deg(f.now.feels)}</span>}
               </span>
             </p>
             <p className="mt-4 text-[15px] font-semibold leading-relaxed">{rainLine(f)}</p>

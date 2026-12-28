@@ -100,8 +100,7 @@ export default function Hours({ f }: { f: Forecast }) {
           {dayName(h.at, f.asOf)} {clock(h.at)}: {sky(h.code, h.day).text}, {deg(h.t)}
         </b>
         <span className="text-ink-soft">
-          {' '}
-          (গায়ে লাগবে {deg(h.feels)}), বৃষ্টি {n1(h.r, ' মিমি')}
+          {h.feels != null ? ` (গায়ে লাগবে ${deg(h.feels)})` : ''}, বৃষ্টি {n1(h.r, ' মিমি')}
           {h.pp != null ? ` (সম্ভাবনা ${bnNum(h.pp)}%)` : ''}, বাতাস {n0(h.ws, ' কিমি/ঘণ্টা')}
           {h.gust != null ? `, দমকা ${n0(h.gust)}` : ''}, আর্দ্রতা {n0(h.rh, '%')}
         </span>
