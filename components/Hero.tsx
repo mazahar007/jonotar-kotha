@@ -19,9 +19,9 @@ export default function Hero({ settings, alert }: { settings?: SiteSettings; ale
         {/* above the services: the search results drop over them */}
         <div className="relative z-20 min-w-0 self-center">
           {alert}
-          <div className="relative flex min-h-[172px] flex-col justify-end lg:min-h-0">
+          <div className="relative flex min-h-[216px] flex-col justify-end lg:min-h-0">
           {/* phones: the village stands beside the name */}
-          <Ghat stop="hero" at={0.7} className="absolute -inset-x-4 inset-y-0 lg:hidden" />
+          <Ghat stop="hero" at={0.7} className="absolute -inset-x-4 bottom-11 top-0 lg:hidden" />
           <p className="relative flex max-w-[58%] flex-wrap items-center gap-x-2 text-sm lg:max-w-none font-semibold text-ink-soft">
             {s.hero_live && (
               <span className="inline-flex items-center gap-1.5 text-[color:var(--chip-green-tx)]">
@@ -29,12 +29,12 @@ export default function Hero({ settings, alert }: { settings?: SiteSettings; ale
                 {s.hero_live}
               </span>
             )}
-            {s.hero_badge}
+            <span className="max-[379px]:hidden">{s.hero_badge}</span>
           </p>
           <h1 className="relative mt-2 text-[2.05rem] font-bold leading-[var(--head-lh)] tracking-tight text-ink sm:text-5xl lg:text-[3.4rem]">
             <span className="block">{s.hero_line1}</span>
             {(s.hero_line2 || s.hero_line3) && (
-              <span className="text-gradient block text-[1.45rem] sm:text-3xl lg:text-[2.6rem] lg:leading-[1.25]">
+              <span className="text-gradient block text-[1.45rem] max-[359px]:text-[1.2rem] sm:text-3xl lg:text-[2.6rem] lg:leading-[1.25]">
                 {s.hero_line2} {s.hero_line3}
               </span>
             )}
