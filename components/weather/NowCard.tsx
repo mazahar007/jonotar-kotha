@@ -52,7 +52,7 @@ function useSpeak() {
   return { can: !!voice, talking, toggle };
 }
 
-export default function NowCard({ place, f, air, now, old, busy, reload }: { place: Place; f: Forecast; air: Air | null; now: number; old: boolean; busy: boolean; reload: () => void }) {
+export default function NowCard({ place, f, air, now, old }: { place: Place; f: Forecast; air: Air | null; now: number; old: boolean }) {
   const s = sky(f.now.code, f.now.day);
   const d = f.days[0];
   const full = f.src === 'open-meteo';
@@ -154,9 +154,6 @@ export default function NowCard({ place, f, air, now, old, busy, reload }: { pla
           উৎস: {full ? 'Open-Meteo' : 'MET Norway'}। এগুলো কম্পিউটার মডেলের হিসাব, থার্মোমিটারের মাপ নয়।
           {!full && ' মূল উৎস এখন সাড়া দিচ্ছে না, তাই বিকল্প উৎস চলছে; বৃষ্টির সম্ভাবনা আর কুয়াশার দূরত্ব এতে নেই।'}
         </span>
-        <button type="button" onClick={reload} disabled={busy} className="min-h-11 font-bold text-brand disabled:opacity-60" data-testid="wx-reload">
-          {busy ? 'আনছি…' : '↻ এখনই নতুন করে দেখুন'}
-        </button>
       </div>
     </section>
   );

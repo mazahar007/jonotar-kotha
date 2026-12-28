@@ -9,6 +9,7 @@ import { dayName } from '@/lib/weather/time';
 import { farm, heeds, n0, n1, tips } from '@/lib/weather/words';
 import type { Air, Forecast, Sea } from '@/lib/weather/types';
 import { Block, Bone, Fail, useSeen } from './ui';
+import { useFresh } from './useWeather';
 
 export function Heeds({ f, air }: { f: Forecast; air: Air | null }) {
   const list = heeds(f, air);
@@ -105,20 +106,21 @@ export function SeaBlock({ now }: { now: number }) {
   const [sea, setSea] = useState<Sea | null>(null);
   const [old, setOld] = useState(false);
   const [bad, setBad] = useState(false);
-  const load = useCallback(() => {
+  const load = useCallback((force = false) => {
     setBad(false);
-    getSea()
+    getSea(force)
       .then((r) => (setSea(r.data), setOld(r.old)))
       .catch(() => setBad(true));
   }, []);
   useEffect(() => {
     if (seen) load();
   }, [seen, load]);
+  useFresh(load, 61 * 60e3, seen);
   return (
     <div ref={ref}>
       <Block id="sea" icon="🌊" title="জেলে ও উপকূলের জন্য" note="সাগরে যাওয়ার আগে ওপরের সরকারি সতর্কতা আর বন্দরের সংকেত আগে দেখুন। এখানে ঢেউ কম দেখালেও সংকেত থাকলে যাবেন না।">
         {bad ? (
-          <Fail text="সাগরের ঢেউয়ের তথ্য এখন আনা যাচ্ছে না।" onRetry={load} />
+          <Fail text="সাগরের ঢেউয়ের তথ্য এখন আনা যাচ্ছে না।" onRetry={() => load(true)} />
         ) : !sea ? (
           <Bone className="h-56" />
         ) : (

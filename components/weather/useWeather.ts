@@ -60,12 +60,51 @@ export function usePlace() {
   };
 }
 
+const ALL = 'wx-refresh';
+/** "এখনই নতুন করে দেখুন": পাতার সব অংশ একসঙ্গে নতুন তথ্য আনে */
+export const refreshAll = () => window.dispatchEvent(new Event(ALL));
+
+/**
+ * পাতা খোলা থাকতে নিজে নিজে নতুন তথ্য আনা। অন্য ট্যাবে বা পর্দা বন্ধ থাকলে কল যায় না;
+ * ফিরে এলে বা ইন্টারনেট ফিরলে সঙ্গে সঙ্গে দেখে নেয়।
+ */
+export function useFresh(run: (force: boolean) => void, ms: number, on = true) {
+  const fn = useRef(run);
+  fn.current = run;
+  useEffect(() => {
+    if (!on) return;
+    let last = Date.now();
+    const go = (force: boolean) => {
+      last = Date.now();
+      fn.current(force);
+    };
+    const look = () => document.visibilityState === 'visible' && Date.now() - last >= ms && go(false);
+    const back = () => go(false);
+    const all = () => go(true);
+    const id = setInterval(look, 60e3);
+    document.addEventListener('visibilitychange', look);
+    window.addEventListener('online', back);
+    window.addEventListener(ALL, all);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', look);
+      window.removeEventListener('online', back);
+      window.removeEventListener(ALL, all);
+    };
+  }, [ms, on]);
+}
+
 /** প্রতি মিনিটে এগোয়, যাতে "কত আগে" আর মেয়াদ ঠিক থাকে */
 export function useNow(): number {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    const id = setInterval(() => document.visibilityState === 'visible' && setNow(Date.now()), 60e3);
-    return () => clearInterval(id);
+    const tick = () => document.visibilityState === 'visible' && setNow(Date.now());
+    const id = setInterval(tick, 30e3);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', tick);
+    };
   }, []);
   return now;
 }
@@ -93,30 +132,29 @@ export function useForecast(place: Place, ready: boolean) {
   useEffect(() => {
     if (ready) go(false, true);
   }, [ready, go]);
-  // পাতা খোলা থাকলে ১৫ মিনিটে একবার; অন্য ট্যাবে থাকলে নয়
-  useEffect(() => {
-    if (!ready) return;
-    const id = setInterval(() => document.visibilityState === 'visible' && go(false, false), 15 * 60e3);
-    return () => clearInterval(id);
-  }, [ready, go]);
+  useFresh((force) => go(force, false), 15 * 60e3, ready);
   return { ...st, reload: () => go(true, false) };
 }
 
 export function useAir(place: Place, ready: boolean) {
   const [air, setAir] = useState<{ data: Air | null; failed: boolean; old: boolean }>({ data: null, failed: false, old: false });
-  const [n, setN] = useState(0);
+  const turn = useRef(0);
+  const go = useCallback(
+    (force: boolean) => {
+      const my = ++turn.current;
+      getAir(place, force)
+        .then((r) => my === turn.current && setAir({ data: r.data, failed: false, old: r.old }))
+        .catch(() => my === turn.current && setAir({ data: null, failed: true, old: false }));
+    },
+    [place]
+  );
   useEffect(() => {
     if (!ready) return;
-    let on = true;
     setAir({ data: null, failed: false, old: false });
-    getAir(place, n > 0)
-      .then((r) => on && setAir({ data: r.data, failed: false, old: r.old }))
-      .catch(() => on && setAir({ data: null, failed: true, old: false }));
-    return () => {
-      on = false;
-    };
-  }, [place, ready, n]);
-  return { ...air, reload: () => setN((x) => x + 1) };
+    go(false);
+  }, [ready, go]);
+  useFresh(go, 31 * 60e3, ready);
+  return { ...air, reload: () => go(true) };
 }
 
 export interface AlertState {
@@ -141,9 +179,8 @@ export function useAlerts(now: number): AlertState & { reload: () => void } {
   }, []);
   useEffect(() => {
     load();
-    const id = setInterval(() => document.visibilityState === 'visible' && load(), 10 * 60e3);
-    return () => clearInterval(id);
   }, [load]);
+  useFresh(load, 10 * 60e3);
   return useMemo(() => {
     const all = feed?.alerts ?? [];
     const rank = { Extreme: 0, Severe: 1, Moderate: 2, Unknown: 3, Minor: 4 };

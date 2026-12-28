@@ -5,8 +5,8 @@ import { createRequire } from 'node:module';
 import * as S from './sample.mjs';
 const { buildSync } = createRequire(import.meta.url)(process.argv[2] || 'esbuild');
 const root = new URL('../../', import.meta.url).pathname;
-const js = buildSync({ stdin: { contents: ['api', 'cap', 'places', 'time', 'words'].map((m) => `export * as ${m} from './lib/weather/${m}';`).join(''), resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node' }).outputFiles[0].text;
-const { api, cap, places, time, words } = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
+const js = buildSync({ stdin: { contents: ['api', 'cap', 'places', 'time', 'words', 'mesh'].map((m) => `export * as ${m} from './lib/weather/${m}';`).join(''), resolveDir: root, loader: 'ts' }, bundle: true, write: false, format: 'esm', platform: 'node' }).outputFiles[0].text;
+const { api, cap, places, time, words, mesh } = await import(`data:text/javascript;base64,${Buffer.from(js).toString('base64')}`);
 const fx = (f) => readFileSync(new URL(`fixtures/${f}`, import.meta.url), 'utf8');
 let n = 0;
 const t = async (name, f) => { await f(); n++; console.log('✓', name); };
@@ -84,5 +84,37 @@ await t('সারা দেশ, ঢেউ, মডেল, বাতাস', () =
 await t('এক কলে মাত্রার বেশি জায়গা চাই না, ঠিকানাগুলো ঠিক', () => {
   for (const u of [api.forecastUrl(places.DEFAULT_PLACE), api.airUrl(places.DEFAULT_PLACE), api.seaUrl, api.agreeUrl(places.DEFAULT_PLACE), api.countryUrl, api.metNoUrl(places.DEFAULT_PLACE)]) { const x = new URL(u); assert.equal(x.protocol, 'https:'); assert.ok(u.length < 2000, u.length); }
   assert.equal(new URL(api.countryUrl).searchParams.get('latitude').split(',').length, 64);
+});
+await t('সারা দেশের বিকল্প উৎস: ৬ ঘণ্টার বৃষ্টি ভাগ হয়, দুবার যোগ হয় না, কুয়াশা ধরে', () => {
+  const day = places.DISTRICTS.map((d) => S.metno('monsoon', NOW, d.lat));
+  const c = api.fromMetCountry(day, NOW);
+  assert.equal(c.src, 'met-no'); assert.equal(Object.keys(c.rows).length, 64);
+  const r = c.rows.mymensingh; assert.equal(r.t.length, 24); assert.ok(r.t.every((v) => v != null)); assert.ok(r.g.every((v) => v == null));
+  const ts = day[places.DISTRICTS.findIndex((d) => d.id === 'mymensingh')].properties.timeseries, end = c.t0 + 24 * api.COUNTRY_STEP;
+  let want = 0;
+  ts.forEach((x, i) => { const a = Date.parse(x.time), one = x.data.next_1_hours, len = one ? 36e5 : 216e5, part = Math.max(0, Math.min(end, a + len) - a) / len; want += (one ?? x.data.next_6_hours).details.precipitation_amount * part; });
+  const got = r.r.reduce((a, b) => a + b, 0);
+  assert.ok(Math.abs(got - want) < 24 * 0.06, `${got} ${want}`);
+  const fog = structuredClone(day); fog.forEach((x) => x.properties.timeseries.forEach((y) => { y.data.instant.details.fog_area_fraction = 80; y.data.next_6_hours.summary.symbol_code = 'fair_day'; if (y.data.next_1_hours) y.data.next_1_hours.summary.symbol_code = 'fair_day'; }));
+  assert.equal(api.fromMetCountry(fog, NOW).rows.dhaka.c[1], 45);
+  assert.throws(() => api.fromMetCountry(day.map((x, i) => (i < 20 ? null : x)), NOW), /only 44/);
+});
+await t('৩ডি: ত্রিভুজের মোট ক্ষেত্রফল জেলার সমান, নাম জেলার ভেতরে, চাপ দিলে ঠিক জেলা', () => {
+  const bs = mesh.blocks(places.DISTRICTS);
+  for (const b of bs) for (const r of b.rings) {
+    const k = mesh.triangulate(r); let a = 0;
+    for (let i = 0; i < k.length; i += 3) a += Math.abs(mesh.area([r[k[i]], r[k[i + 1]], r[k[i + 2]]]));
+    const w = Math.abs(mesh.area(r)); assert.ok(Math.abs(a - w) <= w * 0.01 + 1e-9, `${b.id} ${a} ${w}`);
+  }
+  const h = bs.map(() => 0.1);
+  bs.forEach((b, i) => { assert.ok(b.rings.some((r) => mesh.inside(b.mid, r)), b.id); assert.equal(mesh.hit(bs, h, [b.mid[0], 3, b.mid[1]], [0, -1, 0]), i); });
+  assert.equal(mesh.hit(bs, h, [3, 3, 3], [0, -1, 0]), -1);
+});
+await t('MET Norway-র আসল উত্তর (২৮ ডিসেম্বর ২০২৬, ময়মনসিংহ)', () => {
+  const at = Date.UTC(2026, 11, 28, 19, 10);
+  const f = api.fromMetNo(JSON.parse(fx('metno-mymensingh-2026-12-28.json')), { lat: 24.74, lng: 90.4 }, at);
+  assert.equal(f.now.t, 17.9); assert.equal(f.now.ws, 5.4); assert.equal(f.now.day, false); assert.equal(f.hours.length, 29);
+  assert.equal(f.days[0].max, 26.2); assert.equal(f.days[0].min, 16.5); assert.equal(f.days[0].r, 0.4); assert.equal(f.days[3].min, 11.6); assert.ok(f.days.length >= 9);
+  assert.ok(f.days.every((d) => d.max != null && d.max >= d.min));
 });
 console.log(`${n}টি পরীক্ষা পাস`);

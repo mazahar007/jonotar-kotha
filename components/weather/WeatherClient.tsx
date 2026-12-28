@@ -6,6 +6,7 @@ import CountryMap from './CountryMap';
 import Days from './Days';
 import { Farm, Guide, Heeds, SeaBlock, Sources, Tips } from './Extras';
 import Hours from './Hours';
+import LiveBar from './LiveBar';
 import NowCard from './NowCard';
 import PlaceBar from './PlaceBar';
 import Satellite from './Satellite';
@@ -16,7 +17,7 @@ import './weather.css';
 const JUMP = [
   ['hours', 'ঘণ্টায় ঘণ্টায়'],
   ['days', '১০ দিন'],
-  ['map', 'দেশের মানচিত্র'],
+  ['map', '৩ডি মানচিত্র'],
   ['satellite', 'মেঘের ছবি'],
   ['air', 'বাতাস'],
   ['farm', 'কৃষি'],
@@ -37,8 +38,10 @@ export default function WeatherClient() {
       <PlaceBar place={place} favs={favs} guessed={guessed} pick={pick} toggleFav={toggleFav} />
       <Alerts st={alerts} place={place} now={now} reload={alerts.reload} />
 
+      {(f || alerts.at) && <LiveBar at={f?.fetched ?? alerts.at!} old={!f || wx.old} busy={wx.busy} now={now} />}
+
       {f ? (
-        <NowCard place={place} f={f} air={air.data} now={now} old={wx.old} busy={wx.busy} reload={wx.reload} />
+        <NowCard place={place} f={f} air={air.data} now={now} old={wx.old} />
       ) : wx.failed ? (
         <div id="now" className="wx-anchor rounded-3xl border border-line bg-surface p-5" data-testid="wx-down">
           <h2 className="mb-3 text-xl font-bold text-ink">{place.name}</h2>

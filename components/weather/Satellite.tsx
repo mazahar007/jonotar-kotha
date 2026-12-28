@@ -5,6 +5,7 @@ import 'leaflet/dist/leaflet.css';
 import { DISTRICTS, toLatLng } from '@/lib/weather/places';
 import { clock, dayName } from '@/lib/weather/time';
 import { Block, Fail } from './ui';
+import { useFresh } from './useWeather';
 
 /** NASA GIBS: হিমাওয়ারি উপগ্রহের অবলোহিত ছবি, দিন-রাত দেখা যায়, প্রতি ১০ মিনিটে একটি */
 const tile = (t: number) => `https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/Himawari_AHI_Band13_Clean_Infrared/default/${new Date(t).toISOString().slice(0, 19)}Z/GoogleMapsCompatible_Level6/{z}/{y}/{x}.png`;
@@ -79,6 +80,18 @@ export default function Satellite({ now }: { now: number }) {
       made.clear();
     };
   }, [open, need]);
+
+  // আধা ঘণ্টা পর পর নতুন ছবি; পুরোনো ছবির টুকরো ফেলে দিই
+  useFresh(() => {
+    const t = times();
+    if (!map.current || t[FRAMES - 1] === ts[FRAMES - 1]) return;
+    layers.current.forEach((l, k) => {
+      if (t.includes(k)) return;
+      l.remove();
+      layers.current.delete(k);
+    });
+    setTs(t);
+  }, 10 * 60e3, open);
 
   useEffect(() => {
     if (!ts.length) return;

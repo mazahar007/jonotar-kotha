@@ -112,6 +112,8 @@ export interface AlertFeed {
 export interface Country {
   ok: boolean;
   at: number;
+  /** পুরোনো জমা কপিতে না-ও থাকতে পারে */
+  src?: Source;
   /** প্রথম ধাপের শুরু */
   t0: number;
   steps: number;

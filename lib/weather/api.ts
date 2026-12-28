@@ -18,11 +18,11 @@ export const KEEP = 24 * H;
 const num = (v: unknown): N => (typeof v === 'number' && Number.isFinite(v) ? v : null);
 const at = (o: Row | undefined, key: string, i: number): N => num((o?.[key] as unknown[] | undefined)?.[i]);
 
-export async function getJson(url: string, ms = 9000): Promise<unknown> {
+export async function getJson(url: string, ms = 9000, headers?: Record<string, string>): Promise<unknown> {
   const c = new AbortController();
   const id = setTimeout(() => c.abort(), ms);
   try {
-    const r = await fetch(url, { signal: c.signal });
+    const r = await fetch(url, { signal: c.signal, headers });
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     return await r.json();
   } finally {
@@ -169,6 +169,9 @@ export function symbolCode(s: string): number {
   return showers ? 81 : 63;
 }
 
+/** চিহ্নে কুয়াশা না লেখা থাকলেও এলাকার অর্ধেকের বেশি কুয়াশায় ঢাকা হলে কুয়াশা ধরি */
+const foggy = (code: number, area: N) => (code <= 3 && (area ?? 0) >= 50 ? 45 : code);
+
 interface MetStep {
   time: string;
   data: { instant: { details: Row }; next_1_hours?: MetNext; next_6_hours?: MetNext };
@@ -191,7 +194,7 @@ export function fromMetNo(j: unknown, p: { lat: number; lng: number }, fetched: 
     const s = sunTimes(dayStart(t), p.lat, p.lng);
     return t >= s.rise && t < s.set;
   };
-  const sym = (s: (typeof steps)[number]) => symbolCode((s.one ?? s.six)?.summary.symbol_code ?? 'cloudy');
+  const sym = (s: (typeof steps)[number]) => foggy(symbolCode((s.one ?? s.six)?.summary.symbol_code ?? 'cloudy'), num(s.d.fog_area_fraction));
   const hours: HourWx[] = steps
     .filter((s) => s.one && s.at + H > fetched)
     .map((s) => ({
@@ -254,6 +257,7 @@ export function fromMetNo(j: unknown, p: { lat: number; lng: number }, fetched: 
 }
 
 /** Open-Meteo না বললে (সীমা পার বা বন্ধ) কিছুক্ষণ আর তাকে চাপ দিই না */
+const PAUSE = 15 * 60e3;
 let omDownUntil = 0;
 
 export function getForecast(p: Place, force = false): Promise<Got<Forecast>> {
@@ -261,11 +265,13 @@ export function getForecast(p: Place, force = false): Promise<Got<Forecast>> {
     `f_${ll(p)}`,
     FRESH,
     async () => {
-      if (Date.now() > omDownUntil) {
+      const left = omDownUntil - Date.now();
+      // ফোনের ঘড়ি পেছনে সরলে বিরতি যেন আটকে না থাকে
+      if (left <= 0 || left > PAUSE) {
         try {
           return fromOpenMeteo(await getJson(forecastUrl(p)), Date.now());
         } catch {
-          omDownUntil = Date.now() + 15 * 60e3;
+          omDownUntil = Date.now() + PAUSE;
         }
       }
       try {
@@ -379,11 +385,45 @@ export function fromCountry(j: unknown, now: number): Country {
     rows[d.id] = row;
   });
   if (!Object.values(rows).some((r) => r.t.some((v) => v != null))) throw new Error('empty country data');
-  return { ok: true, at: now, t0, steps, rows };
+  return { ok: true, at: now, src: 'open-meteo', t0, steps, rows };
+}
+
+/**
+ * Open-Meteo না বললে সারা দেশের বিকল্প: MET Norway, প্রতি জেলার আলাদা উত্তর।
+ * প্রথম দুই দিন ঘণ্টায় ঘণ্টায়, তারপর ৬ ঘণ্টার হিসাব; দমকা হাওয়া এতে নেই।
+ */
+export function fromMetCountry(all: (unknown | null)[], now: number): Country {
+  const t0 = Math.floor((now + 6 * H) / STEP) * STEP - 6 * H;
+  const steps = 24;
+  const rows: Country['rows'] = {};
+  let good = 0;
+  DISTRICTS.forEach((d, k) => {
+    const ts = (all[k] as { properties?: { timeseries?: MetStep[] } } | null)?.properties?.timeseries ?? [];
+    const es = ts
+      .map((s) => ({ at: Date.parse(s.time), t: num(s.data.instant.details.air_temperature), fog: num(s.data.instant.details.fog_area_fraction), n: s.data.next_1_hours ?? s.data.next_6_hours, len: s.data.next_1_hours ? H : 6 * H }))
+      .filter((e) => e.n);
+    const row = { t: [] as N[], r: [] as N[], g: [] as N[], c: [] as number[] };
+    for (let s = 0; s < steps; s++) {
+      const a = t0 + s * STEP;
+      const b = a + STEP;
+      // এই তিন ঘণ্টার ভেতরে পড়া হিসাব; ৬ ঘণ্টার হিসাবের যতটুকু এখানে পড়ে ততটুকু বৃষ্টি
+      const on = es.filter((e, i) => e.at < b && Math.min(e.at + e.len, es[i + 1]?.at ?? Infinity) > a);
+      const ins = on.filter((e) => e.at >= a);
+      const ref = (ins.length ? ins : on).map((e) => e.t).filter((v): v is number => v != null);
+      row.t.push(ref.length ? Math.round(ref.reduce((x, y) => x + y, 0) / ref.length) : null);
+      row.r.push(on.length ? Math.round(on.reduce((x, e) => x + ((num(e.n?.details?.precipitation_amount) ?? 0) * (Math.min(b, e.at + e.len) - Math.max(a, e.at))) / e.len, 0) * 10) / 10 : null);
+      row.g.push(null);
+      row.c.push(on.length ? Math.max(...on.map((e) => foggy(symbolCode(e.n!.summary.symbol_code), e.fog))) : 0);
+    }
+    if (row.t[1] != null) good++;
+    rows[d.id] = row;
+  });
+  if (good < 50) throw new Error(`MET Norway: only ${good} districts`);
+  return { ok: true, at: now, src: 'met-no', t0, steps, rows };
 }
 
 /** আগে সাইটের তৈরি ছবি (আধা ঘণ্টায় একবার বানানো), না পেলে সরাসরি উৎস */
-export async function getCountry(): Promise<Got<Country>> {
+export async function getCountry(force = false): Promise<Got<Country>> {
   const r = await cached('bd', 20 * 60e3, async () => {
     try {
       const c = (await getJson('/weather/country.json')) as Country;
@@ -392,6 +432,6 @@ export async function getCountry(): Promise<Got<Country>> {
       /* নিচে সরাসরি */
     }
     return { ...fromCountry(await getJson(countryUrl, 15000), Date.now()), fetched: Date.now() };
-  });
+  }, force);
   return r;
 }

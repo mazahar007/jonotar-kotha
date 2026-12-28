@@ -63,3 +63,15 @@
   .wx-sun, .wx-cloud, .wx-mist, .wx-rainfall, .wx-flash { animation: none; }
   .wx-map path { transition: none; }
 }
+
+/* ---- ৩ডি ---- */
+.wx-3d.wx-sky[data-day] { background: linear-gradient(180deg, #2b5078 0%, #17334f 100%); }
+.wx-3d.wx-sky[data-day='0'] { background: linear-gradient(180deg, #131a33 0%, #1e1b4b 100%); }
+.wx-3d-cv { height: auto; aspect-ratio: 1 / 1.12; max-height: 620px; touch-action: pan-y; cursor: grab; outline-offset: -3px; }
+.wx-3d-cv:active { cursor: grabbing; }
+.wx-3d-name { position: absolute; left: 0; top: 0; visibility: hidden; white-space: nowrap; border-radius: 8px; background: rgba(2, 6, 23, 0.72); color: #fff; padding: 2px 7px; font-size: 12px; line-height: 1.45; }
+.wx-3d-on { background: #fff; color: #0f172a; }
+.wx-dot { background: #10b981; animation: wx-pulse 2.4s ease-out infinite; }
+.wx-dot[data-old='1'] { background: #f59e0b; animation: none; }
+@keyframes wx-pulse { 0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); } 70%, 100% { box-shadow: 0 0 0 9px rgba(16, 185, 129, 0); } }
+@media (prefers-reduced-motion: reduce) { .wx-dot { animation: none; } }
