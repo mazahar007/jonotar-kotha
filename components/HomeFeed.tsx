@@ -13,6 +13,7 @@ import HomeServicesSection from './HomeServicesSection';
 import HomeSocialSection from './HomeSocialSection';
 import HomeBazarSection from './HomeBazarSection';
 import HomeListingsSection from './HomeListingsSection';
+import HomeWeatherSection from './HomeWeatherSection';
 import HomeSection from './HomeSection';
 import HomeStatsStrip from './HomeStatsStrip';
 import RoadsExplorer from './RoadsExplorer';
@@ -91,6 +92,8 @@ function renderSection(
       return <HomeSurveySection />;
     case 'reports':
       return <HomeReportsSection categories={d.categories} reports={d.reports} />;
+    case 'weather':
+      return <HomeWeatherSection />;
     case 'safety':
       return <SafetyScoreSection />;
     case 'services':

@@ -1,0 +1,65 @@
+/* আবহাওয়া সেকশন: আকাশের কার্ড, বৃষ্টি-কুয়াশার নড়াচড়া, মানচিত্রের রং।
+   রং সাইটের থিমের ওপর মেশানো, তাই সাদা ও কালো দুই থিমেই নিজে মানিয়ে নেয়। */
+.wx {
+  --wx-rain: #3b82f6;
+  --wx-hot: #ea580c;
+  --wx-cold: #2563eb;
+  --wx-wind: #8b5cf6;
+  --wx-base: var(--surface2);
+}
+.dark .wx {
+  --wx-rain: #60a5fa;
+  --wx-hot: #fb923c;
+  --wx-cold: #60a5fa;
+  --wx-wind: #a78bfa;
+}
+
+/* ---- আকাশ ---- */
+.wx-sky { color: #fff; isolation: isolate; }
+.wx-sky[data-sky='clear'][data-day='1'] { background: linear-gradient(160deg, #1d4ed8 0%, #2563eb 45%, #0369a1 100%); }
+.wx-sky[data-sky='clear'][data-day='0'] { background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%); }
+.wx-sky[data-sky='cloud'][data-day='1'] { background: linear-gradient(160deg, #334e75 0%, #3f6190 55%, #4a5f80 100%); }
+.wx-sky[data-sky='cloud'][data-day='0'] { background: linear-gradient(160deg, #111827 0%, #1f2a44 60%, #334155 100%); }
+.wx-sky[data-sky='fog'] { background: linear-gradient(160deg, #3f4c60 0%, #55647b 55%, #5b6675 100%); }
+.wx-sky[data-sky='fog'][data-day='0'] { background: linear-gradient(160deg, #1e293b 0%, #334155 60%, #475569 100%); }
+.wx-sky[data-sky='rain'] { background: linear-gradient(160deg, #17324d 0%, #1e4668 55%, #155e75 100%); }
+.wx-sky[data-sky='storm'] { background: linear-gradient(160deg, #1b1b3a 0%, #2e2a5c 55%, #3b2f63 100%); }
+
+.wx-fx { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.wx-sun { position: absolute; right: -70px; top: -70px; width: 260px; height: 260px; border-radius: 50%; background: radial-gradient(circle, rgba(253, 224, 71, 0.75) 0 26%, rgba(253, 224, 71, 0.22) 45%, transparent 70%); animation: wx-breathe 7s ease-in-out infinite; }
+.wx-stars { position: absolute; inset: 0; background-image: radial-gradient(1.5px 1.5px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 34% 12%, #fff, transparent), radial-gradient(1.5px 1.5px at 58% 26%, #fff, transparent), radial-gradient(1px 1px at 72% 10%, #fff, transparent), radial-gradient(2px 2px at 88% 30%, #fff, transparent), radial-gradient(1px 1px at 46% 40%, #fff, transparent); opacity: 0.65; }
+.wx-cloud { position: absolute; border-radius: 999px; background: rgba(255, 255, 255, 0.12); filter: blur(10px); animation: wx-drift 26s linear infinite alternate; }
+.wx-mist { position: absolute; left: -30%; right: -30%; height: 34%; background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.16), transparent); filter: blur(12px); animation: wx-drift 18s ease-in-out infinite alternate; }
+.wx-rainfall { position: absolute; inset: -20% -10%; background-image: linear-gradient(100deg, transparent 0 47%, rgba(191, 219, 254, 0.4) 49% 50%, transparent 52%); background-size: 26px 90px; animation: wx-fall 0.9s linear infinite; opacity: 0.45; }
+.wx-flash { position: absolute; inset: 0; background: rgba(224, 231, 255, 0.55); opacity: 0; animation: wx-flash 9s infinite; }
+@keyframes wx-breathe { 50% { transform: scale(1.08); } }
+@keyframes wx-drift { from { transform: translateX(-6%); } to { transform: translateX(10%); } }
+@keyframes wx-fall { to { background-position: -16px 90px; } }
+@keyframes wx-flash { 0%, 94%, 100% { opacity: 0; } 95% { opacity: 0.35; } 96% { opacity: 0; } 97% { opacity: 0.2; } }
+
+/* ---- সতর্কতার রং ---- */
+.wx-tone { border-color: var(--tone-bd); background: var(--tone-bg); }
+.wx-tone-tx { color: var(--tone-tx); }
+.wx [data-tone='green'] { --tone-bg: var(--chip-green-bg); --tone-tx: var(--chip-green-tx); --tone-bd: var(--chip-green-bd); --tone: #10b981; }
+.wx [data-tone='amber'] { --tone-bg: var(--chip-amber-bg); --tone-tx: var(--chip-amber-tx); --tone-bd: var(--chip-amber-bd); --tone: #f59e0b; }
+.wx [data-tone='orange'] { --tone-bg: rgba(249, 115, 22, 0.13); --tone-tx: #c2410c; --tone-bd: rgba(249, 115, 22, 0.35); --tone: #f97316; }
+.dark .wx [data-tone='orange'] { --tone-tx: #fdba74; }
+.wx [data-tone='red'] { --tone-bg: var(--chip-red-bg); --tone-tx: var(--chip-red-tx); --tone-bd: var(--chip-red-bd); --tone: #ef4444; }
+.wx [data-tone='violet'] { --tone-bg: var(--chip-violet-bg); --tone-tx: var(--chip-violet-tx); --tone-bd: var(--chip-violet-bd); --tone: #8b5cf6; }
+.wx [data-tone='blue'] { --tone-bg: var(--chip-blue-bg); --tone-tx: var(--chip-blue-tx); --tone-bd: var(--chip-blue-bd); --tone: #3b82f6; }
+.wx [data-tone='slate'] { --tone-bg: var(--chip-slate-bg); --tone-tx: var(--chip-slate-tx); --tone-bd: var(--chip-slate-bd); --tone: #64748b; }
+
+/* ---- মানচিত্র ---- */
+.wx-map path { stroke: color-mix(in srgb, var(--ink) 24%, var(--bg)); stroke-width: 1.2; cursor: pointer; transition: fill 0.35s ease; outline: none; }
+.wx-map path:hover, .wx-map path:focus-visible { stroke: var(--ink); stroke-width: 3; }
+.wx-map .wx-on { fill: none; stroke: var(--ink); stroke-width: 4; pointer-events: none; }
+.wx-map .wx-warned { fill: none; stroke: #ef4444; stroke-width: 4; stroke-dasharray: 9 6; pointer-events: none; }
+.wx-range { width: 100%; height: 44px; accent-color: var(--color-brand); cursor: pointer; }
+.wx-sat { background: #0b1120; }
+.wx-sat .leaflet-tile-pane { filter: none; }
+.wx-anchor { scroll-margin-top: 140px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .wx-sun, .wx-cloud, .wx-mist, .wx-rainfall, .wx-flash { animation: none; }
+  .wx-map path { transition: none; }
+}

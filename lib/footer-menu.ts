@@ -24,6 +24,7 @@ export const DEFAULT_FOOTER: FooterColumn[] = [
       { label: 'সব রিপোর্ট', href: '/reports' },
       { label: 'রোড ও মোড়ের অবস্থা', href: '/roads' },
       { label: 'রক্তদাতা খুঁজুন', href: '/blood' },
+      { label: 'আবহাওয়া', href: '/weather' },
       { label: 'স্বাস্থ্য সেবা', href: '/health' },
       { label: 'আজকের বাজারদর', href: '/bazar' },
       { label: 'চাকরির বাজার', href: '/jobs' },

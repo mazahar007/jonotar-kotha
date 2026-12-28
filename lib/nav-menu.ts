@@ -40,6 +40,7 @@ export const DEFAULT_NAV: NavItem[] = [
   item('বাজারদর', '/bazar', 'main', { tablet: true }),
   item('জরিপ', '/surveys', 'main'),
   item('SOS', '/sos', 'main', { phone: false }),
+  item('আবহাওয়া', '/weather', 'more'),
   item('চাকরির বাজার', '/jobs', 'more'),
   item('এগ্রো বিজনেস হাব', '/agro', 'more'),
   item('ভ্রমণ গাইড', '/travel', 'more'),
