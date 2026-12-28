@@ -121,7 +121,8 @@ export default function WelcomePopup() {
   useEffect(() => {
     if (!cfg || delay === null || shown.current) return;
     const id = window.setInterval(() => {
-      if (document.visibilityState !== 'visible' || quiet || shown.current) return;
+      // the full-screen 3D library (data-immersive) isn't interrupted either
+      if (document.visibilityState !== 'visible' || quiet || shown.current || document.documentElement.dataset.immersive) return;
       secs.current += 1;
       if (secs.current >= delay) {
         shown.current = true;
