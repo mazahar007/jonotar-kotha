@@ -68,14 +68,14 @@ export default function TestCompare({ division, district }: { division: number |
               <span className="block h-full rounded-full" style={{ width: `${(r.price / hi) * 100}%`, background: i === 0 ? '#10b981' : '#6366f1' }} />
             </span>
             {sel === r.id && (
-              <span className="mt-2 block text-xs leading-relaxed text-ink-soft">
+              <span className="mt-2 block text-[13px] leading-relaxed text-ink-soft">
                 {r.district_name ? `${r.district_name} · ` : ''}তালিকায় নাম: {r.name}
                 {r.full_price > r.price && ` · ছাড়ের আগে ${taka(r.full_price)}`}
               </span>
             )}
           </button>
           {sel === r.id && /^https:\/\//.test(r.source_url) && (
-            <a href={r.source_url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 inline-block px-3.5 text-xs font-bold text-brand underline underline-offset-2">
+            <a href={r.source_url} target="_blank" rel="noopener noreferrer nofollow" className="mt-1 inline-block px-3.5 text-[13px] font-bold text-brand underline underline-offset-2">
               দামের উৎস দেখুন
             </a>
           )}
@@ -85,7 +85,7 @@ export default function TestCompare({ division, district }: { division: number |
   );
 
   return (
-    <section className="mb-6 rounded-3xl border border-line bg-surface/60 p-3 sm:p-5" data-testid="test-compare">
+    <section className="jk-card mb-6 p-3 sm:p-5" data-testid="test-compare">
       <h2 className="text-lg font-bold leading-snug text-ink sm:text-xl">একই টেস্ট, কোথায় কত</h2>
       <p className="mt-1 text-sm text-ink-soft" aria-live="polite">
         {rows.length > 1 && hi > lo
@@ -101,7 +101,7 @@ export default function TestCompare({ division, district }: { division: number |
             type="button"
             onClick={() => setTest(t)}
             aria-pressed={test.name === t.name}
-            className={`min-h-10 shrink-0 whitespace-nowrap rounded-full px-3.5 text-xs font-bold transition ${test.name === t.name ? 'bg-brand text-white' : 'bg-overlay text-ink-soft hover:text-ink'}`}
+            className={`min-h-11 shrink-0 whitespace-nowrap rounded-full px-3.5 text-[13px] font-bold transition ${test.name === t.name ? 'bg-brand text-white' : 'bg-overlay text-ink-soft hover:text-ink'}`}
           >
             {t.bn}
           </button>
@@ -132,7 +132,7 @@ export default function TestCompare({ division, district }: { division: number |
           <div className="min-w-0 lg:max-h-[466px] lg:overflow-y-auto lg:pr-1">{list}</div>
         </div>
       )}
-      <p className="mt-3 text-[11px] leading-relaxed text-ink-soft">সেন্টারগুলোর প্রকাশিত দাম, ১৯ ডিসেম্বর ২০২৬-এ নেওয়া। আমরা যাচাই করিনি, যাওয়ার আগে ফোন করে নিশ্চিত হোন।</p>
+      <p className="mt-3 text-xs leading-relaxed text-ink-soft">সেন্টারগুলোর প্রকাশিত দাম, ১৯ ডিসেম্বর ২০২৬-এ নেওয়া। আমরা যাচাই করিনি, যাওয়ার আগে ফোন করে নিশ্চিত হোন।</p>
     </section>
   );
 }

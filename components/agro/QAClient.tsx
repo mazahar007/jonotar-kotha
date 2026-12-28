@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import BottomNav from '../BottomNav';
 import SectionHeader from '../SectionHeader';
-import ScrollRow from '../ScrollRow';
+import { FilterChips, SearchBox } from '../ui/kit';
 import AreaFilter, { NO_AREA, type AreaValue } from '../listings/AreaFilter';
 import { useAreaDefault } from '../listings/useAreaDefault';
 import { QuestionCard, topicEmoji } from './AgroHubTop';
@@ -124,31 +124,15 @@ export default function QAClient() {
           }
         />
 
-        <div className="mt-6 space-y-3 rounded-3xl border border-line bg-surface/70 p-3 sm:p-4">
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="🔍 প্রশ্ন খুঁজুন (যেমন: পাতা হলুদ)" className="min-h-12 w-full rounded-2xl border border-line bg-surface px-4 text-[15px] text-ink outline-none focus:border-brand" />
-          <ScrollRow className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-0" testId="qa-topics">
-            {[{ key: '', emoji: '✨' }, ...QA_TOPICS].map((t) => (
-              <button key={t.key || 'all'} onClick={() => setTopic(t.key)} aria-pressed={topic === t.key} className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold transition ${topic === t.key ? 'bg-emerald-600 text-white' : 'bg-overlay text-ink-soft hover:text-ink'}`}>
-                {t.emoji} {t.key || 'সব'}
-              </button>
-            ))}
-          </ScrollRow>
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <AreaFilter value={area} onChange={setArea} depth="union" testId="qa-area" />
-            {areaActive && (
-              <button onClick={() => setArea(NO_AREA)} className="min-h-10 self-start rounded-xl px-3 text-sm font-bold text-brand underline underline-offset-2" data-testid="qa-all-areas">
-                ✕ সব এলাকা
-              </button>
-            )}
-            {ad.changed && (
-              <button onClick={ad.reset} className="min-h-10 self-start rounded-xl px-3 text-sm font-bold text-emerald-500 underline underline-offset-2">
-                📍 আমার এলাকা
-              </button>
-            )}
-          </div>
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">
+          <SearchBox value={q} onChange={setQ} placeholder="প্রশ্ন খুঁজুন, যেমন পাতা হলুদ" label="প্রশ্ন খুঁজুন" />
+          <AreaFilter value={area} onChange={setArea} depth="union" testId="qa-area" onReset={ad.changed ? ad.reset : undefined} />
+        </div>
+        <div className="mt-2.5">
+          <FilterChips value={topic} onChange={setTopic} testId="qa-topics" options={[{ value: '', label: 'সব' }, ...QA_TOPICS.map((t) => ({ value: t.key, label: t.key, emoji: t.emoji }))]} />
         </div>
 
-        <div className="mt-4 grid gap-2 text-xs sm:grid-cols-3" aria-label="কীভাবে কাজ করে">
+        <div className="mt-4 grid gap-2 text-[13px] sm:grid-cols-3" aria-label="কীভাবে কাজ করে">
           {[
             ['📸', 'ছবিসহ প্রশ্ন করুন', 'রোগ-পোকার ছবি দিলে সঠিক পরামর্শ পাওয়া সহজ'],
             ['✅', 'সবুজ ব্যাজের উত্তর', 'যাচাইকৃত পরামর্শদাতার উত্তর সবার আগে'],
@@ -273,12 +257,12 @@ function QuestionSheet({ id, onClose }: { id: number; onClose: () => void }) {
             )}
             <div className="space-y-4 p-5 sm:p-6">
               <div>
-                <p className="text-xs font-bold text-emerald-500">
+                <p className="text-[13px] font-bold text-emerald-500">
                   {topicEmoji(d.question.topic)} {d.question.topic}
                   {d.question.crop ? ` · ${d.question.crop}` : ''}
                 </p>
                 <h2 className="mt-1 break-words pr-8 text-xl font-extrabold leading-snug text-ink">{d.question.title}</h2>
-                <p className="mt-1 text-xs text-ink-soft">
+                <p className="mt-1 text-[13px] text-ink-soft">
                   {d.question.asker ?? 'সদস্য'} · {d.question.area_label} · {timeAgoBn(d.question.created_at)}
                 </p>
                 {d.question.body && <p className="mt-3 whitespace-pre-line break-words text-ink">{d.question.body}</p>}
@@ -289,9 +273,9 @@ function QuestionSheet({ id, onClose }: { id: number; onClose: () => void }) {
                 <ul className="space-y-2.5">
                   {d.answers.map((a) => (
                     <li key={a.id} className={`rounded-2xl border p-3.5 ${a.expert ? 'border-emerald-500/40 bg-emerald-500/[0.07]' : 'border-line bg-overlay/50'}`} data-testid="qa-answer">
-                      <p className="flex flex-wrap items-center gap-1.5 text-xs text-ink-soft">
+                      <p className="flex flex-wrap items-center gap-1.5 text-[13px] text-ink-soft">
                         <b className="text-ink">{a.author ?? 'সদস্য'}</b>
-                        {a.expert && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">✓ {a.expert_title || 'পরামর্শদাতা'}</span>}
+                        {a.expert && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white">✓ {a.expert_title || 'পরামর্শদাতা'}</span>}
                         <span>· {timeAgoBn(a.created_at)}</span>
                       </p>
                       <p className="mt-1.5 whitespace-pre-line break-words text-sm leading-relaxed text-ink">{a.body}</p>
@@ -299,7 +283,7 @@ function QuestionSheet({ id, onClose }: { id: number; onClose: () => void }) {
                         type="button"
                         onClick={() => helpful(a)}
                         disabled={!member || a.voted}
-                        className={`mt-2 rounded-full px-3 py-1 text-xs font-bold ${a.voted ? 'bg-emerald-600 text-white' : 'bg-surface text-ink-soft hover:text-ink'} disabled:cursor-default`}
+                        className={`mt-2 rounded-full px-3 py-1 text-[13px] font-bold ${a.voted ? 'bg-emerald-600 text-white' : 'bg-surface text-ink-soft hover:text-ink'} disabled:cursor-default`}
                         data-testid="qa-helpful"
                       >
                         👍 কাজে লেগেছে{a.helpful ? ` · ${bnNum(a.helpful)}` : ''}
@@ -309,7 +293,7 @@ function QuestionSheet({ id, onClose }: { id: number; onClose: () => void }) {
                 </ul>
               </div>
 
-              <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-ink">
+              <p className="rounded-xl bg-amber-500/10 px-3 py-2 text-xs leading-relaxed text-ink">
                 ⚠️ কীটনাশক বা ওষুধের নাম ও মাত্রা প্রয়োগের আগে উপজেলা কৃষি / প্রাণিসম্পদ অফিসে নিশ্চিত হোন। এখানের উত্তর সদস্য ও পরামর্শদাতাদের মত।
               </p>
 
@@ -373,7 +357,7 @@ function AskForm({ defaultArea, onClose, onDone }: { defaultArea: AreaValue; onC
         <div className="mb-4 flex items-start justify-between">
           <div>
             <h2 className="text-lg font-extrabold text-ink">🧑‍🌾 প্রশ্ন করুন</h2>
-            <p className="text-xs text-ink-soft">ছবি দিলে দ্রুত সঠিক উত্তর পাবেন। ফোন নম্বর বা ইমেইল লিখবেন না।</p>
+            <p className="text-[13px] text-ink-soft">ছবি দিলে দ্রুত সঠিক উত্তর পাবেন। ফোন নম্বর বা ইমেইল লিখবেন না।</p>
           </div>
           <button onClick={onClose} aria-label="বন্ধ করুন" className="rounded-full p-2 text-ink-soft hover:bg-overlay">
             <IconX className="h-5 w-5" />
@@ -382,7 +366,7 @@ function AskForm({ defaultArea, onClose, onDone }: { defaultArea: AreaValue; onC
         <div className="space-y-3">
           <div className="flex flex-wrap gap-1.5">
             {QA_TOPICS.map((t) => (
-              <button key={t.key} type="button" onClick={() => setTopic(t.key)} aria-pressed={topic === t.key} className={`rounded-full px-3 py-1.5 text-xs font-bold ${topic === t.key ? 'bg-emerald-600 text-white' : 'bg-overlay text-ink-soft'}`}>
+              <button key={t.key} type="button" onClick={() => setTopic(t.key)} aria-pressed={topic === t.key} className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${topic === t.key ? 'bg-emerald-600 text-white' : 'bg-overlay text-ink-soft'}`}>
                 {t.emoji} {t.key}
               </button>
             ))}
@@ -395,9 +379,9 @@ function AskForm({ defaultArea, onClose, onDone }: { defaultArea: AreaValue; onC
               // eslint-disable-next-line @next/next/no-img-element
               <img src={image} alt="" className="h-20 w-28 rounded-xl object-cover" />
             ) : (
-              <span className="flex h-20 w-28 items-center justify-center rounded-xl border border-dashed border-line text-xs text-ink-soft">ছবি নেই</span>
+              <span className="flex h-20 w-28 items-center justify-center rounded-xl border border-dashed border-line text-[13px] text-ink-soft">ছবি নেই</span>
             )}
-            <label className="cursor-pointer rounded-xl border border-emerald-600/50 px-3 py-2 text-xs font-bold text-emerald-500">
+            <label className="cursor-pointer rounded-xl border border-emerald-600/50 px-3 py-2 text-[13px] font-bold text-emerald-500">
               {up ? 'আপলোড হচ্ছে…' : image ? 'ছবি বদলান' : '📷 ছবি দিন'}
               <input
                 type="file"
@@ -418,7 +402,7 @@ function AskForm({ defaultArea, onClose, onDone }: { defaultArea: AreaValue; onC
             </label>
           </div>
           <AreaFilter value={area} onChange={setArea} depth="upazila" allLabel="বাছুন —" compact />
-          {msg && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-500">{msg}</p>}
+          {msg && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-[color:var(--chip-red-tx)]">{msg}</p>}
           <button onClick={send} disabled={busy || up} className="min-h-12 w-full rounded-2xl bg-emerald-600 text-sm font-bold text-white disabled:opacity-50" data-testid="qa-send">
             {busy ? 'পাঠানো হচ্ছে…' : 'প্রশ্ন পাঠান'}
           </button>

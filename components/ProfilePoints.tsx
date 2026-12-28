@@ -75,7 +75,7 @@ export default function ProfilePoints({
   };
 
   return (
-    <section className="mt-4 rounded-3xl bg-surface border border-line p-5 shadow-sm">
+    <section className="jk-card mt-4 p-5 shadow-sm">
       <SectionHeader
         icon={<IconStar className="h-6 w-6" />}
         tileClassName="bg-amber-500/15 text-amber-400"
@@ -87,11 +87,11 @@ export default function ProfilePoints({
       <div className="mt-4 flex items-center gap-4 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 p-4 text-white shadow-md shadow-amber-900/10">
         <span className="flex h-16 w-16 shrink-0 flex-col items-center justify-center rounded-2xl bg-white/20 ring-1 ring-white/30">
           <span className="text-2xl font-bold leading-none">{bnNum(points)}</span>
-          <span className="mt-0.5 text-[10px] font-semibold">পয়েন্ট</span>
+          <span className="mt-0.5 text-xs font-semibold">পয়েন্ট</span>
         </span>
         <div className="min-w-0">
           <p className="text-base font-bold">মোট {bnNum(points)} পয়েন্ট</p>
-          <p className="text-xs leading-relaxed text-white/90">
+          <p className="text-[13px] leading-relaxed text-white/90">
             রিপোর্ট, মন্তব্য, লাইক, ভেরিফাই, রেটিং, রোড আপডেট ও জরিপে ভোটে প্রতিটিতে +১
           </p>
         </div>
@@ -99,12 +99,12 @@ export default function ProfilePoints({
 
       {badges.length > 0 && (
         <div className="mt-3">
-          <p className="text-xs font-bold text-ink-soft">আমার ব্যাজ</p>
+          <p className="text-[13px] font-bold text-ink-soft">আমার ব্যাজ</p>
           <div className="mt-2 flex flex-wrap gap-2">
             {badges.map((b, i) => (
               <span
                 key={`${b}-${i}`}
-                className="rounded-full bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-300"
+                className="rounded-full bg-amber-500/15 px-3 py-1.5 text-[13px] font-bold text-amber-300"
               >
                 {b}
               </span>
@@ -121,11 +121,11 @@ export default function ProfilePoints({
           <div className="rounded-2xl bg-emerald-500/10 p-4">
             <p className="text-sm font-bold text-emerald-300">➕ অর্জিত পয়েন্ট</p>
             {earned.length === 0 ? (
-              <p className="mt-2 text-xs text-ink-soft">এখনো কোনো পয়েন্ট অর্জন হয়নি</p>
+              <p className="mt-2 text-[13px] text-ink-soft">এখনো কোনো পয়েন্ট অর্জন হয়নি</p>
             ) : (
               <ul className="mt-2 max-h-56 space-y-1.5 overflow-y-auto">
                 {earned.map((r) => (
-                  <li key={r.id} className="flex items-center justify-between gap-2 text-xs">
+                  <li key={r.id} className="flex items-center justify-between gap-2 text-[13px]">
                     <span className="min-w-0 truncate text-ink">
                       {r.reason}
                       <span className="ml-1 text-ink-soft">· {fmtDate(r.created_at)}</span>
@@ -140,11 +140,11 @@ export default function ProfilePoints({
           <div className="rounded-2xl bg-rose-500/10 p-4">
             <p className="text-sm font-bold text-rose-300">➖ কাটা পয়েন্ট</p>
             {spent.length === 0 ? (
-              <p className="mt-2 text-xs text-ink-soft">কোনো পয়েন্ট কাটা যায়নি</p>
+              <p className="mt-2 text-[13px] text-ink-soft">কোনো পয়েন্ট কাটা যায়নি</p>
             ) : (
               <ul className="mt-2 max-h-56 space-y-1.5 overflow-y-auto">
                 {spent.map((r) => (
-                  <li key={r.id} className="flex items-center justify-between gap-2 text-xs">
+                  <li key={r.id} className="flex items-center justify-between gap-2 text-[13px]">
                     <span className="min-w-0 truncate text-ink">
                       {r.reason}
                       <span className="ml-1 text-ink-soft">· {fmtDate(r.created_at)}</span>
@@ -168,7 +168,7 @@ export default function ProfilePoints({
       >
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-ink">শীর্ষ অবদানকারী তালিকায় আমাকে দেখান</span>
-          <span className="mt-0.5 block text-xs leading-snug text-ink-soft">
+          <span className="mt-0.5 block text-[13px] leading-snug text-ink-soft">
             চালু থাকলে আপনার নাম, পয়েন্ট ও ব্যাজ সবার তালিকায় দেখা যাবে
           </span>
         </span>

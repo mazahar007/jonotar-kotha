@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { getStoredToken, useMember } from '@/lib/member';
 import type { AmarElakaData, SurveyWithState } from '@/lib/types';
 import SurveyCard from './SurveyCard';
-import SampleSectionHead, { HEAD_CLS } from './SampleSectionHead';
+import SampleSectionHead from './SampleSectionHead';
 import { IconChevronRight, IconUsers } from './icons';
 import HomeSection from './HomeSection';
 import { bnNum } from '@/lib/time';
@@ -19,29 +19,8 @@ import { bnNum } from '@/lib/time';
  * Phase 21s: survey section header follows the sample's section style
  * (badge pill + big gradient headline + subtext) per user request.
  */
-const SURVEY_BADGE: Record<string, string> = {
-  violet: 'bg-violet-500/15 text-violet-300',
-  emerald: 'bg-emerald-500/15 text-emerald-300',
-  amber: 'bg-amber-500/15 text-amber-300',
-  teal: 'bg-teal-500/15 text-teal-300',
-  red: 'bg-red-500/15 text-red-300',
-};
 function SurveySectionHead() {
-  const o = useSectionHead();
-  const h = o ?? { badge: 'জরিপ', title: 'আপনার এলাকার', gradient: 'জরিপে মত দিন', subtext: 'চলমান জরিপে ভোট দিন — আপনার মতামতই এলাকার উন্নয়নে ভূমিকা রাখে', stacked: true, color: 'violet' };
-  return (
-    <div className="text-center">
-      <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-bold ${SURVEY_BADGE[h.color] ?? SURVEY_BADGE.violet}`}>
-        {h.badge}
-      </span>
-      <h2 className={`mt-4 text-ink ${HEAD_CLS.page}`}>
-        {h.title}
-        {h.stacked ? <br /> : ' '}
-        <span className="text-gradient">{h.gradient}</span>
-      </h2>
-      {h.subtext && <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-ink-soft">{h.subtext}</p>}
-    </div>
-  );
+  return <SampleSectionHead badge="জরিপ" color="violet" title="আপনার এলাকার" gradient="জরিপে মত দিন" subtext="চলমান জরিপে ভোট দিন — আপনার মতামতই এলাকার উন্নয়নে ভূমিকা রাখে" size="page" split action={<Link href="/surveys" className="jk-more">সব জরিপ <IconChevronRight className="h-4 w-4" /></Link>} />;
 }
 /**
  * Phase 3 home sections: "আমার এলাকার মানুষ" summary card (registered members
@@ -88,7 +67,7 @@ export default function HomeMemberSections({ look }: { look?: { band: boolean; t
           size="page"
           stacked
         />
-        <div className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
+        <div className="jk-card p-5 sm:p-6">
           <div className="grid grid-cols-3 gap-3">
             {[
               { n: elaka.total, label: 'মোট সদস্য', tone: 'text-ink' },
@@ -97,13 +76,13 @@ export default function HomeMemberSections({ look }: { look?: { band: boolean; t
             ].map((x) => (
               <div key={x.label} className="rounded-2xl bg-overlay p-4 text-center">
                 <p className={`text-2xl font-bold ${x.tone}`}>{bnNum(x.n)}</p>
-                <p className="mt-1 text-xs text-ink-soft">{x.label}</p>
+                <p className="mt-1 text-[13px] text-ink-soft">{x.label}</p>
               </div>
             ))}
           </div>
           {elaka.near_me.length > 0 && (
             <div className="mt-5">
-              <p className="mb-2 text-xs font-semibold text-ink-soft">আপনার আশেপাশে আছেন</p>
+              <p className="mb-2 text-[13px] font-semibold text-ink-soft">আপনার আশেপাশে আছেন</p>
               <div className="flex -space-x-2">
                 {elaka.near_me.slice(0, 6).map((p) => (
                   <span key={p.id} title={p.name} className="flex h-10 w-10 items-center justify-center rounded-full border-2 border-[color:var(--color-surface)] bg-emerald-500/20 text-sm font-bold text-emerald-300">
@@ -154,33 +133,22 @@ export function HomeSurveySection() {
   return (
     <>
       {survey && (
-        <section className="space-y-[30px]">
+        <section className="space-y-5">
           <SurveySectionHead />
           <SurveyCard
             survey={survey}
             isMember={!!member}
             onVoted={(updated) => setSurvey(updated)}
           />
-          {/* Guests already get this link inside the card; members only see results. */}
-          {member && (
-          <div className="text-center">
-            <Link
-              href="/surveys"
-              className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-line bg-surface px-5 text-sm font-semibold text-ink transition hover:border-line-strong hover:bg-overlay"
-            >
-              সব জরিপ দেখুন <IconChevronRight className="h-4 w-4" />
-            </Link>
-          </div>
-          )}
         </section>
       )}
 
       {/* No active survey (for guests AND logged-in members): a friendly empty
           state instead of an empty screen. */}
       {loaded && member !== undefined && !survey && (
-        <section className="space-y-[30px]" data-testid="survey-empty">
+        <section className="space-y-5" data-testid="survey-empty">
           <SurveySectionHead />
-          <div className="mx-auto grid max-w-4xl items-center gap-6 rounded-3xl border border-line bg-surface p-6 sm:p-8 md:grid-cols-[auto_1fr_auto]">
+          <div className="jk-card mx-auto grid max-w-4xl items-center gap-6 p-6 sm:p-8 md:grid-cols-[auto_1fr_auto]">
             <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-amber-500/15 text-amber-300 md:mx-0">
               <IconUsers className="h-8 w-8" />
             </span>

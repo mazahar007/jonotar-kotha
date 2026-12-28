@@ -32,11 +32,11 @@
 
 /* ---------- LIGHT theme (white) ---------- */
 :root {
-  --bg: #ffffff;
-  --bg-alt: #f8fafc;
+  --bg: #f4f6fb;
+  --bg-alt: #eceff6;
   --ink: #0f172a;
   --ink-soft: #475569;
-  --surface: #f8fafc;
+  --surface: #ffffff;
   --surface2: #f1f5f9;
   --teal: #0f766e;
 
@@ -57,7 +57,7 @@
   --chip-teal-tx: #0f766e;
   --chip-teal-bd: rgba(15, 118, 110, 0.3);
   --chip-green-bg: rgba(16, 185, 129, 0.12);
-  --chip-green-tx: #047857;
+  --chip-green-tx: #04694c;
   --chip-green-bd: rgba(16, 185, 129, 0.32);
   --chip-amber-bg: rgba(245, 158, 11, 0.14);
   --chip-amber-tx: #b45309;
@@ -924,3 +924,202 @@ body { padding-top: var(--clock-h); }
 .jk3d-label[data-tone='bad'] { background: #dc2626; border-color: #dc2626; color: #fff; }
 .jk3d-label[data-tone='warn'] { background: #c2410c; border-color: #c2410c; color: #fff; }
 .jk3d-label[data-tone='dim'] { opacity: 0.6; }
+
+
+/* ============ নতুন ডিজাইনের ভাষা: কার্ড, বোতাম, ফিল্টার, আইকনের ঘর ============
+   সব সেকশন এই কয়েকটা ক্লাস দিয়েই সাজানো, তাই এক জায়গায় বদলালে সবখানে বদলায়। */
+:root {
+  --card-shadow: 0 1px 2px rgba(15, 23, 42, 0.05), 0 10px 24px -16px rgba(15, 23, 42, 0.22);
+  --card-shadow-up: 0 2px 4px rgba(15, 23, 42, 0.06), 0 22px 40px -20px rgba(37, 72, 160, 0.38);
+}
+.dark {
+  --card-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset, 0 14px 28px -18px rgba(0, 0, 0, 0.65);
+  --card-shadow-up: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 24px 40px -20px rgba(0, 0, 0, 0.8);
+}
+@layer components {
+  .jk-card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 22px;
+    box-shadow: var(--card-shadow);
+  }
+  a.jk-card,
+  button.jk-card,
+  .jk-card-tap {
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.22s, border-color 0.22s;
+  }
+  @media (hover: hover) {
+    a.jk-card:hover,
+    button.jk-card:hover,
+    .jk-card-tap:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--card-shadow-up);
+      border-color: rgba(59, 130, 246, 0.45);
+    }
+  }
+  a.jk-card:active,
+  button.jk-card:active {
+    transform: scale(0.985);
+  }
+  .jk-field {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 18px;
+    color: var(--ink);
+    outline: none;
+    transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .jk-field::placeholder {
+    color: var(--ink-soft);
+    opacity: 0.85;
+  }
+  .jk-field:focus-visible,
+  .jk-field:focus {
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.2);
+  }
+  .jk-search {
+    border-radius: 22px;
+    border-color: transparent;
+    box-shadow: 0 0 0 1.5px rgba(99, 102, 241, 0.5), 0 18px 40px -22px rgba(79, 70, 229, 0.75);
+  }
+  .jk-chip {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 15px;
+    border-radius: 999px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.15s, color 0.15s, border-color 0.15s, transform 0.15s;
+  }
+  .jk-chip:active {
+    transform: scale(0.96);
+  }
+  .jk-chip-n {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+  .jk-chip[aria-pressed='true'],
+  .jk-chip[aria-selected='true'] {
+    background: #2563eb;
+    border-color: #2563eb;
+    color: #fff;
+  }
+  .jk-chip[aria-pressed='true'] .jk-chip-n,
+  .jk-chip[aria-selected='true'] .jk-chip-n {
+    color: rgba(255, 255, 255, 0.88);
+  }
+  /* কার্ডের ছোট কাজের বোতাম */
+  .jk-act {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 14px;
+    background: var(--overlay-strong);
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background-color 0.15s, transform 0.15s, filter 0.15s;
+  }
+  .jk-act:hover {
+    background: var(--line-strong);
+  }
+  .jk-act:active {
+    transform: scale(0.96);
+  }
+  .jk-act[data-kind='call'] {
+    background: #047857;
+    color: #fff;
+  }
+  .jk-act[data-kind='main'] {
+    background: #2563eb;
+    color: #fff;
+  }
+  .jk-act[data-kind='call']:hover,
+  .jk-act[data-kind='main']:hover {
+    filter: brightness(1.12);
+  }
+  .jk-act[data-kind='icon'] {
+    width: 44px;
+    padding: 0;
+    background: transparent;
+    color: var(--ink-soft);
+  }
+  .jk-act[data-kind='icon']:hover {
+    background: var(--overlay-strong);
+    color: var(--ink);
+  }
+  .jk-more {
+    display: inline-flex;
+    min-height: 44px;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 3px;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+    color: var(--chip-blue-tx);
+  }
+  .jk-more:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .jk-tile {
+    background: linear-gradient(150deg, var(--t1), var(--t2));
+    color: #fff;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 8px 16px -10px var(--t2);
+  }
+  .jk-tile[data-tone='blue'] { --t1: #4f8ff8; --t2: #2454d8; }
+  .jk-tile[data-tone='violet'] { --t1: #9d74f8; --t2: #6a35d9; }
+  .jk-tile[data-tone='teal'] { --t1: #1fb5a5; --t2: #0b7a72; }
+  .jk-tile[data-tone='green'] { --t1: #2bb673; --t2: #0a7a4b; }
+  .jk-tile[data-tone='amber'] { --t1: #f7a928; --t2: #c8640a; }
+  .jk-tile[data-tone='red'] { --t1: #f8707a; --t2: #d02a3c; }
+  .jk-tile[data-tone='slate'] { --t1: #7f8eab; --t2: #4a5878; }
+}
+@keyframes jk-rise {
+  from { transform: translateY(28px); opacity: 0; }
+}
+@keyframes jk-fade {
+  from { opacity: 0; }
+}
+.jk-rise { animation: jk-rise 0.28s cubic-bezier(0.2, 0.8, 0.2, 1); }
+.jk-fade { animation: jk-fade 0.2s ease-out; }
+
+:where(a, button, [role='tab'], summary):focus-visible {
+  outline: 3px solid #60a5fa;
+  outline-offset: 2px;
+}
+
+/* যাঁরা ফোনে নড়াচড়া কম রেখেছেন */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* হোমের ওপরের আকাশ: সাইটের নীল, বেগুনি আর সবুজের হালকা আভা */
+.jk-sky {
+  background:
+    radial-gradient(60% 55% at 85% 0%, rgba(139, 92, 246, 0.2), transparent 70%),
+    radial-gradient(55% 50% at 5% 10%, rgba(59, 130, 246, 0.2), transparent 70%),
+    linear-gradient(180deg, transparent 60%, var(--bg) 100%);
+}

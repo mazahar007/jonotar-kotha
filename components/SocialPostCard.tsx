@@ -36,20 +36,20 @@ export default function SocialPostCard({
 }) {
   const cat = categoryOf(post.category);
   return (
-    <article className="group flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-surface transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong">
+    <article className="jk-card group flex h-full flex-col overflow-hidden">
       {/* header */}
       <div className="flex items-center gap-3 px-4 pt-4">
         <PlatformMark platform={post.platform} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold text-ink">{post.source_name}</p>
-          <p className="truncate text-xs text-ink-soft">
+          <p className="truncate text-[13px] text-ink-soft">
             {timeAgoBn(post.posted_at)}
             {post.district_name ? ` · ${post.district_name}` : ''}
             {post.author_name ? ` · ${post.author_name}` : ''}
           </p>
         </div>
         {post.is_demo && (
-          <span className="shrink-0 rounded-full bg-overlay-strong px-2 py-0.5 text-[10px] font-bold text-ink-soft" title="ডাটাবেস যুক্ত না থাকায় নমুনা পোস্ট">
+          <span className="shrink-0 rounded-full bg-overlay-strong px-2 py-0.5 text-xs font-bold text-ink-soft" title="ডাটাবেস যুক্ত না থাকায় নমুনা পোস্ট">
             নমুনা
           </span>
         )}
@@ -57,17 +57,17 @@ export default function SocialPostCard({
 
       {/* flags */}
       <div className="flex flex-wrap items-center gap-1.5 px-4 pt-3">
-        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${cat.tone}`}>
+        <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ring-1 ring-inset ${cat.tone}`}>
           <span aria-hidden>{cat.emoji}</span>
           {cat.label}
         </span>
         {post.is_important && (
-          <span className="inline-flex items-center rounded-full bg-red-500/10 px-2.5 py-0.5 text-xs font-semibold text-red-300 ring-1 ring-inset ring-red-500/25">
+          <span className="inline-flex items-center rounded-full bg-red-500/10 px-2.5 py-0.5 text-[13px] font-semibold text-red-300 ring-1 ring-inset ring-red-500/25">
             গুরুত্বপূর্ণ
           </span>
         )}
         {post.is_viral && (
-          <span className="inline-flex items-center rounded-full bg-amber-500/10 px-2.5 py-0.5 text-xs font-semibold text-amber-300 ring-1 ring-inset ring-amber-500/25">
+          <span className="inline-flex items-center rounded-full bg-amber-500/10 px-2.5 py-0.5 text-[13px] font-semibold text-amber-300 ring-1 ring-inset ring-amber-500/25">
             🔥 ভাইরাল
           </span>
         )}
@@ -90,7 +90,7 @@ export default function SocialPostCard({
               className="block h-auto w-full transition duration-500 group-hover:scale-[1.02]"
             />
             <span aria-hidden className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/60 to-transparent" />
-            <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white backdrop-blur">
+            <span className="absolute bottom-2 right-2 rounded-full bg-black/60 px-2.5 py-1 text-xs font-semibold text-white backdrop-blur">
               🔍 বড় করে দেখুন
             </span>
           </span>
@@ -121,7 +121,7 @@ export default function SocialPostCard({
             মূল পোস্ট ↗
           </a>
         ) : (
-          <span className="text-xs text-ink-soft">{platformOf(post.platform).label}</span>
+          <span className="text-[13px] text-ink-soft">{platformOf(post.platform).label}</span>
         )}
       </div>
     </article>

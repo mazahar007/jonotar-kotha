@@ -158,13 +158,13 @@ export default function QuickPostStrip({
   })();
 
   return (
-    <div className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
+    <div className="jk-card p-5 sm:p-6">
       <div className="flex items-center justify-between gap-2">
         <h3 className="whitespace-nowrap text-[15px] font-bold text-ink">⚡ এক ট্যাপে জানান</h3>
         {/* Phase 17 — full submit page */}
         <Link
           href="/roads/submit"
-          className="flex min-h-10 shrink-0 items-center whitespace-nowrap rounded-full bg-cream px-3 text-xs font-bold text-ink transition hover:bg-cream-dark"
+          className="flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-full bg-cream px-3 text-[13px] font-bold text-ink transition hover:bg-cream-dark"
         >
           ✍️ বিস্তারিত পোস্ট
         </Link>
@@ -196,7 +196,7 @@ export default function QuickPostStrip({
         })}
       </div>
 
-      <p className="mt-2.5 text-xs leading-relaxed text-ink-soft">
+      <p className="mt-2.5 text-[13px] leading-relaxed text-ink-soft">
         {member ? (
           <>
             ট্যাপ করলেই <b className="text-ink" data-testid="quickpost-target">📍 {targetLabel}</b>-এ পোস্ট হবে — কোনো লেখা লাগবে না।
@@ -206,7 +206,7 @@ export default function QuickPostStrip({
           'পোস্ট করতে প্রথমে লগিন করুন।'
         )}
       </p>
-      {error && <p className="mt-1 text-xs font-bold text-brand">{error}</p>}
+      {error && <p className="mt-1 text-[13px] font-bold text-brand">{error}</p>}
 
       {/* Login prompt — Phase 17: after login, land on /roads/submit with
           the tapped preset + area prefilled. */}
@@ -232,7 +232,7 @@ export default function QuickPostStrip({
             <p className="text-[15px] font-bold leading-relaxed text-ink">
               ✅ পোস্ট হয়েছে — এখানে আর বদলানো যাবে না
             </p>
-            <p className="mt-1 text-xs text-ink-soft">
+            <p className="mt-1 text-[13px] text-ink-soft">
               আপনার এলাকার ফিডে সবার কাছে দেখা যাবে।
             </p>
             <Link

@@ -69,8 +69,8 @@ export default function SurveyCard({
   return (
     <section className="grid items-stretch gap-6 lg:grid-cols-2 lg:gap-8">
       {/* LEFT — the poll */}
-      <div className="rounded-3xl border border-line bg-surface p-6 sm:p-7">
-        <div className="mb-4 flex flex-wrap items-center gap-2 text-xs font-semibold">
+      <div className="jk-card p-6 sm:p-7">
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-[13px] font-semibold">
           <span className="inline-flex items-center rounded-full bg-violet-500/10 px-3 py-1 text-violet-300 ring-1 ring-violet-500/20">
             জরিপ · {state.target_label}
           </span>
@@ -125,13 +125,13 @@ export default function SurveyCard({
       <div className="relative overflow-hidden rounded-3xl border border-line">
         <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-brand/10 via-brand-dark/5 to-emerald-500/10" />
         <div aria-hidden className="noise absolute inset-0" />
-        <div className="relative flex h-full flex-col items-center justify-center px-6 py-12 text-center sm:px-12">
+        <div className="relative flex h-full flex-col items-center justify-center px-5 py-6 text-center sm:px-12 sm:py-10">
           {showResults && state.results ? (
             <>
-              <span className="mb-6 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-overlay-strong text-emerald-400">
+              <span className="mb-4 hidden h-14 w-14 items-center sm:inline-flex justify-center rounded-2xl bg-overlay-strong text-emerald-400">
                 <IconCheck className="h-7 w-7" />
               </span>
-              <h4 className="text-2xl font-bold text-ink sm:text-3xl">
+              <h4 className="text-xl font-bold text-ink sm:text-3xl">
                 জরিপের <span className="text-gradient">ফলাফল</span>
               </h4>
               <div className="mt-6 w-full max-w-sm space-y-3 text-left">
@@ -142,7 +142,7 @@ export default function SurveyCard({
                         {o.option}
                         {state.my_vote === i && <IconCheck className="h-4 w-4 text-emerald-400" />}
                       </span>
-                      <span className="shrink-0 text-xs font-bold text-ink-soft">
+                      <span className="shrink-0 text-[13px] font-bold text-ink-soft">
                         {bnNum(o.pct)}% · {bnNum(o.count)} ভোট
                       </span>
                     </div>
@@ -161,18 +161,18 @@ export default function SurveyCard({
             </>
           ) : !isMember ? (
             <>
-              <span className="mb-6 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-overlay-strong text-ink">
+              <span className="mb-4 hidden h-14 w-14 items-center sm:inline-flex justify-center rounded-2xl bg-overlay-strong text-ink">
                 <IconUsers className="h-7 w-7" />
               </span>
-              <h4 className="text-2xl font-bold text-ink sm:text-3xl">
+              <h4 className="text-xl font-bold text-ink sm:text-3xl">
                 আপনার ভোট,
                 <br />
                 <span className="text-gradient">আপনার এলাকা</span>
               </h4>
-              <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-ink-soft">
+              <p className="mx-auto mt-2 max-w-sm text-[15px] sm:mt-4 leading-relaxed text-ink-soft">
                 নিবন্ধন করে জরিপে অংশ নিন — আপনার মতামতই পরিবর্তন আনে
               </p>
-              <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
+              <div className="mt-4 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 sm:mt-7">
                 <Link href="/register" className={primaryBtn}>
                   নিবন্ধন করুন
                 </Link>
@@ -184,13 +184,13 @@ export default function SurveyCard({
             </>
           ) : state.in_scope === false ? (
             <>
-              <span className="mb-6 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-overlay-strong text-brand">
+              <span className="mb-4 hidden h-14 w-14 items-center sm:inline-flex justify-center rounded-2xl bg-overlay-strong text-brand">
                 <IconUsers className="h-7 w-7" />
               </span>
-              <h4 className="text-2xl font-bold text-ink sm:text-3xl">
+              <h4 className="text-xl font-bold text-ink sm:text-3xl">
                 অন্য জরিপ <span className="text-gradient">দেখুন</span>
               </h4>
-              <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-ink-soft">
+              <p className="mx-auto mt-2 max-w-sm text-[15px] sm:mt-4 leading-relaxed text-ink-soft">
                 আপনার এলাকার চলমান জরিপগুলোতে মত দিন
               </p>
               <Link href="/surveys" className={`mt-8 ${primaryBtn}`}>
@@ -199,13 +199,13 @@ export default function SurveyCard({
             </>
           ) : (
             <>
-              <span className="mb-6 inline-flex h-16 w-16 items-center justify-center rounded-2xl bg-overlay-strong text-amber-400">
+              <span className="mb-4 hidden h-14 w-14 items-center sm:inline-flex justify-center rounded-2xl bg-overlay-strong text-amber-400">
                 <IconCheck className="h-7 w-7" />
               </span>
-              <h4 className="text-2xl font-bold text-ink sm:text-3xl">
+              <h4 className="text-xl font-bold text-ink sm:text-3xl">
                 একটি অপশন <span className="text-gradient">বেছে নিন</span>
               </h4>
-              <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-ink-soft">
+              <p className="mx-auto mt-2 max-w-sm text-[15px] sm:mt-4 leading-relaxed text-ink-soft">
                 পছন্দের অপশনে ট্যাপ করে ভোট দিন
               </p>
             </>

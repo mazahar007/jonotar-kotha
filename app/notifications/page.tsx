@@ -64,7 +64,7 @@ export default function NotificationsPage() {
             items.length > 0 ? (
               <button
                 onClick={markAllRead}
-                className="flex min-h-11 shrink-0 items-center rounded-full bg-surface px-4 text-xs font-bold text-ink-soft shadow-sm"
+                className="flex min-h-11 shrink-0 items-center rounded-full bg-surface px-4 text-[13px] font-bold text-ink-soft shadow-sm"
               >
                 সব পড়া হয়েছে
               </button>
@@ -84,7 +84,7 @@ export default function NotificationsPage() {
         ) : loading || member === undefined ? (
           <ListSkeleton rows={4} />
         ) : items.length === 0 ? (
-          <p className="mt-6 rounded-2xl bg-surface border border-line p-8 text-center text-sm text-ink-soft">
+          <p className="jk-card mt-6 p-8 text-center text-sm text-ink-soft">
             এখনো কোনো নোটিফিকেশন নেই।
           </p>
         ) : (
@@ -98,13 +98,13 @@ export default function NotificationsPage() {
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-bold text-ink">{n.title}</span>
                     <span className="mt-0.5 block text-sm leading-snug text-ink-soft">{n.body}</span>
-                    <span className="mt-1 block text-xs text-ink-soft">{n.time_ago}</span>
+                    <span className="mt-1 block text-[13px] text-ink-soft">{n.time_ago}</span>
                   </span>
                   {n.url && <IconChevronRight className="h-5 w-5 shrink-0 self-center text-ink-soft" />}
                 </span>
               );
               return (
-                <li key={n.id} className="rounded-2xl bg-surface border border-line p-4 shadow-sm">
+                <li key={n.id} className="jk-card p-4 shadow-sm">
                   {n.url ? (
                     <Link href={n.url} className="block min-h-11">
                       {card}
@@ -118,7 +118,7 @@ export default function NotificationsPage() {
           </ul>
         )}
 
-        <p className="mt-8 text-center text-xs text-ink-soft">জনতার কথা · ময়মনসিংহ</p>
+        <p className="mt-8 text-center text-[13px] text-ink-soft">জনতার কথা · ময়মনসিংহ</p>
       </main>
       <BottomNav />
     </>

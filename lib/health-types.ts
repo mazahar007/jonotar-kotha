@@ -1,3 +1,4 @@
+import { areaBn } from './health-area-bn';
 /** Shared (client-safe) types for স্বাস্থ্য সেবা. */
 
 export const FACILITY_KINDS = [
@@ -358,7 +359,7 @@ export function priceLabel(min: number | null, max: number | null, bn: (n: numbe
 export function facilityPlace(f: { address?: string; approx_area?: string | null; union_bn?: string; area?: string; district_name?: string | null }): { text: string; approx: boolean } {
   const addr = (f.address ?? '').trim();
   const approx = !addr && Boolean(f.approx_area && f.approx_area.trim());
-  const parts = addr ? [addr, f.district_name] : [approx ? f.approx_area : null, f.union_bn ? `${f.union_bn} ইউনিয়ন` : null, f.area, f.district_name];
+  const parts = addr ? [addr, f.district_name] : [approx ? f.approx_area : null, f.union_bn ? `${f.union_bn} ইউনিয়ন` : null, areaBn(f.area ?? '') ?? f.area, f.district_name];
   const seen = new Set<string>();
   const text = parts
     .map((x) => (x ?? '').trim())

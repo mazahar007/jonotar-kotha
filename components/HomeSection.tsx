@@ -26,7 +26,7 @@ const ORB_TONE = {
 
 /** Standard section rhythm (user: sections were too far apart) — content
  *  decides the height; the same padding everywhere. */
-export const SCREEN_CLS = 'py-12 sm:py-16 lg:py-20';
+export const SCREEN_CLS = 'py-9 sm:py-12 lg:py-14';
 
 export default function HomeSection({
   children,

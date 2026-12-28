@@ -42,7 +42,7 @@ export default function HomeListingsSection({ kind }: { kind: ListingKind }) {
   const cols = kind === 'job' ? 'lg:grid-cols-3' : 'lg:grid-cols-3';
 
   return (
-    <section className="space-y-8" data-testid={`home-${kind}`}>
+    <section className="space-y-5" data-testid={`home-${kind}`}>
       <SampleSectionHead
         badge={d[0]}
         color="emerald"
@@ -52,7 +52,7 @@ export default function HomeListingsSection({ kind }: { kind: ListingKind }) {
         size="page"
         split
         action={
-          <Link href={cfg.path} className="group inline-flex min-h-11 items-center gap-x-1.5 rounded-xl border border-line-strong px-5 text-sm font-semibold text-ink transition-all duration-300 hover:bg-overlay">
+          <Link href={cfg.path} className="jk-more">
             সব দেখুন
             <IconChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
           </Link>
@@ -64,7 +64,7 @@ export default function HomeListingsSection({ kind }: { kind: ListingKind }) {
           <CropPriceBoard compact area={area} areaName={area.union || area.upazila || area.district || area.division ? 'আপনার এলাকা' : ''} />
           <nav className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:grid sm:grid-cols-5 sm:px-0" aria-label="এগ্রো হাবের সেবা">
             {AGRO_TILES.map((x) => (
-              <Link key={x.href} href={x.href} className="flex shrink-0 items-center gap-2 rounded-2xl border border-line bg-surface px-3 py-2.5 text-sm font-bold text-ink transition hover:border-emerald-500/50">
+              <Link key={x.href} href={x.href} className="jk-card flex shrink-0 items-center gap-2 px-3 py-2.5 text-sm font-bold text-ink hover:border-emerald-500/50">
                 <span className="text-xl" aria-hidden>
                   {x.emoji}
                 </span>

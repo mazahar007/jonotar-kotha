@@ -2,9 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { useEffect, useRef, useState } from 'react';
-import { DEFAULT_NAV, cleanNav, type NavItem } from '@/lib/nav-menu';
-import { IconHome, IconPin, IconUser } from './icons';
+import dynamic from 'next/dynamic';
+import { useState } from 'react';
+import { useNav } from '@/lib/use-nav';
+import { IconGrid, IconHome, IconPin, IconSearch, IconUser } from './icons';
 import BrandLogo, { BrandName } from './BrandLogo';
 import { useHeaderArea } from '@/lib/header-area';
 import NotificationBell from './NotificationBell';
@@ -13,73 +14,22 @@ import ThemeToggle from './ThemeToggle';
 
 // The menu lists come from admin → মেনু (lib/nav-menu.ts); DEFAULT_NAV until it loads.
 
-function ChevronDown({ className = '' }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      viewBox="0 0 24 24"
-      stroke="currentColor"
-      strokeWidth={2.5}
-      aria-hidden
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
-    </svg>
-  );
-}
+const ServicesSheet = dynamic(() => import('./ServicesSheet'), { ssr: false });
 
 /**
  * Phase 21d — floating glass header pill, now the SOLE desktop nav
  * (the old left sidebar was removed; its links moved here).
- * Primary links inline + "☰ মেনু" dropdown for the rest.
+ * Primary links inline; search and "সব সেবা" open the whole menu with icons.
  * `overlay` (home page): fixed position so the hero background spans
  * the full viewport from the very top edge behind the pill.
  */
 export default function Header({ overlay = false }: { overlay?: boolean }) {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  // tapping anywhere outside the open ☰ dropdown (or pressing Esc) closes it
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onDown = (e: Event) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
-    };
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setMenuOpen(false); };
-    document.addEventListener('pointerdown', onDown);
-    document.addEventListener('keydown', onKey);
-    return () => {
-      document.removeEventListener('pointerdown', onDown);
-      document.removeEventListener('keydown', onKey);
-    };
-  }, [menuOpen]);
-  // header menu from admin → মেনু: the last copy is kept in this browser so pages don't flicker
-  const [nav, setNav] = useState<NavItem[]>(DEFAULT_NAV);
-  useEffect(() => {
-    try {
-      const c = localStorage.getItem('jk_nav');
-      if (c) setNav(cleanNav(c));
-    } catch {
-      /* private mode */
-    }
-    fetch('/api/nav-menu')
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!Array.isArray(d)) return;
-        setNav(cleanNav(d));
-        try {
-          localStorage.setItem('jk_nav', JSON.stringify(d));
-        } catch {
-          /* private mode */
-        }
-      })
-      .catch(() => {});
-  }, []);
+  const [all, setAll] = useState(false);
+  const nav = useNav();
   const shown = nav.filter((x) => x.visible);
   const NAV_LINKS = shown.filter((x) => x.place === 'main');
-  const MENU_LINKS = shown.filter((x) => x.place === 'more');
   const TABLET_LINKS = shown.filter((x) => x.tablet);
-  const PHONE_LINKS = shown.filter((x) => x.phone);
   // undefined = still checking; null = logged out; otherwise the member.
   const { member } = useMember();
   const isActive = (href: string) =>
@@ -97,7 +47,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
         {/* logo + title */}
         <Link href="/" className="flex min-w-0 shrink-0 items-center gap-2.5">
           <BrandLogo className="h-10 w-10 shrink-0" />
-          <span className="hidden min-w-0 sm:block">
+          <span className={`min-w-0 sm:block ${member ? 'hidden' : ''}`}>
             <BrandName className="block truncate text-lg font-extrabold leading-tight text-ink" />
             <HeaderArea member={member} />
           </span>
@@ -120,7 +70,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={member.avatar_url} alt="" className="hidden h-6 w-6 shrink-0 rounded-full object-cover min-[350px]:block" />
                 ) : (
-                  <span className="hidden h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/15 text-xs font-bold text-brand min-[350px]:flex">{member.name.charAt(0)}</span>
+                  <span className="hidden h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/15 text-[13px] font-bold text-brand min-[350px]:flex">{member.name.charAt(0)}</span>
                 )}
                 <span className="flex min-w-0 flex-col leading-tight">
                   <span>আমার ড্যাশবোর্ড</span>
@@ -146,7 +96,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
                 key={link.id}
                 href={link.href}
                 aria-current={active ? 'page' : undefined}
-                className={`${i < 2 ? 'inline-flex' : 'hidden md:inline-flex'} whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition ${
+                className={`${i < 2 ? 'inline-flex' : 'hidden md:inline-flex'} min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold transition xl:px-3 ${
                   active ? 'bg-brand/15 text-ink' : 'text-ink-soft hover:bg-overlay hover:text-ink'
                 }`}
               >
@@ -165,7 +115,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
                 key={link.id}
                 href={link.href}
                 aria-current={active ? 'page' : undefined}
-                className={`whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold transition ${
+                className={`inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-2.5 text-sm font-semibold transition xl:px-3 ${
                   active
                     ? 'bg-brand/15 text-ink'
                     : 'text-ink-soft hover:bg-overlay hover:text-ink'
@@ -176,103 +126,27 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
             );
           })}
 
-          {/* ☰ মেনু dropdown */}
-          {MENU_LINKS.length > 0 && <div className="group relative">
-            <button
-              type="button"
-              aria-haspopup="menu"
-              aria-label="আরও মেনু"
-              className="flex items-center gap-1 whitespace-nowrap rounded-lg px-3 py-2 text-[13px] font-semibold text-ink transition hover:bg-overlay"
-            >
-              <span aria-hidden>☰</span> মেনু
-              <ChevronDown className="h-3.5 w-3.5 transition-transform group-hover:rotate-180" />
-            </button>
-            <div className="invisible absolute right-0 top-full z-50 pt-2 opacity-0 transition-all duration-150 group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100">
-              <div role="menu" className="menu-dropdown w-60 rounded-2xl p-2 shadow-xl shadow-black/40">
-                {MENU_LINKS.map((link) => {
-                  const active = isActive(link.href);
-                  return (
-                    <Link
-                      key={link.id}
-                      role="menuitem"
-                      href={link.href}
-                      className={`flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-medium transition ${
-                        active
-                          ? 'bg-brand/15 text-ink'
-                          : 'text-ink-soft hover:bg-overlay hover:text-ink'
-                      }`}
-                    >
-                      {link.label}
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          </div>}
+          <button type="button" onClick={() => setAll(true)} aria-haspopup="dialog" className="flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-sm font-semibold text-ink transition hover:bg-overlay">
+            <IconGrid className="h-4 w-4" /> সব সেবা
+          </button>
         </div>
 
         {/* right cluster */}
         <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
-          {/* mobile hamburger menu (Phase 21u, user: "মেনু টা হেডারে এড করে দাও") */}
-          <div ref={menuRef} className="relative lg:hidden">
-            <button
-              type="button"
-              onClick={() => setMenuOpen((v) => !v)}
-              aria-expanded={menuOpen}
-              aria-label="মেনু"
-              className="flex h-10 w-10 items-center justify-center rounded-xl text-ink-soft transition hover:bg-overlay hover:text-ink"
-            >
-              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden>
-                <path d="M4 7h16M4 12h16M4 17h16" />
-              </svg>
-            </button>
-            {menuOpen && (
-              <div className="menu-dropdown absolute right-0 top-full z-50 mt-2 w-60 rounded-2xl p-2 shadow-xl shadow-black/40">
-                {member === null && (
-                  <div className="mb-2 grid grid-cols-2 gap-2 border-b border-line pb-2">
-                    <Link href="/signin" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center justify-center rounded-xl bg-overlay text-sm font-bold text-ink">
-                      লগইন
-                    </Link>
-                    <Link href="/register?returnTo=/dashboard" onClick={() => setMenuOpen(false)} className="btn-gradient flex min-h-11 items-center justify-center rounded-xl text-sm font-bold text-white">
-                      সদস্য হোন
-                    </Link>
-                  </div>
-                )}
-                {PHONE_LINKS
-                  // guests already have হোম in the header; members start at হোম here
-                  .filter((link) => !(member === null && link.href === '/'))
-                  .map((link) => {
-                  const active = isActive(link.href);
-                  return (
-                    <Link
-                      key={link.id}
-                      href={link.href}
-                      onClick={() => setMenuOpen(false)}
-                      aria-current={active ? 'page' : undefined}
-                      className={`flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-medium transition ${
-                        active
-                          ? 'bg-brand/15 text-ink'
-                          : 'text-ink-soft hover:bg-overlay hover:text-ink'
-                      }`}
-                    >
-                      {link.label}
-                    </Link>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          <button type="button" onClick={() => setAll(true)} aria-label="খুঁজুন ও সব সেবা" title="খুঁজুন" aria-haspopup="dialog" className="flex h-11 w-11 items-center justify-center rounded-xl text-ink-soft transition hover:bg-overlay hover:text-ink" data-testid="header-search">
+            <IconSearch className="h-[22px] w-[22px]" />
+          </button>
           {member === null && (
             <>
               <Link
                 href="/signin"
-                className="hidden min-h-10 items-center rounded-xl px-3 text-sm font-semibold text-ink-soft transition hover:bg-overlay hover:text-ink sm:inline-flex"
+                className="hidden min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-ink-soft transition hover:bg-overlay hover:text-ink sm:inline-flex"
               >
                 লগইন
               </Link>
               <Link
                 href="/register?returnTo=/dashboard"
-                className="chip-violet hidden min-h-10 items-center gap-1 rounded-xl px-3 text-sm font-semibold sm:inline-flex"
+                className="chip-violet hidden min-h-11 items-center gap-1 rounded-xl px-3 text-sm font-semibold sm:inline-flex"
               >
                 <IconUser className="h-3.5 w-3.5" />
                 সদস্য হোন
@@ -284,13 +158,13 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
               href="/dashboard"
               aria-label="আমার ড্যাশবোর্ড"
               title="আমার ড্যাশবোর্ড"
-              className="chip-violet hidden min-h-10 max-w-[10rem] items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold sm:inline-flex"
+              className="chip-violet hidden min-h-11 max-w-[10rem] items-center gap-1.5 rounded-xl px-2.5 text-sm font-semibold sm:inline-flex"
             >
               {member.avatar_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={member.avatar_url} alt="" className="h-6 w-6 shrink-0 rounded-full object-cover" />
               ) : (
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/25 text-xs font-bold">{member.name.charAt(0)}</span>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand/25 text-[13px] font-bold">{member.name.charAt(0)}</span>
               )}
               <span className="truncate">ড্যাশবোর্ড</span>
             </Link>
@@ -305,6 +179,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
           </Link>
         </div>
       </nav>
+      {all && <ServicesSheet onClose={() => setAll(false)} />}
     </header>
   );
 }
@@ -320,7 +195,7 @@ function HeaderArea({ member, compact = false }: { member: MemberSelfPayload | n
   if (!member || !on || !place) return null;
   return (
     <span
-      className={`flex min-w-0 items-center gap-1 leading-tight text-ink-soft ${compact ? 'text-[10.5px] font-semibold' : 'mt-0.5 max-w-[16rem] text-[11px]'}`}
+      className={`flex min-w-0 items-center gap-1 leading-tight text-ink-soft ${compact ? 'text-[10.5px] font-semibold' : 'mt-0.5 max-w-[16rem] text-[13px]'}`}
       data-testid={compact ? 'header-area-mobile' : 'header-area'}
       title={place}
     >

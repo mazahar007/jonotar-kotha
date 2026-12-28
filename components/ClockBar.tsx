@@ -66,7 +66,7 @@ export default function ClockBar() {
     >
       {/* same width and side padding as the header pill, so the clock lines up with its right edge */}
       <div className="mx-auto flex h-full max-w-7xl items-center justify-end gap-3 px-4">
-        <span className="text-[11px] font-bold tracking-[0.14em] text-neutral-400">{dateLabel}</span>
+        <span className="text-xs font-bold tracking-[0.14em] text-neutral-400">{dateLabel}</span>
         <b className="text-[13px] tracking-[0.06em] tabular-nums">{time}</b>
       </div>
     </div>

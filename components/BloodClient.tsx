@@ -84,7 +84,7 @@ export default function BloodClient({ donors }: { donors: BloodDonor[] }) {
               hint="ব্যাগে যত রক্ত, তত দাতা সক্রিয়"
               height="h-[420px] sm:h-[440px] lg:h-[480px]"
               flat={
-                <div className="grid h-52 grid-cols-8 items-end gap-2 rounded-3xl border border-line bg-surface p-4 sm:h-64 sm:gap-4 sm:p-6">
+                <div className="jk-card grid h-52 grid-cols-8 items-end gap-2 p-4 sm:h-64 sm:gap-4 sm:p-6">
                   {BLOOD_GROUPS.map((g) => {
                     const n = count.get(g) ?? 0;
                     const max = Math.max(1, ...count.values());
@@ -92,7 +92,7 @@ export default function BloodClient({ donors }: { donors: BloodDonor[] }) {
                       <button key={g} type="button" onClick={() => pick(g)} aria-pressed={need === g} aria-label={`${g}, ${bnNum(n)} জন দাতা`} className="flex h-full min-w-0 flex-col items-center justify-end gap-1.5">
                         <span className="text-sm font-bold text-ink">{bnNum(n)}</span>
                         <span className={`w-full rounded-t-lg ${need && !from.includes(g) ? 'bg-overlay-strong' : 'bg-red-600'}`} style={{ height: `${Math.max(3, (n / max) * 70)}%` }} />
-                        <span className="text-xs font-bold text-ink">{g}</span>
+                        <span className="text-[13px] font-bold text-ink">{g}</span>
                       </button>
                     );
                   })}
@@ -127,34 +127,34 @@ export default function BloodClient({ donors }: { donors: BloodDonor[] }) {
                 'গ্রুপ বাছলে দেখা যাবে কারা দিতে পারেন, আর নিচের তালিকায় শুধু তাঁরাই থাকবেন।'
               )}
             </p>
-            <p className="mt-2 text-xs leading-relaxed text-ink-soft">এটা সাধারণ নিয়ম। রক্ত দেওয়ার আগে হাসপাতালে ক্রসম্যাচ করতেই হবে।</p>
+            <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">এটা সাধারণ নিয়ম। রক্ত দেওয়ার আগে হাসপাতালে ক্রসম্যাচ করতেই হবে।</p>
             <Link href={`/sos?purpose=blood${need ? `&group=${encodeURIComponent(need)}` : ''}#live-share`} className="btn-danger mt-5 flex min-h-13 w-full items-center justify-center gap-2 rounded-2xl py-3.5 font-bold text-white" data-testid="blood-request">
               <IconSend className="h-5 w-5" /> রক্তের জন্য অনুরোধ দিন
             </Link>
-            <p className="mt-2 text-xs leading-relaxed text-ink-soft">পরের পাতায় আপনার লোকেশন চালু করলে অনুরোধটা এই পাতার ওপরে সবাই দেখতে পাবেন।</p>
+            <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">পরের পাতায় আপনার লোকেশন চালু করলে অনুরোধটা এই পাতার ওপরে সবাই দেখতে পাবেন।</p>
           </div>
         </section>
 
         <div className="mt-8 flex items-end justify-between gap-3">
           <h2 className="text-lg font-bold text-ink sm:text-xl">{need ? `${need} রোগীকে দিতে পারেন` : 'সক্রিয় দাতা'}</h2>
           {need && (
-            <button type="button" onClick={() => setNeed(null)} className="min-h-10 shrink-0 text-sm font-bold text-brand underline underline-offset-2">
+            <button type="button" onClick={() => setNeed(null)} className="min-h-11 shrink-0 text-sm font-bold text-brand underline underline-offset-2">
               সব দাতা দেখুন
             </button>
           )}
         </div>
         {shown.length === 0 && (
-          <p className="mt-3 rounded-2xl border border-line bg-surface p-6 text-center text-sm text-ink-soft">
+          <p className="jk-card mt-3 p-6 text-center text-sm text-ink-soft">
             {need ? 'এই মুহূর্তে মিল আছে এমন কোনো দাতা সক্রিয় নেই। ওপরের বোতামে অনুরোধ দিন।' : 'এখন কোনো দাতা সক্রিয় নেই।'}
           </p>
         )}
         <div className="mt-3 grid gap-3 md:grid-cols-2 xl:grid-cols-3" data-testid="donor-list">
           {shown.map(({ d, g }) => (
-            <div key={d.id} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+            <div key={d.id} className="jk-card flex items-center gap-3 p-4">
               <span className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl text-lg font-bold ${need && g === need ? 'bg-red-600 text-white' : 'bg-red-500/12 text-[color:var(--chip-red-tx)]'}`}>{g ?? d.blood_group}</span>
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-ink">{d.name}</p>
-                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-ink-soft">
+                <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-ink-soft">
                   {d.distance_m != null && (
                     <span className="flex items-center gap-0.5">
                       <IconPin className="h-3.5 w-3.5" /> {bnNum(d.distance_m)} মি
@@ -162,9 +162,9 @@ export default function BloodClient({ donors }: { donors: BloodDonor[] }) {
                   )}
                   <span>{d.phone_masked}</span>
                 </p>
-                {need && <p className="mt-0.5 text-xs font-semibold text-ink-soft">{g === need ? 'একই গ্রুপ' : `${need} রোগীকে দেওয়া যায়`}</p>}
+                {need && <p className="mt-0.5 text-[13px] font-semibold text-ink-soft">{g === need ? 'একই গ্রুপ' : `${need} রোগীকে দেওয়া যায়`}</p>}
               </div>
-              <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-300">
+              <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[13px] font-bold text-emerald-300">
                 <span className="blink-dot inline-block h-1.5 w-1.5 rounded-full bg-emerald-600" />
                 সক্রিয়
               </span>

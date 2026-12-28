@@ -90,10 +90,10 @@ export default function MediaPicker({
       >
         <IconCamera className="h-5 w-5" />
         ছবি / ভিডিও যোগ করুন
-        <span className="text-xs font-normal">(সর্বোচ্চ {MAX_FILES}টি)</span>
+        <span className="text-[13px] font-normal">(সর্বোচ্চ {MAX_FILES}টি)</span>
       </button>
 
-      {warning && <p className="mt-2 text-xs font-semibold text-brand">{warning}</p>}
+      {warning && <p className="mt-2 text-[13px] font-semibold text-brand">{warning}</p>}
 
       {items.length > 0 && (
         <div className="mt-3 grid grid-cols-4 gap-2">
@@ -103,7 +103,7 @@ export default function MediaPicker({
                 <>
                   {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
                   <video src={it.previewUrl} className="h-full w-full object-cover" muted playsInline />
-                  <span className="absolute bottom-1 left-1 flex items-center gap-0.5 rounded-full bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white">
+                  <span className="absolute bottom-1 left-1 flex items-center gap-0.5 rounded-full bg-black/70 px-1.5 py-0.5 text-xs font-bold text-white">
                     <IconVideo className="h-3 w-3" /> ভিডিও
                   </span>
                 </>
@@ -111,7 +111,7 @@ export default function MediaPicker({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={it.previewUrl} alt="সংযুক্ত ছবি" className="h-full w-full object-cover" />
               )}
-              <span className="absolute bottom-1 right-1 rounded-full bg-black/60 px-1.5 py-0.5 text-[10px] text-white">
+              <span className="absolute bottom-1 right-1 rounded-full bg-black/60 px-1.5 py-0.5 text-xs text-white">
                 {sizeLabel(it.file.size)}
               </span>
               <button

@@ -122,7 +122,7 @@ export default function SocialFeedClient() {
         />
 
         {/* filters */}
-        <div className="mt-8 space-y-4 rounded-3xl border border-line bg-surface p-4 sm:p-5">
+        <div className="jk-card mt-8 space-y-4 p-4 sm:p-5">
           <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
             <div className="flex flex-wrap items-center gap-2" role="group" aria-label="সময়">
               <span className="mr-1 text-sm font-semibold text-ink-soft">সর্বশেষ</span>
@@ -159,7 +159,7 @@ export default function SocialFeedClient() {
             </span>
             লাইভ — প্রতি মিনিটে নিজে থেকে আপডেট হয়
           </span>
-          {agoSec != null && <span className="text-xs">শেষ আপডেট: {agoSec < 10 ? 'এইমাত্র' : `${bnNum(agoSec)} সেকেন্ড আগে`}</span>}
+          {agoSec != null && <span className="text-[13px]">শেষ আপডেট: {agoSec < 10 ? 'এইমাত্র' : `${bnNum(agoSec)} সেকেন্ড আগে`}</span>}
         </div>
 
         {/* feed */}
@@ -167,11 +167,11 @@ export default function SocialFeedClient() {
           {posts === null ? (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }, (_, i) => (
-                <div key={i} className="h-96 animate-pulse rounded-3xl border border-line bg-surface" />
+                <div key={i} className="jk-card h-96 animate-pulse" />
               ))}
             </div>
           ) : shown.length === 0 ? (
-            <div className="rounded-3xl border border-line bg-surface p-10 text-center">
+            <div className="jk-card p-10 text-center">
               <p className="text-lg font-semibold text-ink">এই সময়ে কোনো পোস্ট নেই</p>
               <p className="mt-1 text-sm text-ink-soft">সময়সীমা বাড়িয়ে দেখুন অথবা অন্য জেলা/ক্যাটাগরি বেছে নিন।</p>
             </div>
@@ -202,7 +202,7 @@ export default function SocialFeedClient() {
 
       {showForm && (
         <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/70 backdrop-blur-sm sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label="পোস্ট পাঠান" onClick={() => setShowForm(false)}>
-          <div className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl border border-line bg-surface p-5 sm:rounded-3xl sm:p-6" onClick={(e) => e.stopPropagation()}>
+          <div className="jk-card max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-t-3xl p-5 sm:rounded-3xl sm:p-6" onClick={(e) => e.stopPropagation()}>
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-xl font-bold text-ink">সোশ্যাল পোস্ট পাঠান</h2>

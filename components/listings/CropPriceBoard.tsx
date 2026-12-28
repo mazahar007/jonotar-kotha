@@ -25,10 +25,10 @@ function boardUrl(a: AreaValue, fresh = false) {
 function Change({ s }: { s: CropSummary }) {
   if (s.today == null || s.yesterday == null) return null;
   const d = s.today - s.yesterday;
-  if (Math.abs(d) < 0.5) return <span className="text-[11px] font-bold text-ink-soft">= গতকালের মতো</span>;
+  if (Math.abs(d) < 0.5) return <span className="text-xs font-bold text-ink-soft">= গতকালের মতো</span>;
   const pct = Math.round((Math.abs(d) / s.yesterday) * 100);
   return (
-    <span className={`whitespace-nowrap text-[11px] font-bold ${d > 0 ? 'text-emerald-500' : 'text-red-500'}`} title="কৃষকের দাম: বাড়লে কৃষকের লাভ">
+    <span className={`whitespace-nowrap text-xs font-bold ${d > 0 ? 'text-emerald-500' : 'text-red-500'}`} title="কৃষকের দাম: বাড়লে কৃষকের লাভ">
       {d > 0 ? '▲' : '▼'} ৳{bnNum(Math.round(Math.abs(d)))} ({bnNum(pct)}%)
     </span>
   );
@@ -81,17 +81,17 @@ export default function CropPriceBoard({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-extrabold text-ink sm:text-xl">🌾 আজকের ফসলের দাম — {where}</h2>
-          <p className="mt-0.5 text-xs text-ink-soft">
+          <p className="mt-0.5 text-[13px] text-ink-soft">
             কৃষকের হাতে পাওয়া দাম (খামার/হাট), কৃষক ও সদস্যদের জানানো · গত ২৪ ঘণ্টার মাঝামাঝি দাম
             {lastAt && <> · শেষ আপডেট {timeAgoBn(lastAt)}</>}
           </p>
         </div>
         {member ? (
-          <button onClick={() => setReporting(true)} className="inline-flex min-h-10 items-center whitespace-nowrap rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-sm hover:bg-emerald-700" data-testid="crop-report-open">
+          <button onClick={() => setReporting(true)} className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-sm hover:bg-emerald-700" data-testid="crop-report-open">
             ＋ দাম জানান
           </button>
         ) : (
-          <Link href="/signin?returnTo=/agro" className="inline-flex min-h-10 items-center whitespace-nowrap rounded-xl border border-line-strong px-4 text-sm font-bold text-ink hover:bg-overlay">
+          <Link href="/signin?returnTo=/agro" className="inline-flex min-h-11 items-center whitespace-nowrap rounded-xl border border-line-strong px-4 text-sm font-bold text-ink hover:bg-overlay">
             লগইন করে দাম জানান
           </Link>
         )}
@@ -112,23 +112,23 @@ export default function CropPriceBoard({
           </p>
         ) : (
           <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-4" data-testid="crop-cards">
-            {rows.map((s) => {
+            {rows.map((s, i) => {
               const c = byId.get(s.crop_id)!;
               const stale = s.today == null;
               return (
-                <div key={s.crop_id} className={`min-w-0 rounded-2xl border border-line bg-surface p-3 ${stale ? 'opacity-75' : ''}`} data-testid="crop-card">
+                <div key={s.crop_id} className={`min-w-0 rounded-2xl border border-line bg-surface p-3 ${compact && i > 3 ? 'hidden sm:block' : ''} ${stale ? 'opacity-75' : ''}`} data-testid="crop-card">
                   <p className="truncate text-sm font-semibold text-ink">{c.name}</p>
                   <p className="mt-0.5 text-xl font-extrabold text-ink">
                     {taka(s.today ?? s.last_known)}
-                    <span className="ml-1 text-xs font-medium text-ink-soft">/{c.unit}</span>
+                    <span className="ml-1 text-[13px] font-medium text-ink-soft">/{c.unit}</span>
                   </p>
                   {stale ? (
-                    <p className="text-[11px] text-ink-soft">শেষ জানা দাম · {s.last_known_at ? timeAgoBn(s.last_known_at) : ''}</p>
+                    <p className="text-xs text-ink-soft">শেষ জানা দাম · {s.last_known_at ? timeAgoBn(s.last_known_at) : ''}</p>
                   ) : (
                     <>
                       <Change s={s} />
                       {!compact && (
-                        <p className="mt-0.5 text-[11px] text-ink-soft">
+                        <p className="mt-0.5 text-xs text-ink-soft">
                           {s.min != null && s.max != null && s.min !== s.max ? `${taka(s.min)}–${taka(s.max)} · ` : ''}
                           {bnNum(s.n)} জন জানিয়েছেন
                         </p>
@@ -140,7 +140,7 @@ export default function CropPriceBoard({
             })}
           </div>
         )}
-        {board?.is_demo && rows.length > 0 && <p className="mt-2 text-[11px] text-amber-500">নমুনা দাম — ডাটাবেস যুক্ত হলে আসল দাম দেখাবে।</p>}
+        {board?.is_demo && rows.length > 0 && <p className="mt-2 text-xs text-amber-500">নমুনা দাম — ডাটাবেস যুক্ত হলে আসল দাম দেখাবে।</p>}
       </div>
 
       {reporting && (
@@ -211,7 +211,7 @@ export function ReportCropPrice({
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h3 className="text-lg font-extrabold text-ink">🌾 আজকের ফসলের দাম জানান</h3>
-            <p className="text-xs text-ink-soft">কৃষক আজ হাটে/খামারে যে দাম পেয়েছেন বা যে দাম চলছে।</p>
+            <p className="text-[13px] text-ink-soft">কৃষক আজ হাটে/খামারে যে দাম পেয়েছেন বা যে দাম চলছে।</p>
           </div>
           <button type="button" onClick={onClose} aria-label="বন্ধ করুন" className="rounded-full p-2 text-ink-soft hover:bg-overlay">
             <IconX className="h-5 w-5" />
@@ -220,14 +220,14 @@ export function ReportCropPrice({
         <div className="space-y-3">
           <Dropdown label="ফসল" testId="crop-pick" value={crop} onChange={setCrop} placeholder="ফসল বেছে নিন" options={crops.map((c) => ({ value: String(c.id), label: `${c.name} (প্রতি ${c.unit})` }))} />
           <label className="block">
-            <span className="mb-1 block text-xs font-bold text-ink-soft">দাম (৳{unit ? `, প্রতি ${unit}` : ''})</span>
+            <span className="mb-1 block text-[13px] font-bold text-ink-soft">দাম (৳{unit ? `, প্রতি ${unit}` : ''})</span>
             <input value={price} onChange={(e) => setPrice(e.target.value)} inputMode="decimal" placeholder="যেমন ১২৫০" className="min-h-12 w-full rounded-2xl border border-line bg-surface px-4 text-lg font-bold text-ink outline-none focus:border-brand" data-testid="crop-price" />
           </label>
           <div>
-            <span className="mb-1.5 block text-xs font-bold text-ink-soft">কোথায় (উপজেলা জরুরি, ইউনিয়ন দিলে ভালো)</span>
+            <span className="mb-1.5 block text-[13px] font-bold text-ink-soft">কোথায় (উপজেলা জরুরি, ইউনিয়ন দিলে ভালো)</span>
             <AreaFilter value={area} onChange={setArea} depth="union" allLabel="বাছুন —" compact />
           </div>
-          {msg && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-500">{msg}</p>}
+          {msg && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-[color:var(--chip-red-tx)]">{msg}</p>}
           <button onClick={send} disabled={busy} className="min-h-12 w-full rounded-2xl bg-emerald-600 text-sm font-bold text-white hover:bg-emerald-700 disabled:opacity-60" data-testid="crop-send">
             {busy ? 'পাঠানো হচ্ছে…' : 'দাম জমা দিন'}
           </button>

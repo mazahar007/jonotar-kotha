@@ -66,14 +66,14 @@ export default function BroadcastBanner() {
         <Link href={`/broadcasts/${b.id}`} className="flex min-h-11 flex-1 items-center gap-2">
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-bold">📢 {b.title}</span>
-            <span className="block truncate text-xs text-white/85">{b.body}</span>
+            <span className="block truncate text-[13px] text-white/85">{b.body}</span>
           </span>
           <IconChevronRight className="h-5 w-5 shrink-0" />
         </Link>
         {visible.length > 1 && (
           <Link
             href="/broadcasts"
-            className="flex min-h-11 shrink-0 items-center rounded-full bg-overlay-strong px-3 text-xs font-bold"
+            className="flex min-h-11 shrink-0 items-center rounded-full bg-overlay-strong px-3 text-[13px] font-bold"
           >
             +{visible.length - 1}টি
           </Link>

@@ -48,7 +48,7 @@ function RegisterForm({ returnTo }: { returnTo: string }) {
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-6">
-      <div className="rounded-3xl bg-surface border border-line p-5 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+      <div className="jk-card p-5">
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-sky-500/15 text-sky-300">
           <IconUsers className="h-6 w-6" />
         </span>
@@ -84,7 +84,7 @@ function RegisterForm({ returnTo }: { returnTo: string }) {
                 className={inputCls}
               />
             </div>
-            <p className="flex items-start gap-2 rounded-xl bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">
+            <p className="flex items-start gap-2 rounded-xl bg-emerald-500/10 px-4 py-3 text-[13px] text-emerald-300">
               <IconCheck className="mt-0.5 h-4 w-4 shrink-0" />
               <span>মোবাইল নম্বর যাচাই করলে অ্যাকাউন্ট সম্পূর্ণ ভেরিফাইড হয়। শুধু ইমেইল দিয়ে নিবন্ধন করলে পরে ফোন নম্বর যোগ করে ভেরিফাই করতে হবে। নম্বর/ইমেইল কখনো অন্য সদস্যদের দেখানো হয় না।</span>
             </p>
@@ -118,7 +118,7 @@ function RegisterForm({ returnTo }: { returnTo: string }) {
         )}
       </div>
 
-      <div className="mt-4 rounded-3xl bg-surface border border-line p-5 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+      <div className="jk-card mt-4 p-5">
         <h2 className="font-bold text-ink">আগে থেকে নিবন্ধিত?</h2>
         <p className="mt-1 text-sm text-ink-soft">আপনার মোবাইল নম্বর বা ইমেইলে পাঠানো কোড দিয়ে প্রবেশ করুন।</p>
         <div className="mt-3">

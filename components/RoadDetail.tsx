@@ -121,7 +121,7 @@ export default function RoadDetail({ id }: { id: number }) {
   if (notFound) {
     return (
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
-        <p className="rounded-2xl bg-surface border border-line p-8 text-center text-sm text-ink-soft">রোড/স্থানটি পাওয়া যায়নি।</p>
+        <p className="jk-card p-8 text-center text-sm text-ink-soft">রোড/স্থানটি পাওয়া যায়নি।</p>
       </main>
     );
   }
@@ -144,12 +144,12 @@ export default function RoadDetail({ id }: { id: number }) {
     <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
       <div className="mx-auto w-full max-w-3xl space-y-4">
         {/* Header */}
-        <section className="rounded-2xl bg-surface border border-line p-5 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+        <section className="jk-card p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <h1 className="min-w-0 flex-1 text-xl font-bold leading-snug text-ink">
               {road.name}
               {isSpot && (
-                <span className="ml-2 inline-block rounded-full bg-violet-500/15 px-2.5 py-0.5 align-middle text-[11px] font-bold text-violet-300">
+                <span className="ml-2 inline-block rounded-full bg-violet-500/15 px-2.5 py-0.5 align-middle text-xs font-bold text-violet-300">
                   গুরুত্বপূর্ণ স্থান
                 </span>
               )}
@@ -167,11 +167,11 @@ export default function RoadDetail({ id }: { id: number }) {
             </p>
           )}
           {breadcrumb.length > 0 && (
-            <p className="mt-1.5 flex items-center gap-1 text-xs font-semibold text-ink-soft">
+            <p className="mt-1.5 flex items-center gap-1 text-[13px] font-semibold text-ink-soft">
               <IconPin className="h-3.5 w-3.5 text-brand" /> {breadcrumb.join(', ')}
             </p>
           )}
-          <p className="mt-3 flex items-center gap-1 text-xs text-ink-soft">
+          <p className="mt-3 flex items-center gap-1 text-[13px] text-ink-soft">
             <IconClock className="h-3.5 w-3.5" />
             {road.latest_update
               ? `সর্বশেষ আপডেট: ${road.latest_update.time_ago} · মোট ${bnNum(road.update_count)}টি আপডেট`
@@ -190,9 +190,9 @@ export default function RoadDetail({ id }: { id: number }) {
           </p>
         )}
         {canEdit && (
-        <section className="rounded-2xl bg-surface border border-line p-5 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+        <section className="jk-card p-5">
           <h2 className="font-bold text-ink">আপডেট দিন</h2>
-          <p className="mt-0.5 text-xs text-ink-soft">
+          <p className="mt-0.5 text-[13px] text-ink-soft">
             {isSpot
               ? 'এই স্থানের বর্তমান অবস্থা জানান — সবার কাছে লাইভ দেখা যাবে।'
               : 'এই রোডের বর্তমান অবস্থা জানান — সবার কাছে লাইভ দেখা যাবে।'}
@@ -204,7 +204,7 @@ export default function RoadDetail({ id }: { id: number }) {
               এক ট্যাপে জানান <span className="font-semibold text-ink-soft">(ট্যাপ করলেই আপডেট হয়ে যাবে)</span>
             </p>
             {limit.ok && limit.usedToday > 0 && (
-              <p className="mb-2 text-[11px] font-semibold text-ink-soft" data-testid="road-left-today">
+              <p className="mb-2 text-xs font-semibold text-ink-soft" data-testid="road-left-today">
                 আজ এই পোস্টে আর {bnNum(limit.left)} বার আপডেট দিতে পারবেন · প্রতি ১০ মিনিটে একবার
               </p>
             )}
@@ -229,7 +229,7 @@ export default function RoadDetail({ id }: { id: number }) {
             <span className="text-xl" aria-hidden>📋</span>
             <span className="min-w-0 flex-1">
               <span className="block font-bold text-ink">স্থায়ী সমস্যা? রিপোর্ট করুন</span>
-              <span className="block text-xs text-ink-soft">ভাঙা রাস্তা, খোলা ড্রেন বা দিনের পর দিন থাকা সমস্যা — রিপোর্ট করলে সমাধান পর্যন্ত নজরে থাকবে</span>
+              <span className="block text-[13px] text-ink-soft">ভাঙা রাস্তা, খোলা ড্রেন বা দিনের পর দিন থাকা সমস্যা — রিপোর্ট করলে সমাধান পর্যন্ত নজরে থাকবে</span>
             </span>
             <span className="text-ink-soft" aria-hidden>›</span>
           </Link>
@@ -305,7 +305,7 @@ export default function RoadDetail({ id }: { id: number }) {
         <StarRating targetType={isSpot ? 'spot' : 'road'} targetId={road.id} />
 
         {/* Live timeline */}
-        <section className="rounded-2xl bg-surface border border-line p-5 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+        <section className="jk-card p-5">
           <h2 className="mb-4 font-bold text-ink">লাইভ আপডেট টাইমলাইন</h2>
           {road.updates.length === 0 ? (
             <p className="py-4 text-center text-sm text-ink-soft">এখনো কোনো আপডেট নেই।</p>
@@ -318,7 +318,7 @@ export default function RoadDetail({ id }: { id: number }) {
                   />
                   <div className="flex flex-wrap items-center gap-2">
                     <RoadStatusBadge status={u.status} />
-                    <span className="flex items-center gap-1 text-xs text-ink-soft">
+                    <span className="flex items-center gap-1 text-[13px] text-ink-soft">
                       <IconClock className="h-3.5 w-3.5" /> {u.time_ago}
                     </span>
                   </div>
@@ -331,7 +331,7 @@ export default function RoadDetail({ id }: { id: number }) {
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={u.media_url} alt="আপডেটের ছবি" className="mt-2 max-h-56 w-full rounded-xl object-cover" loading="lazy" />
                     ))}
-                  <p className="mt-1 text-xs text-ink-soft">
+                  <p className="mt-1 text-[13px] text-ink-soft">
                     — {u.reporter_name || 'বেনামী'} ·{' '}
                     {(u.statuses?.length ? u.statuses : [u.status])
                       .map((s) => ROAD_STATUS_LABEL[s])

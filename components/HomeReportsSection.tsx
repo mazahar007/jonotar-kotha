@@ -5,6 +5,7 @@ import { useMemo, useState } from 'react';
 import type { Category, Report } from '@/lib/types';
 import AreaScopeBar, { useAreaScope } from './AreaScope';
 import ReportSpotlight from './ReportSpotlight';
+import { FilterChips } from './ui/kit';
 import SampleSectionHead from './SampleSectionHead';
 import { IconChevronRight } from './icons';
 
@@ -35,7 +36,7 @@ export default function HomeReportsSection({
 
   return (
     <section className="relative w-full">
-      <div className="space-y-8">
+      <div className="space-y-5">
         <SampleSectionHead
           badge="রিপোর্ট"
           color="violet"
@@ -48,7 +49,7 @@ export default function HomeReportsSection({
           action={
             <Link
               href="/reports"
-              className="group inline-flex min-h-11 items-center gap-x-1.5 rounded-xl border border-line-strong px-5 text-sm font-semibold text-ink transition-all duration-300 hover:bg-overlay"
+              className="jk-more"
             >
               সব রিপোর্ট দেখুন
               <IconChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -57,29 +58,10 @@ export default function HomeReportsSection({
         />
 
         {/* members: their area (changeable); guests: latest everywhere */}
-        {scope.isMember ? (
-          <AreaScopeBar scope={scope} compact />
-        ) : (
-          !scope.loading && <p className="text-sm font-semibold text-ink-soft">🕒 সব এলাকার সর্বশেষ রিপোর্ট</p>
-        )}
+        {scope.isMember && <AreaScopeBar scope={scope} compact />}
 
         {/* Category chips (working filters) */}
-        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setActive(c.name)}
-              aria-pressed={active === c.name}
-              className={`flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition ${
-                active === c.name
-                  ? 'btn-gradient text-white'
-                  : 'border border-line bg-overlay text-ink-soft hover:border-line-strong hover:text-ink'
-              }`}
-            >
-              {c.name}
-            </button>
-          ))}
-        </div>
+        <FilterChips value={active} onChange={setActive} label="ক্যাটাগরি" options={categories.map((c) => ({ value: c.name, label: c.name }))} />
 
         {scope.loading ? (
           <div className="h-72 animate-pulse rounded-3xl bg-overlay" aria-hidden />

@@ -99,14 +99,14 @@ export default function TrustedContacts() {
   }
 
   return (
-    <div className="mt-4 rounded-3xl bg-surface border border-line p-5 shadow-sm">
+    <div className="jk-card mt-4 p-5 shadow-sm">
       <h2 className="flex items-center gap-2 text-base font-bold text-ink">
         <span className="flex h-9 w-9 items-center justify-center rounded-full bg-red-100 text-brand">
           <IconShield className="h-5 w-5" />
         </span>
         আমার পরিচিতজন
       </h2>
-      <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">
+      <p className="mt-1.5 text-[13px] leading-relaxed text-ink-soft">
         🔒 এই তালিকা শুধু আপনি ও অ্যাডমিন দেখতে পারবেন — অন্য কেউ দেখতে পাবে না।
         SOS শেয়ার চালু করলে এদের WhatsApp-এ এক ট্যাপে জানাতে পারবেন।
       </p>
@@ -127,7 +127,7 @@ export default function TrustedContacts() {
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-bold text-ink">{c.name}</span>
-                    <span className="block text-xs text-ink-soft">{c.phone}</span>
+                    <span className="block text-[13px] text-ink-soft">{c.phone}</span>
                   </span>
                   <a
                     href={`https://wa.me/${toWaNumber(c.phone)}?text=${encodeURIComponent('জনতার কথা — আমার পরিচিতজনের তালিকায় আপনি যুক্ত আছেন।')}`}
@@ -173,8 +173,8 @@ export default function TrustedContacts() {
               {busy ? 'যোগ হচ্ছে...' : 'পরিচিতজন যোগ করুন'}
             </button>
           </div>
-          {error && <p className="mt-2 text-xs font-semibold text-brand">{error}</p>}
-          {okMsg && <p className="mt-2 text-xs font-semibold text-emerald-300">{okMsg}</p>}
+          {error && <p className="mt-2 text-[13px] font-semibold text-brand">{error}</p>}
+          {okMsg && <p className="mt-2 text-[13px] font-semibold text-emerald-300">{okMsg}</p>}
         </>
       )}
     </div>

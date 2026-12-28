@@ -3,7 +3,7 @@ import EmergencyStrip from '@/components/EmergencyStrip';
 import Header from '@/components/Header';
 import Hero from '@/components/Hero';
 import HomeFeed from '@/components/HomeFeed';
-import { getCategories, getMunicipalityUpdates, getReports, getVolunteers } from '@/lib/store';
+import { getCategories, getReports, getVolunteers } from '@/lib/store';
 import { DEFAULT_SETTINGS, getHomeSections, getSettings } from '@/lib/settings';
 import { DEFAULT_HOME_SECTIONS } from '@/lib/home-sections';
 
@@ -20,11 +20,10 @@ async function safe<T>(load: () => Promise<T>, fallback: T): Promise<T> {
 }
 
 export default async function HomePage() {
-  const [categories, reports, volunteers, updates, settings, sections] = await Promise.all([
+  const [categories, reports, volunteers, settings, sections] = await Promise.all([
     safe(() => getCategories(), []),
     safe(() => getReports(), []),
     safe(() => getVolunteers(), []),
-    safe(() => getMunicipalityUpdates(), []),
     safe(() => getSettings(), DEFAULT_SETTINGS),
     safe(() => getHomeSections(), DEFAULT_HOME_SECTIONS),
   ]);
@@ -33,12 +32,8 @@ export default async function HomePage() {
       {/* Phase 21d — overlay header: fixed pill floating over the hero,
           whose background spans the full viewport from the top edge. */}
       <Header overlay />
-      {/* Phase 20 — landing hero at the very top, then the broadcast banner (renders nothing when inactive), then the feed */}
-      {/* Quick-access strip sits inside the hero's first screen (no empty gap). */}
-      <Hero settings={settings} bottom={<EmergencyStrip updates={updates} />} />
-      {/* From here down every section is one screen on desktop (Phase 23,
-          HomeSection SCREEN_CLS): জরিপ → রিপোর্ট → সেফটি → রোড →
-          কমিউনিটি → জরুরি ব্যানার + ফুটার. */}
+      {/* Search, every service and the little 3D neighbourhood; then the sections in the admin's order. */}
+      <Hero settings={settings} alert={<EmergencyStrip />} />
       <HomeFeed
         sections={sections}
         categories={categories}

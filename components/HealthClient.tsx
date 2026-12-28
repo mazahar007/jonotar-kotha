@@ -13,7 +13,12 @@ import Pager, { paginate } from '@/components/Pager';
 import { useRouter, useSearchParams } from 'next/navigation';
 import BottomNav from '@/components/BottomNav';
 import SectionHeader from '@/components/SectionHeader';
-import { IconAlert, IconCheck, IconClock, IconHeart, IconPhone, IconPin, IconX } from '@/components/icons';
+import { IconAlert, IconAmbulance, IconCheck, IconClock, IconDoctor, IconFlag, IconFlask, IconHospital, IconMap, IconPhone, IconPill, IconPin, IconX } from '@/components/icons';
+import AreaPicker from '@/components/ui/AreaPicker';
+import { Tile } from '@/components/ui/ServiceTile';
+import { CardSkeletons, EmptyBox, FilterChips, SearchBox, SourceNote, Trust, bnCount } from '@/components/ui/kit';
+import type { ServiceIcon, Tone } from '@/lib/services-catalog';
+import { areaBn } from '@/lib/health-area-bn';
 import { bnNum, timeAgoBn } from '@/lib/time';
 import {
   COMMON_TESTS,
@@ -30,12 +35,12 @@ import {
 } from '@/lib/health-types';
 
 type Tab = 'hospitals' | 'doctors' | 'tests' | 'pharmacy' | 'ambulance';
-const TABS: { id: Tab; label: string; short: string; emoji: string }[] = [
-  { id: 'hospitals', label: 'হাসপাতাল ও ক্লিনিক', short: 'হাসপাতাল', emoji: '🏥' },
-  { id: 'doctors', label: 'ডাক্তারের চেম্বার', short: 'ডাক্তার', emoji: '👨‍⚕️' },
-  { id: 'tests', label: 'টেস্টের খরচ', short: 'টেস্ট', emoji: '🧪' },
-  { id: 'pharmacy', label: 'ফার্মেসি', short: 'ফার্মেসি', emoji: '💊' },
-  { id: 'ambulance', label: 'অ্যাম্বুলেন্স', short: 'অ্যাম্বুলেন্স', emoji: '🚑' },
+const TABS: { id: Tab; label: string; short: string; Icon: (p: { className?: string }) => React.ReactNode }[] = [
+  { id: 'hospitals', label: 'হাসপাতাল ও ক্লিনিক', short: 'হাসপাতাল', Icon: IconHospital },
+  { id: 'doctors', label: 'ডাক্তারের চেম্বার', short: 'ডাক্তার', Icon: IconDoctor },
+  { id: 'tests', label: 'টেস্টের খরচ', short: 'টেস্ট', Icon: IconFlask },
+  { id: 'pharmacy', label: 'ফার্মেসি', short: 'ফার্মেসি', Icon: IconPill },
+  { id: 'ambulance', label: 'অ্যাম্বুলেন্স', short: 'অ্যাম্বুলেন্স', Icon: IconAmbulance },
 ];
 
 const STALE_DAYS = 30;
@@ -57,7 +62,8 @@ export default function HealthClient() {
   const initial = (params.get('tab') as Tab) || 'hospitals';
   const [tab, setTab] = useState<Tab>(TABS.some((t) => t.id === initial) ? initial : 'hospitals');
   const [data, setData] = useState<HealthData | null>(null);
-  const [q, setQ] = useState('');
+  // a search from the home page arrives as ?q=
+  const [q, setQ] = useState(params.get('q') ?? '');
   // বিভাগ → জেলা filter ('all' or the id). Remembered on this phone.
   // Each tab keeps its own বিভাগ / জেলা / এরিয়া / ইউনিয়ন — picking one for হাসপাতাল does not change ডাক্তার or ফার্মেসি.
   const [locs, setLocs] = useState<Partial<Record<Tab, HealthLoc>>>({});
@@ -72,7 +78,9 @@ export default function HealthClient() {
   const [report, setReport] = useState<{ type: HealthTarget; id: number; label: string } | null>(null);
   // 15 per page; any change of tab, area or search starts again at page 1.
   const [page, setPage] = useState(1);
-  const [areaOpen, setAreaOpen] = useState(false);
+  const [mapOpen, setMapOpen] = useState<boolean | null>(null);
+  const wide = usePerPage() === PER_PAGE_WIDE;
+  const showMap = mapOpen ?? wide;
   const listTop = useRef<HTMLDivElement | null>(null);
   function turnPage(p: number) {
     setPage(p);
@@ -94,6 +102,7 @@ export default function HealthClient() {
     setQ('');
     const url = new URL(window.location.href);
     url.searchParams.set('tab', t);
+    url.searchParams.delete('q');
     router.replace(url.pathname + url.search, { scroll: false });
   }
 
@@ -161,7 +170,6 @@ export default function HealthClient() {
     for (const f of data?.facilities ?? []) if (f.union_bn && f.district_id === district && f.area === area) s.add(f.union_bn);
     return [...s].sort((a, b) => a.localeCompare(b, 'bn'));
   }, [data, district, area, regUnions]);
-  const areaActive = division !== 'all' || district !== 'all' || area !== 'all' || union !== 'all';
   const inArea = (divisionId?: number | null, districtId?: number | null, rowArea?: string) =>
     inDistrict(divisionId, districtId) && (area === 'all' || (rowArea ?? '') === area);
 
@@ -403,180 +411,94 @@ export default function HealthClient() {
         <SectionHeader
           as="h1"
           gradient
-          icon={<IconHeart className="h-6 w-6" />}
-          tileClassName="bg-rose-500/15 text-rose-300"
+          icon={<IconHospital className="h-7 w-7" />}
+          tileClassName="bg-gradient-to-br from-[#f8707a] to-[#d02a3c] text-white"
           title="স্বাস্থ্য সেবা"
-          subtitle="হাসপাতাল, ডাক্তারের চেম্বার, টেস্টের খরচ, রাতে খোলা ফার্মেসি আর অ্যাম্বুলেন্স — এক জায়গায়।"
+          subtitle="হাসপাতাল, ডাক্তারের চেম্বার, টেস্টের খরচ, রাতে খোলা ফার্মেসি আর অ্যাম্বুলেন্স। খরচ ও সময় আনুমানিক, যাওয়ার আগে ফোন করে নিশ্চিত হোন।"
+          action={
+            <a href="tel:999" className="jk-act min-h-12 w-full sm:w-auto" style={{ background: '#dc2626', color: '#fff' }} data-testid="health-emergency">
+              <IconPhone className="h-5 w-5" /> জরুরি হলে ৯৯৯
+            </a>
+          }
         />
 
-        {/* emergency first: one tap to 999 or the ambulance list */}
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-4 sm:max-w-md" data-testid="health-emergency">
-          <a href="tel:999" className="flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-red-600 px-3 text-sm font-bold sm:min-h-12 text-white shadow-lg shadow-red-600/25 transition active:scale-[0.98]">
-            <IconPhone className="h-4 w-4" /> ৯৯৯ জরুরি কল
-          </a>
-          <button
-            type="button"
-            onClick={() => go('ambulance')}
-            className="flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-red-500/30 sm:min-h-12 bg-red-500/10 px-3 text-sm font-bold text-red-300 transition active:scale-[0.98]"
-          >
-            🚑 অ্যাম্বুলেন্স
-          </button>
-        </div>
-        <p className="mt-2.5 flex items-start gap-1.5 text-xs leading-relaxed text-ink-soft" data-testid="health-disclaimer">
-          <IconAlert className="mt-px h-3.5 w-3.5 shrink-0 text-amber-500" />
-          <span>
-            খরচ ও সময় <b className="text-ink">আনুমানিক</b> — যাওয়ার আগে ফোন করে নিশ্চিত হোন।
-          </span>
-        </p>
-
-        {/* on phones the tabs + search stay under the top bar while the list scrolls */}
-        <div className="sticky top-[calc(4.9rem+var(--clock-h,0px))] z-30 -mx-4 mt-3 border-b border-line bg-cream/95 px-4 pb-2.5 pt-2 backdrop-blur-md sm:static sm:mx-0 sm:mt-6 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none" data-testid="health-sticky">
-        {/* tabs: a 5-tile grid on phones (nothing hidden off-screen), pills from sm */}
-        <div className="grid grid-cols-5 gap-1.5 sm:flex sm:flex-wrap sm:gap-2" role="tablist" aria-label="স্বাস্থ্য সেবার ধরন">
-          {TABS.map((t) => {
-            const on = tab === t.id;
+        {/* what you need */}
+        <div className="mt-4 grid grid-cols-5 gap-1.5 sm:gap-2.5" role="tablist" aria-label="স্বাস্থ্য সেবার ধরন">
+          {TABS.map(({ id, label, short, Icon }) => {
+            const on = tab === id;
             return (
               <button
-                key={t.id}
+                key={id}
                 role="tab"
                 aria-selected={on}
-                onClick={() => go(t.id)}
-                className={`flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-2xl border px-1 py-2 text-center text-[11px] font-bold leading-tight transition sm:flex-row sm:gap-1.5 sm:rounded-full sm:px-4 sm:py-2 sm:text-sm ${
-                  on ? 'border-transparent btn-gradient text-white shadow-md' : 'border-line bg-surface text-ink-soft hover:text-ink'
-                }`}
+                aria-label={label}
+                onClick={() => go(id)}
+                className={`flex min-w-0 flex-col items-center justify-center gap-1 rounded-2xl px-0.5 py-2.5 text-center transition active:scale-[0.97] sm:flex-row sm:gap-2.5 sm:px-3 sm:py-3 ${on ? 'bg-[#2563eb] text-white shadow-lg shadow-blue-600/25' : 'border border-line bg-surface text-ink hover:border-line-strong'}`}
               >
-                <span aria-hidden className="text-xl leading-none sm:text-base">{t.emoji}</span>
-                <span className="w-full break-words sm:hidden">{t.short}</span>
-                <span className="hidden whitespace-nowrap sm:inline">{t.label}</span>
-                {data && (
-                  <span title={bnNum(counts[t.id])} className={`max-w-full whitespace-nowrap rounded-full px-1 text-[10px] tracking-tight sm:px-1.5 sm:text-[11px] sm:tracking-normal ${on ? 'bg-white/25' : 'bg-overlay'}`}>
-                    <span className="sm:hidden">{shortCount(counts[t.id])}</span>
-                    <span className="hidden sm:inline">{bnNum(counts[t.id])}</span>
+                <Icon className={`h-6 w-6 shrink-0 ${on ? '' : 'text-ink-soft'}`} />
+                <span className="min-w-0 sm:text-left">
+                  <span className="block text-xs font-bold leading-tight sm:truncate sm:text-[15px]">
+                    <span className="lg:hidden">{short}</span>
+                    <span className="hidden lg:inline">{label}</span>
                   </span>
-                )}
+                  {data && (
+                    <span className={`block text-[13px] font-medium leading-tight sm:text-[13px] ${on ? 'text-white/85' : 'text-ink-soft'}`}>
+                      <span className="sm:hidden">{shortCount(counts[id])}</span>
+                      <span className="hidden sm:inline">{bnCount(counts[id])}</span>
+                    </span>
+                  )}
+                </span>
               </button>
             );
           })}
         </div>
 
-        {/* search + filters */}
-        <div className="relative mt-2.5 sm:mt-4">
-          <svg className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>
-            <circle cx="11" cy="11" r="7" />
-            <path strokeLinecap="round" d="m20 20-3.5-3.5" />
-          </svg>
-          <input
+        {/* search + area: stay under the top bar while the list scrolls */}
+        <div className="sticky top-[calc(4.6rem+var(--clock-h,0px))] z-30 -mx-4 mt-2 grid grid-cols-[minmax(0,1fr)] gap-2 bg-cream/95 px-4 py-2 backdrop-blur-md sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]" data-testid="health-sticky">
+          <SearchBox
             value={q}
-            onChange={(e) => setQ(e.target.value)}
-            type="search"
-            enterKeyHint="search"
-            placeholder={
-              tab === 'doctors' ? 'ডাক্তার, বিশেষজ্ঞতা বা হাসপাতাল…' : tab === 'tests' ? 'টেস্ট বা সেন্টারের নাম…' : 'নাম বা এলাকা — বাংলা / English'
-            }
-            className="min-h-12 w-full rounded-2xl border border-line bg-surface pl-12 pr-12 text-[15px] text-ink outline-none transition focus:border-brand [&::-webkit-search-cancel-button]:hidden"
-            aria-label="খুঁজুন"
+            onChange={setQ}
+            placeholder={tab === 'doctors' ? 'ডাক্তার, বিশেষজ্ঞতা বা হাসপাতাল' : tab === 'tests' ? 'টেস্ট বা সেন্টারের নাম' : 'নাম বা এলাকা, বাংলা বা English'}
           />
-          {q && (
-            <button
-              type="button"
-              onClick={() => setQ('')}
-              aria-label="খোঁজা মুছুন"
-              className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-overlay text-sm text-ink-soft"
-            >
-              ✕
-            </button>
+          {places.divisions.length > 0 && (
+            <div className="flex min-w-0 gap-2" data-testid="health-area">
+              <AreaPicker
+                className="min-w-0 flex-1"
+                testId="health-area-pick"
+                levels={[
+                  { name: 'বিভাগ', value: division === 'all' ? null : String(division), options: places.divisions.map(([id, name]) => ({ value: String(id), label: name })) },
+                  { name: 'জেলা', value: district === 'all' ? null : String(district), options: division === 'all' ? [] : districtOptions.map((d) => ({ value: String(d.id), label: d.name })) },
+                  // the listed pharmacies have their own উপজেলা picker, with counts
+                  ...(tab === 'pharmacy' && (data?.pharmacy_list_total ?? 0) > 0
+                    ? []
+                    : [
+                        { name: 'উপজেলা', value: area === 'all' ? null : area, options: district === 'all' ? [] : areaOptions.map((a) => ({ value: a, label: areaBn(a) ?? a })) },
+                        ...(unionOptions.length > 0 || union !== 'all' ? [{ name: 'ইউনিয়ন', value: union === 'all' ? null : union, options: unionOptions.map((u) => ({ value: u, label: u })) }] : []),
+                      ]),
+                ]}
+                onPick={(i, v) => {
+                  if (i === 0) pickArea(v ? Number(v) : 'all', 'all');
+                  else if (i === 1) pickArea(division, v ? Number(v) : 'all');
+                  else if (i === 2) pickArea(division, district, v ?? 'all');
+                  else pickArea(division, district, area, v ?? 'all');
+                }}
+              />
+              {tab === 'pharmacy' && (data?.pharmacy_list_total ?? 0) > 0 && <div id="health-pharmacy-upazila-slot" className="min-w-0 flex-1 empty:hidden [&_button]:min-h-[52px]" />}
+            </div>
           )}
         </div>
 
-        </div>
-
-        {/* বিভাগ → জেলা: one tappable summary on phones, the dropdowns open under it */}
-        {places.divisions.length > 0 && (
-          <button
-            type="button"
-            onClick={() => setAreaOpen((o) => !o)}
-            aria-expanded={areaOpen}
-            className="mt-3 flex min-h-12 w-full items-center gap-2.5 rounded-2xl border border-line bg-surface px-3.5 text-left transition active:scale-[0.99] sm:hidden"
-            data-testid="health-area-toggle"
-          >
-            <span aria-hidden className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-base">📍</span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[11px] font-semibold text-ink-soft">এলাকা</span>
-              <span className="block truncate text-sm font-bold text-ink">
-                {areaActive
-                  ? [
-                      places.divisions.find(([id]) => id === division)?.[1],
-                      districtOptions.find((d) => d.id === district)?.name,
-                      area !== 'all' ? area : null,
-                      union !== 'all' ? union : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' › ') || 'বাছাই করা এলাকা'
-                  : 'সারা দেশ — এলাকা বেছে নিন'}
-              </span>
-            </span>
-            <span aria-hidden className={`text-ink-soft transition-transform ${areaOpen ? 'rotate-180' : ''}`}>▾</span>
-          </button>
-        )}
-        {places.divisions.length > 0 && (
-          <div className={`mt-2 ${areaOpen ? 'grid' : 'hidden'} grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center`} data-testid="health-area">
-            <Dropdown
-              label="বিভাগ"
-              className="min-w-0 sm:w-52"
-              value={String(division)}
-              onChange={(v) => pickArea(v === 'all' ? 'all' : Number(v), 'all')}
-              options={[{ value: 'all', label: 'সব বিভাগ' }, ...places.divisions.map(([id, name]) => ({ value: String(id), label: name }))]}
-            />
-            <Dropdown
-              label="জেলা"
-              className="min-w-0 sm:w-52"
-              value={String(district)}
-              onChange={(v) => pickArea(division, v === 'all' ? 'all' : Number(v))}
-              options={[{ value: 'all', label: 'সব জেলা' }, ...districtOptions.map((d) => ({ value: String(d.id), label: d.name }))]}
-            />
-            {/* the listed pharmacies' উপজেলা picker (with counts) is portalled in here, beside জেলা */}
-            {tab === 'pharmacy' && (data?.pharmacy_list_total ?? 0) > 0 && (
-              <div id="health-pharmacy-upazila-slot" className="col-span-2 min-w-0 empty:hidden sm:col-span-1 sm:w-52" />
-            )}
-            {/* the listed pharmacies have their own উপজেলা picker (with counts) */}
-            {areaOptions.length > 0 && !(tab === 'pharmacy' && (data?.pharmacy_list_total ?? 0) > 0) && (
-              <Dropdown
-                label="এরিয়া"
-                testId="health-area-pick"
-                className={`${tab === 'hospitals' ? '' : 'col-span-2 '}min-w-0 sm:col-span-1 sm:w-52`}
-                value={area}
-                onChange={(v) => pickArea(division, district, v)}
-                options={[{ value: 'all', label: 'সব এরিয়া' }, ...areaOptions.map((a) => ({ value: a, label: a }))]}
-              />
-            )}
-            {/* ইউনিয়ন sits beside এরিয়া (উপজেলা) on one row, on phones too */}
-            {tab === 'hospitals' && areaOptions.length > 0 && (
-              <Dropdown
-                label="ইউনিয়ন"
-                testId="health-union-pick"
-                className="min-w-0 sm:w-52"
-                value={union}
-                disabled={area === 'all' || unionOptions.length === 0}
-                onChange={(v) => pickArea(division, district, area, v)}
-                options={[
-                  { value: 'all', label: area === 'all' ? 'আগে এরিয়া বাছুন' : unionOptions.length ? 'সব ইউনিয়ন' : 'ইউনিয়ন দেওয়া নেই' },
-                  ...unionOptions.map((u) => ({ value: u, label: u })),
-                ]}
-              />
-            )}
-            {areaActive && (
-              <button
-                onClick={() => pickArea('all', 'all')}
-                className="col-span-2 min-h-10 rounded-xl px-3 text-sm font-bold text-brand underline underline-offset-2 sm:col-span-1"
-              >
-                ✕ এলাকার ফিল্টার মুছুন
-              </button>
-            )}
-          </div>
-        )}
-
         {/* ৬৪ জেলার মানচিত্র: জেলা বাছলে ওপরের ফিল্টারই বদলায়। খোঁজার সময় সরে যায়, যাতে ফল আগে আসে। */}
         {data && !query && mapKind && (
+          <div className="mt-3">
+            {/* phones see the list first; the map opens on a tap. Wide screens show both. */}
+            <button type="button" onClick={() => setMapOpen(!showMap)} aria-expanded={showMap} className="jk-card flex min-h-14 w-full items-center gap-3 px-3.5 py-2 text-left" data-testid="health-map-toggle">
+              <Tile icon="map" tone="violet" size="sm" />
+              <span className="min-w-0 flex-1 text-[15px] font-bold leading-snug text-ink">৬৪ জেলার থ্রিডি মানচিত্র</span>
+              <span className="shrink-0 text-sm font-bold text-[color:var(--chip-blue-tx)]">{showMap ? 'বন্ধ করুন' : 'দেখুন'}</span>
+            </button>
+            {showMap && (
+              <div className="[&>*]:mt-3">
           <HealthMap
             kind={mapKind}
             district={district === 'all' ? null : district}
@@ -587,19 +509,23 @@ export default function HealthClient() {
               else if (sid == null) pickArea('all', 'all');
             }}
           />
+              </div>
+            )}
+          </div>
         )}
 
         {tab === 'hospitals' && data && (hospitalsAll.length > 0 || hasRegistry) && (
-          <div data-testid="health-type">
-            <Chips
+          <div data-testid="health-type" className="mt-4">
+            <FilterChips
               value={ftype}
               onChange={(v) => setFtype(v as 'all' | FacilityType)}
-              options={['all', ...FACILITY_TYPES.filter((t) => typeCount(t.key) + regTypeCount(t.key) > 0 || ftype === t.key || hasRegistry).map((t) => t.key)]}
-              labelOf={(s) => {
-                if (s === 'all') return hasRegistry ? 'সব' : `সব (${bnNum(hospitalsAll.length)})`;
-                const n = typeCount(s as FacilityType) + regTypeCount(s as FacilityType);
-                return `${FACILITY_TYPES.find((t) => t.key === s)?.label}${reg || !hasRegistry ? ` (${bnNum(n)})` : ''}`;
-              }}
+              testId="health-chips"
+              options={(['all', ...FACILITY_TYPES.filter((t) => typeCount(t.key) + regTypeCount(t.key) > 0 || ftype === t.key || hasRegistry).map((t) => t.key)] as ('all' | FacilityType)[]).map((k) => ({
+                value: k,
+                label: k === 'all' ? 'সব' : (FACILITY_TYPES.find((t) => t.key === k)?.label ?? k),
+                // every chip carries its own total, and "সব" is their sum, so the numbers always add up
+                n: hasRegistry && !reg ? undefined : k === 'all' ? FACILITY_TYPES.reduce((a, t) => a + typeCount(t.key) + regTypeCount(t.key), 0) : typeCount(k) + regTypeCount(k),
+              }))}
             />
           </div>
         )}
@@ -614,24 +540,27 @@ export default function HealthClient() {
           />
         )}
         {tab === 'doctors' && specialties.length > 0 && (
-          <Chips
-            value={specialty}
-            onChange={setSpecialty}
-            options={['all', ...specialties]}
-            labelOf={(s) => (s === 'all' ? `সব বিশেষজ্ঞ (${bnNum(specTotal)})` : `${s} (${bnNum(specCounts.get(s) ?? 0)})`)}
-          />
+          <div className="mt-3">
+            <FilterChips
+              value={specialty}
+              onChange={setSpecialty}
+              label="বিশেষজ্ঞতা"
+              testId="health-chips"
+              options={['all', ...specialties].map((s) => ({ value: s, label: s === 'all' ? 'সব বিশেষজ্ঞ' : s, n: s === 'all' ? specTotal : (specCounts.get(s) ?? 0) }))}
+            />
+          </div>
         )}
         {tab === 'tests' && testNames.length > 0 && (
-          <Chips value={testName || 'all'} onChange={(v) => setTestName(v === 'all' ? '' : v)} options={['all', ...testNames]} labelOf={(s) => (s === 'all' ? 'সব টেস্ট' : s)} />
+          <div className="mt-4">
+            <FilterChips value={testName || 'all'} onChange={(v) => setTestName(v === 'all' ? '' : v)} label="টেস্ট" testId="health-chips" options={['all', ...testNames].map((s) => ({ value: s, label: s === 'all' ? 'সব টেস্ট' : s }))} />
+          </div>
         )}
         {tab === 'pharmacy' && (data?.facilities ?? []).some((f) => f.kind === 'pharmacy') && (
           <div className="mt-3">
             <button
               onClick={() => setNightOnly((v) => !v)}
               aria-pressed={nightOnly}
-              className={`inline-flex min-h-10 items-center gap-1.5 rounded-full border px-4 text-sm font-bold transition ${
-                nightOnly ? 'border-transparent bg-indigo-600 text-white' : 'border-line bg-surface text-ink-soft'
-              }`}
+              className="jk-chip"
             >
               🌙 শুধু রাতে খোলা
             </button>
@@ -640,11 +569,7 @@ export default function HealthClient() {
 
         <div ref={listTop} className="mt-5" data-testid={`health-tab-${tab}`}>
           {data === null ? (
-            <div className="grid gap-3 md:grid-cols-2">
-              {[0, 1, 2, 3].map((i) => (
-                <div key={i} className="h-36 animate-pulse rounded-3xl bg-overlay" />
-              ))}
-            </div>
+            <CardSkeletons />
           ) : data.needs_sql || counts[tab] === 0 ? (
             <Empty soon={!!data.needs_sql} />
           ) : tab === 'hospitals' ? (
@@ -738,7 +663,7 @@ export default function HealthClient() {
           )}
         </div>
 
-        <p className="mt-8 text-center text-xs text-ink-soft">
+        <p className="mx-auto mt-8 max-w-xl text-center text-sm leading-relaxed text-ink-soft">
           কোনো হাসপাতাল, ডাক্তার বা খরচের তথ্য জানেন যা এখানে নেই? কার্ডের “তথ্য ভুল?” বাটনে বা অ্যাডমিনকে বার্তা দিয়ে জানান।
         </p>
       </main>
@@ -749,25 +674,6 @@ export default function HealthClient() {
 }
 
 /* ---------- pieces ---------- */
-
-function Chips({ value, onChange, options, labelOf }: { value: string; onChange: (v: string) => void; options: string[]; labelOf: (s: string) => string }) {
-  return (
-    <ScrollRow className="no-scrollbar -mx-4 mt-3 flex gap-1.5 overflow-x-auto px-4 pb-1 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-0" testId="health-chips">
-      {options.map((o) => (
-        <button
-          key={o}
-          onClick={() => onChange(o)}
-          aria-pressed={value === o}
-          className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition ${
-            value === o ? 'bg-brand text-white' : 'bg-overlay text-ink-soft hover:text-ink'
-          }`}
-        >
-          {labelOf(o)}
-        </button>
-      ))}
-    </ScrollRow>
-  );
-}
 
 /** 15 cards on phones (one column), 16 on wider screens (two columns, so rows stay even). */
 const PER_PAGE_PHONE = 15;
@@ -789,8 +695,8 @@ function Shown({ from, to, total }: { from: number; to: number; total: number })
   const PER_PAGE = usePerPage();
   if (total <= PER_PAGE) return null;
   return (
-    <p className="mb-3 text-xs font-semibold text-ink-soft">
-      মোট {bnNum(total)}টি · দেখানো হচ্ছে {bnNum(from)}–{bnNum(to)}
+    <p className="mb-3 text-[15px] text-ink-soft">
+      <b className="text-lg text-ink">{bnCount(total)}টি</b> পাওয়া গেছে, দেখছেন {bnCount(from)} থেকে {bnCount(to)}
     </p>
   );
 }
@@ -844,15 +750,13 @@ function MergedList({
   if (reg && total === 0) return <NoMatch />;
   return (
     <section data-testid="health-merged">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-        <p className="text-xs font-semibold text-ink-soft" data-testid="health-merged-count">
-          মোট {bnNum(total)}টি{to >= from ? ` · দেখানো হচ্ছে ${bnNum(from)}–${bnNum(to)}` : ''}
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="text-[15px] text-ink-soft" data-testid="health-merged-count">
+          <b className="text-lg text-ink">{bnCount(total)}টি</b> পাওয়া গেছে{to >= from ? `, দেখছেন ${bnCount(from)} থেকে ${bnCount(to)}` : ''}
         </p>
-        <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-ink-soft">
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
-            <IconCheck className="h-3 w-3" /> যাচাই করা {bnNum(verifiedTotal)}
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-amber-300">🗂️ রেজিস্ট্রি {bnNum(regTotal)}</span>
+        <p className="flex flex-wrap gap-x-4">
+          {verifiedTotal > 0 && <Trust ok>যাচাই করা {bnCount(verifiedTotal)}</Trust>}
+          {regTotal > 0 && <Trust ok={false}>যাচাই করা হয়নি {bnCount(regTotal)}</Trust>}
         </p>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
@@ -860,21 +764,20 @@ function MergedList({
           <FacilityCard key={f.id} f={f} onReport={onReport} />
         ))}
         {regRows.length > 0 && (
-          <div className="flex items-start gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/[0.07] p-3 text-xs leading-relaxed text-ink md:col-span-2" data-testid="health-registry-note">
-            <IconAlert className="mt-px h-4 w-4 shrink-0 text-amber-500" />
-            <span>
+          <div className="md:col-span-2">
+            <SourceNote testId="health-registry-note" title="সরকারি রেজিস্ট্রির তালিকা, আমরা যাচাই করিনি">
               <b>সরকারি রেজিস্ট্রির তালিকা</b> — স্বাস্থ্য অধিদপ্তরের (DGHS) ফ্যাসিলিটি রেজিস্ট্রি থেকে নেওয়া, আমরা <b>যাচাই করিনি</b>। ফোন নম্বর বা ঠিকানা পুরনো হতে পারে।
-            </span>
+            </SourceNote>
           </div>
         )}
         {regRows.map((f) => (
           <FacilityCard key={f.id} f={f} onReport={onReport} />
         ))}
-        {reg === null && verified.length < PER_PAGE && [0, 1].map((i) => <div key={i} className="h-36 animate-pulse rounded-3xl bg-overlay" />)}
+        {reg === null && verified.length < PER_PAGE && <CardSkeletons className="contents" n={4} />}
       </div>
       <Pager page={page} pages={pages} onPage={onPage} testId="health-pager" />
       {regRows.some((f) => f.approx_area && !(f.address ?? '').trim()) && (
-        <p className="mt-3 text-[11px] text-ink-soft" data-testid="health-osm-credit">
+        <p className="mt-3 text-xs text-ink-soft" data-testid="health-osm-credit">
           আনুমানিক এলাকার নাম OpenStreetMap থেকে:{' '}
           <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="underline">
             © OpenStreetMap contributors
@@ -915,15 +818,13 @@ function MergedDoctors({
   if (list && total === 0) return <NoMatch />;
   return (
     <section data-testid="health-doctors-merged">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-        <p className="text-xs font-semibold text-ink-soft" data-testid="health-doctors-count">
-          মোট {bnNum(total)} জন{to >= from ? ` · দেখানো হচ্ছে ${bnNum(from)}–${bnNum(to)}` : ''}
+      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <p className="text-[15px] text-ink-soft" data-testid="health-doctors-count">
+          <b className="text-lg text-ink">{bnCount(total)} জন</b> পাওয়া গেছে{to >= from ? `, দেখছেন ${bnCount(from)} থেকে ${bnCount(to)}` : ''}
         </p>
-        <p className="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold text-ink-soft">
-          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-emerald-300">
-            <IconCheck className="h-3 w-3" /> যাচাই করা {bnNum(verifiedTotal)}
-          </span>
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2 py-0.5 text-amber-300">🗂️ তালিকা থেকে {bnNum(listTotal)}</span>
+        <p className="flex flex-wrap gap-x-4">
+          {verifiedTotal > 0 && <Trust ok>যাচাই করা {bnCount(verifiedTotal)}</Trust>}
+          {listTotal > 0 && <Trust ok={false}>যাচাই করা হয়নি {bnCount(listTotal)}</Trust>}
         </p>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
@@ -931,17 +832,16 @@ function MergedDoctors({
           <DoctorCard key={d.id} d={d} onReport={onReport} />
         ))}
         {listRows.length > 0 && (
-          <div className="flex items-start gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/[0.07] p-3 text-xs leading-relaxed text-ink md:col-span-2" data-testid="health-doctor-list-note">
-            <IconAlert className="mt-px h-4 w-4 shrink-0 text-amber-500" />
-            <span>
+          <div className="md:col-span-2">
+            <SourceNote testId="health-doctor-list-note" title="হাসপাতালের প্রকাশিত তালিকা, আমরা যাচাই করিনি">
               <b>প্রকাশিত তালিকা থেকে নেওয়া</b> — সরকারি হাসপাতালের প্রধানদের নাম স্বাস্থ্য অধিদপ্তরের (DGHS) ওয়েবসাইট থেকে, আর বেসরকারি হাসপাতালের ডাক্তারদের তথ্য সেই হাসপাতালের নিজের ওয়েবসাইট থেকে। আমরা <b>যাচাই করিনি</b> — চেম্বারের সময় বদলাতে পারে, যাওয়ার আগে ফোন করে নিশ্চিত হোন।
-            </span>
+            </SourceNote>
           </div>
         )}
         {listRows.map((d) => (
           <DoctorCard key={d.id} d={d} onReport={onReport} />
         ))}
-        {list === null && verified.length < PER_PAGE && [0, 1].map((i) => <div key={i} className="h-36 animate-pulse rounded-3xl bg-overlay" />)}
+        {list === null && verified.length < PER_PAGE && <CardSkeletons className="contents" n={4} />}
       </div>
       <Pager page={page} pages={pages} onPage={onPage} testId="health-pager" />
     </section>
@@ -949,43 +849,34 @@ function MergedDoctors({
 }
 
 function Empty({ soon }: { soon: boolean }) {
-  return (
-    <div className="rounded-3xl border border-dashed border-line p-8 text-center">
-      <p className="text-3xl" aria-hidden>🩺</p>
-      <p className="mt-2 font-bold text-ink">{soon ? 'শীঘ্রই আসছে' : 'এখনো তথ্য যোগ হয়নি'}</p>
-      <p className="mt-1 text-sm text-ink-soft">যাচাই করা তথ্য যোগ করা হচ্ছে — কিছুদিন পর আবার দেখুন।</p>
-    </div>
-  );
+  return <EmptyBox emoji="🩺" title={soon ? 'শীঘ্রই আসছে' : 'এখনো তথ্য যোগ হয়নি'} text="যাচাই করা তথ্য যোগ করা হচ্ছে — কিছুদিন পর আবার দেখুন।" />;
 }
 
 function NoMatch() {
-  return <p className="rounded-3xl border border-line bg-surface p-6 text-center text-sm text-ink-soft">আপনার খোঁজের সাথে মেলে এমন কিছু পাওয়া যায়নি।</p>;
+  return <EmptyBox title="মিল পাওয়া যায়নি" text="বানান বদলে দেখুন, অথবা এলাকা বা ধরনের ফিল্টার সরিয়ে দিন।" />;
 }
 
 function Verified({ at }: { at: string | null }) {
-  if (!at) return <span className="text-xs text-ink-soft">যাচাই তারিখ নেই</span>;
+  if (!at) return <Trust ok={false}>যাচাইয়ের তারিখ নেই</Trust>;
   const old = Date.now() - new Date(at).getTime() > STALE_DAYS * 86_400_000;
   return (
-    <span className={`inline-flex items-center gap-1 text-xs ${old ? 'font-semibold text-amber-600' : 'text-ink-soft'}`}>
-      <IconClock className="h-3.5 w-3.5" /> শেষ যাচাই: {timeAgoBn(at)}
-      {old && ' — পুরনো হতে পারে'}
-    </span>
+    <Trust ok={!old}>
+      যাচাই {timeAgoBn(at)}
+      {old && ', পুরনো হতে পারে'}
+    </Trust>
   );
 }
 
-function Badge({ tone, children }: { tone: string; children: React.ReactNode }) {
-  return <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}>{children}</span>;
+function Badge({ tone, children }: { tone: 'blue' | 'green' | 'amber' | 'red' | 'violet' | 'slate'; children: React.ReactNode }) {
+  return <span className={`chip-${tone} whitespace-nowrap rounded-full px-2.5 py-0.5 text-[13px] font-semibold`}>{children}</span>;
 }
 
-function CallButton({ phone, label = 'কল করুন', wide = false }: { phone?: string | null; label?: string; wide?: boolean }) {
+function CallButton({ phone, label = 'কল' }: { phone?: string | null; label?: string }) {
   const first = (phone || '').split(/[,/]/)[0].replace(/[^0-9+]/g, '');
   if (!first) return null;
   return (
-    <a
-      href={`tel:${first}`}
-      className={`btn-gradient inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-4 text-sm font-bold text-white transition active:scale-[0.98] ${wide ? 'min-h-11 flex-[2]' : 'min-h-10'}`}
-    >
-      <IconPhone className="h-4 w-4 shrink-0" /> {label}
+    <a href={`tel:${first}`} className="jk-act" data-kind="call">
+      <IconPhone className="h-[18px] w-[18px] shrink-0" /> {label}
     </a>
   );
 }
@@ -995,10 +886,10 @@ function Notes({ text }: { text: string }) {
   const [open, setOpen] = useState(false);
   const long = text.length > 120;
   return (
-    <div className="mt-1.5 text-sm text-ink-soft">
+    <div className="mt-1.5 text-[15px] leading-relaxed text-ink-soft">
       <p className={open || !long ? '' : 'line-clamp-2'}>{text}</p>
       {long && (
-        <button type="button" onClick={() => setOpen((v) => !v)} className="mt-0.5 text-xs font-bold text-brand">
+        <button type="button" onClick={() => setOpen((v) => !v)} className="mt-0.5 text-[13px] font-bold text-brand">
           {open ? 'কম দেখুন' : 'আরও দেখুন'}
         </button>
       )}
@@ -1008,9 +899,27 @@ function Notes({ text }: { text: string }) {
 
 function ReportButton({ onClick }: { onClick: () => void }) {
   return (
-    <button onClick={onClick} className="inline-flex min-h-9 shrink-0 items-center gap-1 rounded-xl px-2 text-xs font-bold text-ink-soft hover:text-ink">
-      ⚠️ তথ্য ভুল?
+    <button type="button" onClick={onClick} aria-label="তথ্য ভুল? জানান" title="তথ্য ভুল? জানান" className="jk-act" data-kind="icon">
+      <IconFlag className="h-[18px] w-[18px]" />
     </button>
+  );
+}
+
+const KIND_LOOK: Record<string, [ServiceIcon, Tone]> = {
+  hospital: ['health', 'blue'],
+  clinic: ['doctor', 'teal'],
+  diagnostic: ['test', 'violet'],
+  pharmacy: ['pharmacy', 'green'],
+  ambulance: ['ambulance', 'red'],
+};
+
+/** The bottom row of every card: how far to trust it on the left, what you can do on the right. */
+function CardFoot({ trust, children }: { trust: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="mt-auto flex flex-wrap items-center justify-between gap-x-2 gap-y-1 pt-3">
+      <div className="min-w-0 flex-1">{trust}</div>
+      <div className="flex shrink-0 items-center gap-1.5">{children}</div>
+    </div>
   );
 }
 
@@ -1020,73 +929,53 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
   const [mapOpen, setMapOpen] = useState(false);
   const hasMap = f.kind !== 'ambulance' && Boolean(f.address || f.map_url || fromRegistry);
   const place = facilityPlace(f);
+  const [icon, tone] = KIND_LOOK[f.kind] ?? KIND_LOOK.hospital;
+  const owner = f.govt ? 'সরকারি' : ['hospital', 'clinic', 'diagnostic'].includes(f.kind) ? 'বেসরকারি' : '';
   return (
-    <article className="flex min-w-0 flex-col rounded-3xl border border-line bg-surface p-4 sm:p-5">
-      <div className="flex items-start gap-3">
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-overlay text-2xl" aria-hidden>
-          {k.emoji}
-        </span>
+    <article className="jk-card jk-card-tap flex min-w-0 flex-col p-4">
+      <div className="flex items-start gap-3.5">
+        <Tile icon={icon} tone={tone} />
         <div className="min-w-0 flex-1">
-          <h3 className="font-bold leading-snug text-ink">{f.name}</h3>
-          <div className="mt-1 flex flex-wrap gap-1.5">
-            <Badge tone="bg-overlay text-ink-soft">{fromRegistry && f.registry_type ? registryTypeBn(f.registry_type) : k.label}</Badge>
-            {f.govt ? (
-              <Badge tone="bg-emerald-500/15 text-emerald-600">সরকারি</Badge>
-            ) : (
-              ['hospital', 'clinic', 'diagnostic'].includes(f.kind) && <Badge tone="bg-sky-500/15 text-sky-600">বেসরকারি</Badge>
-            )}
-            {f.is_24h && <Badge tone="bg-red-500/15 text-red-600">২৪ ঘণ্টা</Badge>}
-            {f.open_night && !f.is_24h && <Badge tone="bg-indigo-500/15 text-indigo-600">🌙 রাতে খোলা</Badge>}
-            {f.is_demo && <Badge tone="bg-amber-500/15 text-amber-600">নমুনা</Badge>}
-            {fromRegistry &&
-              (f.phone ? (
-                <Badge tone="bg-sky-500/15 text-sky-600">সরকারি রেজিস্ট্রি থেকে · ফোন নম্বর আছে</Badge>
-              ) : (
-                <Badge tone="bg-amber-500/15 text-amber-600">যাচাই করা হয়নি</Badge>
-              ))}
-          </div>
-        </div>
-      </div>
-      {place.text && (
-        <p className="mt-3 flex items-start gap-2 rounded-xl border border-sky-500/20 bg-sky-500/[0.07] px-3 py-2.5 text-sm leading-relaxed text-ink" data-testid="health-address">
-          <IconPin className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" />
-          <span className="min-w-0 flex-1">
-            {place.text}
-            {place.approx && (
-              <span className="ml-1.5 inline-block rounded-md bg-overlay px-1.5 py-px align-middle text-[11px] font-semibold text-ink-soft" title="OpenStreetMap-এর ম্যাপ থেকে কাছের এলাকার নাম, ভুল হতে পারে">
-                আনুমানিক এলাকা
+          <h3 className="break-words text-[17px] font-bold leading-snug text-ink">{f.name}</h3>
+          <p className="mt-0.5 text-[15px] leading-snug text-ink-soft">
+            {owner && <b className={f.govt ? 'font-semibold text-[color:var(--chip-green-tx)]' : 'font-semibold text-[color:var(--chip-blue-tx)]'}>{owner} </b>}
+            {fromRegistry && f.registry_type ? registryTypeBn(f.registry_type) : k.label}
+          </p>
+          {place.text && (
+            <p className="mt-1.5 flex items-start gap-1.5 text-[15px] leading-snug text-ink" data-testid="health-address">
+              <IconPin className="mt-0.5 h-4 w-4 shrink-0 text-ink-soft" />
+              <span className="min-w-0 flex-1 break-words">
+                {place.text}
+                {place.approx && (
+                  <span className="text-[13px] text-ink-soft" title="OpenStreetMap-এর ম্যাপ থেকে কাছের এলাকার নাম, ভুল হতে পারে">
+                    {' '}
+                    (আনুমানিক)
+                  </span>
+                )}
               </span>
-            )}
-          </span>
-        </p>
-      )}
-      {mapOpen && <MapModal f={f} onClose={() => setMapOpen(false)} />}
-      {f.departments && (
-        <p className="mt-1.5 text-sm text-ink">
-          <span className="font-semibold text-ink-soft">বিভাগ: </span>
-          {f.departments}
-        </p>
-      )}
-      {f.notes && <Notes text={f.notes} />}
-      <div className="mt-auto pt-4">
-        <div className="flex items-center justify-between gap-2">
-          {fromRegistry ? <span className="text-xs text-ink-soft">উৎস: DGHS রেজিস্ট্রি</span> : <Verified at={f.verified_at} />}
-          <ReportButton onClick={() => onReport('facility', f.id, f.name)} />
-        </div>
-        <div className="mt-2 flex gap-2">
-          <CallButton phone={f.phone} wide />
-          {hasMap && (
-            <button
-              type="button"
-              onClick={() => setMapOpen(true)}
-              data-testid="health-map-btn"
-              className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-3 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
-            >
-              <span aria-hidden>🗺️</span> ম্যাপ
-            </button>
+            </p>
           )}
+          {(f.is_24h || f.open_night || f.is_demo) && (
+            <p className="mt-2 flex flex-wrap gap-1.5">
+              {f.is_24h && <Badge tone="green">২৪ ঘণ্টা খোলা</Badge>}
+              {f.open_night && !f.is_24h && <Badge tone="violet">রাতে খোলা</Badge>}
+              {f.is_demo && <Badge tone="amber">নমুনা</Badge>}
+            </p>
+          )}
+          {f.departments && <p className="mt-1.5 line-clamp-2 text-[15px] leading-snug text-ink-soft">{f.departments}</p>}
+          {f.notes && <Notes text={f.notes} />}
         </div>
       </div>
+      {mapOpen && <MapModal f={f} onClose={() => setMapOpen(false)} />}
+      <CardFoot trust={fromRegistry ? <Trust ok={false}>যাচাই করা হয়নি (DGHS তালিকা)</Trust> : <Verified at={f.verified_at} />}>
+        <ReportButton onClick={() => onReport('facility', f.id, f.name)} />
+        {hasMap && (
+          <button type="button" onClick={() => setMapOpen(true)} data-testid="health-map-btn" className="jk-act">
+            <IconMap className="h-[18px] w-[18px]" /> ম্যাপ
+          </button>
+        )}
+        <CallButton phone={f.phone} />
+      </CardFoot>
     </article>
   );
 }
@@ -1094,70 +983,56 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
 function DoctorCard({ d, onReport }: { d: HealthDoctor; onReport: (t: HealthTarget, id: number, label: string) => void }) {
   const fee = priceLabel(d.fee_min, d.fee_max, bnNum);
   const listed = isListedDoctor(d);
-  const where = listed ? [d.facility_name, d.chamber].filter(Boolean).join(' · ') : d.facility_name || d.chamber;
+  const where = listed ? [d.facility_name, d.chamber].filter(Boolean).join(', ') : d.facility_name || d.chamber;
+  const when = [d.days, d.time_text].filter(Boolean).join(', ');
   return (
-    <article className="flex min-w-0 flex-col rounded-3xl border border-line bg-surface p-4 sm:p-5">
-      <div className="flex items-start gap-3">
+    <article className="jk-card jk-card-tap flex min-w-0 flex-col p-4">
+      <div className="flex items-start gap-3.5">
         {d.photo_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={d.photo_url} alt={d.name} loading="lazy" className="h-16 w-16 shrink-0 rounded-2xl object-cover ring-1 ring-line" data-testid="doctor-photo" />
         ) : (
-          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sky-500/15 text-xl font-bold text-sky-600" aria-hidden>
-            {d.name.replace(/^(ডা\.?|Dr\.?|Prof\.?|Professor|\(Dr\.\)|\s)+/i, '').charAt(0)}
-          </span>
+          <Tile tone="blue">
+            <span className="text-xl font-bold">{d.name.replace(/^(ডা\.?|Dr\.?|Prof\.?|Professor|\(Dr\.\)|\s)+/i, '').charAt(0)}</span>
+          </Tile>
         )}
         <div className="min-w-0 flex-1">
-          <h3 className="font-bold leading-snug text-ink">{d.name}</h3>
-          {d.degrees && <p className="text-xs text-ink-soft">{d.degrees}</p>}
-          {d.designation && <p className="text-xs font-semibold text-ink">{d.designation}</p>}
-          <div className="mt-1 flex flex-wrap gap-1.5">
-            {d.specialty && <Badge tone="bg-sky-500/15 text-sky-600">{d.specialty}</Badge>}
-            {d.is_demo && <Badge tone="bg-amber-500/15 text-amber-600">নমুনা</Badge>}
-            {listed && <Badge tone="bg-amber-500/15 text-amber-600">যাচাই করা হয়নি</Badge>}
-          </div>
+          <h3 className="break-words text-[17px] font-bold leading-snug text-ink">{d.name}</h3>
+          {d.specialty && <p className="mt-0.5 text-[15px] font-semibold leading-snug text-[color:var(--chip-blue-tx)]">{d.specialty}</p>}
+          {(d.degrees || d.designation) && <p className="mt-0.5 break-words text-sm leading-snug text-ink-soft">{[d.degrees, d.designation].filter(Boolean).join(' | ')}</p>}
         </div>
       </div>
-      <dl className="mt-3 space-y-1 text-sm">
+      <dl className="mt-3 space-y-1.5 text-[15px] leading-snug text-ink">
         {where && (
-          <div className="flex gap-1.5">
-            <dt className="shrink-0 font-semibold text-ink-soft">চেম্বার:</dt>
-            <dd className="min-w-0 text-ink">{[where, d.district_name].filter(Boolean).join(', ')}</dd>
+          <div className="flex gap-2">
+            <dt className="shrink-0 pt-0.5 text-ink-soft"><span className="sr-only">চেম্বার</span><IconPin className="h-4 w-4" /></dt>
+            <dd className="min-w-0 break-words">{[where, d.district_name].filter(Boolean).join(', ')}</dd>
+          </div>
+        )}
+        {when && (
+          <div className="flex gap-2">
+            <dt className="shrink-0 pt-0.5 text-ink-soft"><span className="sr-only">সময়</span><IconClock className="h-4 w-4" /></dt>
+            <dd className="min-w-0 break-words font-semibold">{when}</dd>
           </div>
         )}
         {listed && d.workplace && (
-          <div className="flex gap-1.5">
-            <dt className="shrink-0 font-semibold text-ink-soft">কর্মস্থল:</dt>
-            <dd className="min-w-0 text-ink">{d.workplace}</dd>
-          </div>
-        )}
-        {(d.days || d.time_text) && (
-          <div className="flex gap-1.5">
-            <dt className="shrink-0 font-semibold text-ink-soft">সময়:</dt>
-            <dd className="min-w-0 text-ink">{[d.days, d.time_text].filter(Boolean).join(' · ')}</dd>
+          <div className="flex gap-2">
+            <dt className="shrink-0 text-ink-soft">কর্মস্থল:</dt>
+            <dd className="min-w-0 break-words">{d.workplace}</dd>
           </div>
         )}
         {fee && (
-          <div className="flex gap-1.5">
-            <dt className="shrink-0 font-semibold text-ink-soft">ফি:</dt>
-            <dd className="font-bold text-ink">{fee}</dd>
+          <div className="flex gap-2">
+            <dt className="shrink-0 text-ink-soft">ফি:</dt>
+            <dd className="font-bold">{fee}</dd>
           </div>
         )}
       </dl>
-      <div className="mt-auto pt-4">
-        <div className="flex items-center justify-between gap-2">
-          {listed ? (
-            <span className="text-xs text-ink-soft">উৎস: {d.organization || 'প্রকাশিত তালিকা'}</span>
-          ) : (
-            <Verified at={d.verified_at} />
-          )}
-          <ReportButton onClick={() => onReport('doctor', d.id, d.name)} />
-        </div>
-        {d.serial_phone && (
-          <div className="mt-2 flex">
-            <CallButton phone={d.serial_phone} label="সিরিয়াল নিন" wide />
-          </div>
-        )}
-      </div>
+      {d.is_demo && <p className="mt-2"><Badge tone="amber">নমুনা</Badge></p>}
+      <CardFoot trust={listed ? <Trust ok={false}>যাচাই করা হয়নি ({d.organization || 'প্রকাশিত তালিকা'})</Trust> : <Verified at={d.verified_at} />}>
+        <ReportButton onClick={() => onReport('doctor', d.id, d.name)} />
+        <CallButton phone={d.serial_phone} label="সিরিয়াল নিন" />
+      </CardFoot>
     </article>
   );
 }
@@ -1211,12 +1086,11 @@ function ListedTests({ q, division, district, onTop }: { q: string; division: nu
   const catTotal = (data?.categories ?? []).reduce((a, c) => a + c.n, 0);
   return (
     <section data-testid="health-listed-tests">
-      <div className="flex items-start gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/[0.07] p-3 text-xs leading-relaxed text-ink" data-testid="health-tests-note">
-        <IconAlert className="mt-px h-4 w-4 shrink-0 text-amber-500" />
-        <span>
-          <b>প্রকাশিত দামের তালিকা</b> — হাসপাতালের নিজের ওয়েবসাইট, sasthyaseba.com আর সরকারি ফি চার্ট থেকে নেওয়া, আমরা <b>যাচাই করিনি</b>। দাম বদলাতে পারে — যাওয়ার আগে ফোন করে নিশ্চিত হোন।
-        </span>
-      </div>
+      <div className="">
+            <SourceNote testId="health-tests-note" title="প্রকাশিত দামের তালিকা, আমরা যাচাই করিনি">
+              <b>প্রকাশিত দামের তালিকা</b> — হাসপাতালের নিজের ওয়েবসাইট, sasthyaseba.com আর সরকারি ফি চার্ট থেকে নেওয়া, আমরা <b>যাচাই করিনি</b>। দাম বদলাতে পারে — যাওয়ার আগে ফোন করে নিশ্চিত হোন।
+            </SourceNote>
+          </div>
       {data && data.facilities.length > 1 && (
         <div className="mt-3 sm:max-w-md">
           <Dropdown
@@ -1229,26 +1103,24 @@ function ListedTests({ q, division, district, onTop }: { q: string; division: nu
         </div>
       )}
       {data && data.categories.length > 0 && (
-        <Chips
-          value={category || 'all'}
-          onChange={(v) => setCategory(v === 'all' ? '' : v)}
-          options={['all', ...data.categories.map((c) => c.code)]}
-          labelOf={(c) => (c === 'all' ? `সব ধরন (${bnNum(catTotal)})` : `${data.categories.find((x) => x.code === c)?.bn ?? c} (${bnNum(data.categories.find((x) => x.code === c)?.n ?? 0)})`)}
-        />
+        <div className="mt-3">
+          <FilterChips
+            value={category || 'all'}
+            onChange={(v) => setCategory(v === 'all' ? '' : v)}
+            testId="health-chips"
+            options={[{ value: 'all', label: 'সব ধরন', n: catTotal }, ...data.categories.map((c) => ({ value: c.code, label: c.bn, n: c.n }))]}
+          />
+        </div>
       )}
       <div className="mt-4">
         {data === null ? (
-          <div className="grid gap-3 md:grid-cols-2">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-28 animate-pulse rounded-3xl bg-overlay" />
-            ))}
-          </div>
+          <CardSkeletons />
         ) : total === 0 ? (
           <NoMatch />
         ) : (
           <>
-            <p className="mb-3 text-xs font-semibold text-ink-soft" data-testid="health-tests-count">
-              মোট {bnNum(total)}টি দাম{to >= from ? ` · দেখানো হচ্ছে ${bnNum(from)}–${bnNum(to)}` : ''}
+            <p className="mb-3 text-[15px] text-ink-soft" data-testid="health-tests-count">
+              <b className="text-lg text-ink">{bnCount(total)}টি দাম</b>{to >= from ? `, দেখছেন ${bnCount(from)} থেকে ${bnCount(to)}` : ''}
             </p>
             <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
               {data.rows.map((t) => (
@@ -1318,12 +1190,11 @@ function ListedPharmacies({ q, division, district, onTop }: { q: string; divisio
   const typeBn = (c: string) => data?.types.find((x) => x.code === c)?.bn ?? c;
   return (
     <section data-testid="health-listed-pharmacies">
-      <div className="flex items-start gap-2 rounded-2xl border border-amber-500/25 bg-amber-500/[0.07] p-3 text-xs leading-relaxed text-ink" data-testid="health-pharmacy-note">
-        <IconAlert className="mt-px h-4 w-4 shrink-0 text-amber-500" />
-        <span>
-          <b>OpenStreetMap-এর ম্যাপ থেকে নেওয়া ফার্মেসি</b>, আমরা <b>যাচাই করিনি</b>। দেশের সব ফার্মেসি এখানে নেই, আর কোনোটার ফোন নম্বর নেই। যাওয়ার আগে ম্যাপে দেখে নিন। তথ্য © OpenStreetMap contributors।
-        </span>
-      </div>
+      <div className="">
+            <SourceNote testId="health-pharmacy-note" title="ম্যাপ থেকে নেওয়া তালিকা, আমরা যাচাই করিনি">
+              <b>OpenStreetMap-এর ম্যাপ থেকে নেওয়া ফার্মেসি</b>, আমরা <b>যাচাই করিনি</b>। দেশের সব ফার্মেসি এখানে নেই, আর কোনোটার ফোন নম্বর নেই। যাওয়ার আগে ম্যাপে দেখে নিন। তথ্য © OpenStreetMap contributors।
+            </SourceNote>
+          </div>
       {data && data.upazilas.length > 1 && slot &&
         createPortal(
           <Dropdown
@@ -1336,26 +1207,24 @@ function ListedPharmacies({ q, division, district, onTop }: { q: string; divisio
           slot,
         )}
       {data && data.types.length > 1 && (
-        <Chips
-          value={type || 'all'}
-          onChange={(v) => setType(v === 'all' ? '' : v)}
-          options={['all', ...data.types.map((c) => c.code)]}
-          labelOf={(c) => (c === 'all' ? `সব ধরন (${bnNum(typeTotal)})` : `${typeBn(c)} (${bnNum(data.types.find((x) => x.code === c)?.n ?? 0)})`)}
-        />
+        <div className="mt-3">
+          <FilterChips
+            value={type || 'all'}
+            onChange={(v) => setType(v === 'all' ? '' : v)}
+            testId="health-chips"
+            options={[{ value: 'all', label: 'সব ধরন', n: typeTotal }, ...data.types.map((c) => ({ value: c.code, label: c.bn, n: c.n }))]}
+          />
+        </div>
       )}
       <div className="mt-4">
         {data === null ? (
-          <div className="grid gap-3 md:grid-cols-2">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-28 animate-pulse rounded-3xl bg-overlay" />
-            ))}
-          </div>
+          <CardSkeletons />
         ) : total === 0 ? (
           <NoMatch />
         ) : (
           <>
-            <p className="mb-3 text-xs font-semibold text-ink-soft" data-testid="health-pharmacies-count">
-              মোট {bnNum(total)}টি ফার্মেসি{to >= from ? ` · দেখানো হচ্ছে ${bnNum(from)}–${bnNum(to)}` : ''}
+            <p className="mb-3 text-[15px] text-ink-soft" data-testid="health-pharmacies-count">
+              <b className="text-lg text-ink">{bnCount(total)}টি ফার্মেসি</b>{to >= from ? `, দেখছেন ${bnCount(from)} থেকে ${bnCount(to)}` : ''}
             </p>
             <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
               {data.rows.map((p) => (
@@ -1381,61 +1250,60 @@ function ListedPharmacies({ q, division, district, onTop }: { q: string; divisio
 function ListedPharmacyCard({ p, typeLabel }: { p: ListedPharmacy; typeLabel: string }) {
   const place = [p.union, p.upazila, p.district_name].filter((x, i, a) => x && a.indexOf(x) === i).join(', ');
   return (
-    <article className="min-w-0 rounded-3xl border border-line bg-surface p-4" data-testid="health-listed-pharmacy">
-      <h3 className="break-words text-[15px] font-bold leading-snug text-ink">💊 {p.name}</h3>
-      {p.alt_name && <p className="mt-0.5 break-words text-xs text-ink-soft">{p.alt_name}</p>}
-      {place && (
-        <p className="mt-2 flex items-start gap-1 text-sm text-ink">
-          <IconPin className="mt-0.5 h-4 w-4 shrink-0 text-ink-soft" /> <span className="min-w-0 break-words">{place}</span>
-        </p>
-      )}
-      {p.address && <p className="mt-0.5 break-words text-xs text-ink-soft">{p.address}</p>}
-      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-        <Badge tone="bg-sky-500/10 text-sky-600">{p.chain ?? typeLabel}</Badge>
-        {p.verified_at ? <Badge tone="bg-emerald-500/15 text-emerald-600">✓ যাচাই করা</Badge> : <Badge tone="bg-amber-500/10 text-amber-600">যাচাই করা হয়নি</Badge>}
-        <a href={p.source_url} target="_blank" rel="noopener noreferrer nofollow" className="text-[11px] font-semibold text-ink-soft underline underline-offset-2">
-          উৎস: OpenStreetMap
-        </a>
+    <article className="jk-card jk-card-tap flex min-w-0 flex-col p-4" data-testid="health-listed-pharmacy">
+      <div className="flex items-start gap-3.5">
+        <Tile icon="pharmacy" tone="green" />
+        <div className="min-w-0 flex-1">
+          <h3 className="break-words text-[17px] font-bold leading-snug text-ink">{p.name}</h3>
+          <p className="mt-0.5 break-words text-[15px] leading-snug text-ink-soft">{[p.alt_name, p.chain ?? typeLabel].filter(Boolean).join(', ')}</p>
+          {(place || p.address) && (
+            <p className="mt-1.5 flex items-start gap-1.5 text-[15px] leading-snug text-ink">
+              <IconPin className="mt-0.5 h-4 w-4 shrink-0 text-ink-soft" />
+              <span className="min-w-0 break-words">{[p.address, place].filter(Boolean).join(', ')}</span>
+            </p>
+          )}
+        </div>
       </div>
-      <div className="mt-3 flex">
-        <a
-          href={`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex min-h-11 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white shadow-sm transition hover:bg-emerald-700 active:scale-[0.98]"
-        >
-          <span aria-hidden>🗺️</span> ম্যাপে দেখুন
+      <CardFoot trust={<Trust ok={!!p.verified_at}>{p.verified_at ? 'যাচাই করা' : 'যাচাই করা হয়নি'} (<a href={p.source_url} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">OpenStreetMap</a>)</Trust>}>
+        <a href={`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`} target="_blank" rel="noopener noreferrer" className="jk-act" data-kind="main">
+          <IconMap className="h-[18px] w-[18px]" /> ম্যাপে দেখুন
         </a>
-      </div>
+      </CardFoot>
     </article>
   );
 }
 
 function ListedTestCard({ t, cat }: { t: ListedTest; cat?: string }) {
+  const cut = t.offer_price != null && t.offer_price < t.price;
   return (
-    <article className="min-w-0 rounded-3xl border border-line bg-surface p-4" data-testid="health-listed-test">
+    <article className="jk-card flex min-w-0 flex-col p-4" data-testid="health-listed-test">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="break-words text-[15px] font-bold leading-snug text-ink">🧪 {t.name}</h3>
-          {t.common_name && t.common_name.toLowerCase() !== t.name.toLowerCase() && <p className="mt-0.5 text-xs text-ink-soft">{t.common_name}</p>}
+          <h3 className="break-words text-[17px] font-bold leading-snug text-ink">{t.name}</h3>
+          <p className="mt-0.5 break-words text-sm text-ink-soft">{[t.common_name && t.common_name.toLowerCase() !== t.name.toLowerCase() ? t.common_name : '', cat].filter(Boolean).join(', ')}</p>
         </div>
         <div className="shrink-0 text-right">
-          <p className="text-lg font-extrabold text-ink">৳{bnNum(t.offer_price ?? t.price)}</p>
-          {t.offer_price != null && t.offer_price < t.price && <p className="text-xs text-ink-soft line-through">৳{bnNum(t.price)}</p>}
+          <p className="text-[22px] font-bold leading-tight text-ink">৳{bnCount(t.offer_price ?? t.price)}</p>
+          {cut && <p className="text-sm text-ink-soft line-through">৳{bnCount(t.price)}</p>}
         </div>
       </div>
-      <p className="mt-2 text-sm font-semibold text-ink">{t.facility_name}</p>
-      <p className="text-xs text-ink-soft">
-        {[t.facility_type, t.district_name].filter(Boolean).join(' · ')}
+      <p className="mt-2 flex items-start gap-1.5 text-[15px] leading-snug text-ink">
+        <IconPin className="mt-0.5 h-4 w-4 shrink-0 text-ink-soft" />
+        <span className="min-w-0">{[t.facility_name, t.district_name].filter(Boolean).join(', ')}</span>
       </p>
-      <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-        {cat && <Badge tone="bg-sky-500/10 text-sky-600">{cat}</Badge>}
-        {t.verified_at ? <Badge tone="bg-emerald-500/15 text-emerald-600">✓ যাচাই করা</Badge> : <Badge tone="bg-amber-500/10 text-amber-600">যাচাই করা হয়নি</Badge>}
-        {t.source_url && (
-          <a href={t.source_url} target="_blank" rel="noopener noreferrer nofollow" className="text-[11px] font-semibold text-ink-soft underline underline-offset-2">
-            উৎস: {t.source}
-          </a>
-        )}
+      <div className="mt-auto pt-2.5">
+        <Trust ok={!!t.verified_at}>
+          {t.verified_at ? 'যাচাই করা' : 'যাচাই করা হয়নি'}
+          {t.source_url && (
+            <>
+              {' '}(
+              <a href={t.source_url} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">
+                {t.source}
+              </a>
+              )
+            </>
+          )}
+        </Trust>
       </div>
     </article>
   );
@@ -1447,11 +1315,11 @@ function TestGroup({ name, rows, onReport }: { name: string; rows: HealthTest[];
   const min = lows.length ? Math.min(...lows) : null;
   const max = highs.length ? Math.max(...highs) : null;
   return (
-    <section className="min-w-0 rounded-3xl border border-line bg-surface p-4 sm:p-5">
+    <section className="jk-card min-w-0 p-4 sm:p-5">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-lg font-bold text-ink">🧪 {name}</h3>
+        <h3 className="text-lg font-bold text-ink">{name}</h3>
         {min != null && max != null && (
-          <p className="text-xs text-ink-soft">
+          <p className="text-[13px] text-ink-soft">
             {bnNum(rows.length)}টি সেন্টারে · {priceLabel(min, max, bnNum)}
           </p>
         )}
@@ -1462,8 +1330,8 @@ function TestGroup({ name, rows, onReport }: { name: string; rows: HealthTest[];
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-ink">
                 {r.facility_name}
-                {i === 0 && rows.length > 1 && <Badge tone="bg-emerald-500/15 text-emerald-600">সবচেয়ে কম</Badge>}
-                {r.is_demo && <Badge tone="bg-amber-500/15 text-amber-600">নমুনা</Badge>}
+                {i === 0 && rows.length > 1 && <Badge tone="green">সবচেয়ে কম</Badge>}
+                {r.is_demo && <Badge tone="amber">নমুনা</Badge>}
               </p>
               <Verified at={r.verified_at} />
             </div>
@@ -1516,11 +1384,11 @@ function ReportModal({ target, onClose }: { target: { type: HealthTarget; id: nu
 
   return (
     <div className="fixed inset-0 z-[90] flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-label="তথ্য ভুল জানান" onClick={onClose}>
-      <div className="w-full max-w-md rounded-t-3xl border border-line bg-surface p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
+      <div className="jk-card w-full max-w-md rounded-t-3xl p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:rounded-3xl" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="font-bold text-ink">তথ্য ভুল? জানান</p>
-            <p className="truncate text-xs text-ink-soft">{target.label}</p>
+            <p className="truncate text-[13px] text-ink-soft">{target.label}</p>
           </div>
           <button onClick={onClose} aria-label="বন্ধ করুন" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-overlay text-ink">
             <IconX className="h-4 w-4" />
@@ -1579,7 +1447,7 @@ function MapModal({ f, onClose }: { f: HealthFacility; onClose: () => void }) {
         <div className="flex items-start justify-between gap-3 p-4">
           <div className="min-w-0">
             <p className="font-bold leading-snug text-ink">{f.name}</p>
-            <p className="mt-0.5 text-xs text-ink-soft">{facilityPlace(f).text}</p>
+            <p className="mt-0.5 text-[13px] text-ink-soft">{facilityPlace(f).text}</p>
           </div>
           <button type="button" onClick={onClose} aria-label="বন্ধ করুন" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-overlay text-ink">✕</button>
         </div>
@@ -1591,7 +1459,7 @@ function MapModal({ f, onClose }: { f: HealthFacility; onClose: () => void }) {
           <a href={open} target="_blank" rel="noopener noreferrer" data-testid="health-map-open" className="btn-gradient flex min-h-12 flex-1 items-center justify-center gap-2 rounded-2xl px-4 font-bold text-white">
             📍 Google Maps-এ খুলুন
           </a>
-          {!f.map_url && <p className="text-xs text-ink-soft sm:max-w-[14rem]">নাম ও ঠিকানা দিয়ে খোঁজা হয়েছে — যাওয়ার আগে জায়গাটা মিলিয়ে নিন।</p>}
+          {!f.map_url && <p className="text-[13px] text-ink-soft sm:max-w-[14rem]">নাম ও ঠিকানা দিয়ে খোঁজা হয়েছে — যাওয়ার আগে জায়গাটা মিলিয়ে নিন।</p>}
         </div>
       </div>
     </div>
@@ -1621,16 +1489,16 @@ function DoctorPlaces({
 }) {
   const label = (f: { kind: string; govt: boolean }) => FACILITY_TYPES.find((t) => t.key === facilityType(f))?.label ?? kindOf(f.kind).label;
   return (
-    <div className="mt-3 space-y-2.5 rounded-2xl border border-line bg-surface p-3 sm:p-4" data-testid="health-doc-places">
-      <p className="text-sm font-bold text-ink">🏥 কোথায় বসেন — প্রতিষ্ঠান বেছে নিন</p>
-      <ScrollRow className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-0" role="tablist" ariaLabel="প্রতিষ্ঠানের ধরন">
+    <div className="jk-card mt-4 space-y-3 p-3.5 sm:p-4" data-testid="health-doc-places">
+      <p className="text-[17px] font-bold text-ink">কোন হাসপাতালে বসেন?</p>
+      <ScrollRow className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-0" role="tablist" ariaLabel="প্রতিষ্ঠানের ধরন">
         {(['all', ...FACILITY_TYPES.map((t) => t.key)] as ('all' | FacilityType)[]).map((t) => (
           <button
             key={t}
             role="tab"
             aria-selected={type === t}
             onClick={() => onType(t)}
-            className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold transition ${type === t ? 'bg-brand text-white' : 'bg-overlay text-ink-soft hover:text-ink'}`}
+            className="jk-chip"
           >
             {t === 'all' ? 'সব ধরন' : FACILITY_TYPES.find((x) => x.key === t)?.label}
           </button>
@@ -1657,15 +1525,14 @@ function DoctorPlaces({
                 onClick={() => onPick(f.id)}
                 className="flex w-44 shrink-0 snap-start flex-col rounded-2xl border border-line bg-cream p-3 text-left transition hover:border-brand/40 active:scale-[0.98] sm:w-52"
               >
-                <span className="flex items-center gap-1.5 text-[11px] font-bold text-ink-soft">
-                  <span aria-hidden>{kindOf(f.kind).emoji}</span>
-                  <span className={f.govt ? 'text-emerald-300' : 'text-sky-300'}>{label(f)}</span>
+                <span className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
+                                    <span className={f.govt ? 'text-emerald-300' : 'text-sky-300'}>{label(f)}</span>
                 </span>
                 <span className="mt-1 line-clamp-2 text-sm font-bold leading-snug text-ink">{f.name}</span>
-                <span className="mt-auto pt-1.5 text-[11px] text-ink-soft">
+                <span className="mt-auto pt-1.5 text-[13px] text-ink-soft">
                   {[f.area, f.district_name].filter(Boolean).join(', ')}
                 </span>
-                <span className="mt-1 text-xs font-bold text-brand">👨‍⚕️ {bnNum(f.n)} জন ডাক্তার ›</span>
+                <span className="mt-1 text-[13px] font-bold text-[color:var(--chip-blue-tx)]">{bnNum(f.n)} জন ডাক্তার</span>
               </button>
             ))}
           </ScrollRow>
@@ -1676,9 +1543,9 @@ function DoctorPlaces({
             <span className="text-2xl" aria-hidden>{kindOf(pickedFac.kind).emoji}</span>
             <div className="min-w-0 flex-1">
               <p className="line-clamp-2 text-sm font-bold text-ink">{pickedFac.name}</p>
-              <p className="text-[11px] text-ink-soft">{[label(pickedFac), pickedFac.area, pickedFac.district_name].filter(Boolean).join(' · ')}</p>
+              <p className="text-[13px] text-ink-soft">{[label(pickedFac), pickedFac.area, pickedFac.district_name].filter(Boolean).join(' · ')}</p>
             </div>
-            <button type="button" onClick={() => onPick('all')} className="shrink-0 rounded-xl bg-overlay px-3 py-2 text-xs font-bold text-ink">
+            <button type="button" onClick={() => onPick('all')} className="jk-act">
               ✕ সব
             </button>
           </div>

@@ -43,7 +43,7 @@ export default function RoadTown({ roads }: { roads: Road[] }) {
           text: (
             <>
               {r.name.length > 20 ? `${r.name.slice(0, 19)}…` : r.name}
-              <span className="block text-[11px] font-bold leading-tight">{s.length ? s.map((x) => ROAD_STATUS_LABEL[x]).join(', ') : 'আপডেট নেই'}</span>
+              <span className="block text-xs font-bold leading-tight">{s.length ? s.map((x) => ROAD_STATUS_LABEL[x]).join(', ') : 'আপডেট নেই'}</span>
             </>
           ),
         };
@@ -69,13 +69,13 @@ export default function RoadTown({ roads }: { roads: Road[] }) {
           flat={null}
           below={
             <div className="mt-2.5 flex items-center justify-between gap-3">
-              <p className="text-xs leading-relaxed text-ink-soft">নকশা করা শহর, আসল মানচিত্র নয়। গাড়ি, পানি বা ব্যারিকেড এসেছে মানুষের জানানো অবস্থা থেকে।</p>
+              <p className="text-[13px] leading-relaxed text-ink-soft">নকশা করা শহর, আসল মানচিত্র নয়। গাড়ি, পানি বা ব্যারিকেড এসেছে মানুষের জানানো অবস্থা থেকে।</p>
               {pages > 1 && (
                 <div className="flex shrink-0 items-center gap-1.5">
                   <button type="button" onClick={() => go(-1)} aria-label="আগের রাস্তাগুলো" className="flex h-11 w-11 items-center justify-center rounded-xl bg-overlay font-bold text-ink">
                     ‹
                   </button>
-                  <span className="text-xs font-bold text-ink-soft">
+                  <span className="text-[13px] font-bold text-ink-soft">
                     {bnNum(at + 1)}/{bnNum(pages)}
                   </span>
                   <button type="button" onClick={() => go(1)} aria-label="পরের রাস্তাগুলো" className="flex h-11 w-11 items-center justify-center rounded-xl bg-overlay font-bold text-ink">
@@ -107,7 +107,7 @@ export default function RoadTown({ roads }: { roads: Road[] }) {
                     <span aria-hidden className={`h-2.5 w-2.5 shrink-0 rounded-full ${['bg-red-500', 'bg-orange-500', 'bg-emerald-500', 'bg-slate-400'][weight(r)]}`} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-semibold text-ink">{r.name}</span>
-                      <span className="block truncate text-xs text-ink-soft">
+                      <span className="block truncate text-[13px] text-ink-soft">
                         {r.current_statuses.length ? r.current_statuses.map((s) => ROAD_STATUS_LABEL[s]).join(', ') : 'আপডেট নেই'}
                         {r.latest_update ? ` · ${r.latest_update.time_ago}` : ''}
                       </span>

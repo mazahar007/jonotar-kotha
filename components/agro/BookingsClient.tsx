@@ -16,9 +16,9 @@ const BAR: Record<Booking['status'], string> = { requested: 'bg-amber-500', acce
 const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString('bn-BD', { day: 'numeric', month: 'short', year: 'numeric' });
 const nights = (a: string, b: string) => Math.max(1, Math.round((+new Date(`${b}T00:00:00`) - +new Date(`${a}T00:00:00`)) / 864e5) + 1);
 const CHIP: Record<Booking['status'], [string, string]> = {
-  requested: ['অপেক্ষায়', 'bg-amber-500/15 text-amber-500'],
-  accepted: ['নিশ্চিত ✓', 'bg-emerald-500/15 text-emerald-500'],
-  declined: ['গ্রহণ হয়নি', 'bg-red-500/15 text-red-500'],
+  requested: ['অপেক্ষায়', 'bg-amber-500/15 text-[color:var(--chip-amber-tx)]'],
+  accepted: ['নিশ্চিত ✓', 'bg-emerald-500/15 text-[color:var(--chip-green-tx)]'],
+  declined: ['গ্রহণ হয়নি', 'bg-red-500/15 text-[color:var(--chip-red-tx)]'],
   cancelled: ['বাতিল', 'bg-overlay text-ink-soft'],
 };
 
@@ -47,7 +47,7 @@ export default function BookingsClient() {
   }
 
   const Row = ({ b, mine }: { b: Booking; mine: boolean }) => (
-    <li className="relative overflow-hidden rounded-3xl border border-line bg-surface p-4 pl-5 sm:p-5 sm:pl-6" data-testid="booking-row">
+    <li className="jk-card relative overflow-hidden p-4 pl-5 sm:p-5 sm:pl-6" data-testid="booking-row">
       <span className={`absolute inset-y-0 left-0 w-1.5 ${BAR[b.status]}`} aria-hidden />
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 items-start gap-3">
@@ -61,27 +61,27 @@ export default function BookingsClient() {
             </p>
           </div>
         </div>
-        <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${CHIP[b.status][1]}`}>{CHIP[b.status][0]}</span>
+        <span className={`shrink-0 rounded-full px-3 py-1 text-[13px] font-bold ${CHIP[b.status][1]}`}>{CHIP[b.status][0]}</span>
       </div>
       <p className="mt-3 inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-2xl bg-overlay px-3.5 py-2 text-sm font-semibold text-ink">
         <span aria-hidden>🗓️</span>
         {day(b.date_from)} <span className="text-ink-soft">→</span> {day(b.date_to)}
-        <span className="rounded-full bg-surface px-2 py-0.5 text-xs font-bold text-ink-soft">{bnNum(nights(b.date_from, b.date_to))} দিন</span>
+        <span className="rounded-full bg-surface px-2 py-0.5 text-[13px] font-bold text-ink-soft">{bnNum(nights(b.date_from, b.date_to))} দিন</span>
       </p>
       {b.note && <p className="mt-2 break-words rounded-2xl border border-line px-3.5 py-2 text-sm text-ink">“{b.note}”</p>}
       <div className="mt-3 flex flex-wrap gap-2">
         {!mine && b.status === 'requested' && (
           <>
-            <button onClick={() => act(b, 'accepted')} className="min-h-10 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white" data-testid="booking-accept">
+            <button onClick={() => act(b, 'accepted')} className="min-h-11 rounded-xl bg-emerald-600 px-4 text-sm font-bold text-white" data-testid="booking-accept">
               ✓ নিশ্চিত করুন
             </button>
-            <button onClick={() => act(b, 'declined')} className="min-h-10 rounded-xl bg-red-500/10 px-4 text-sm font-bold text-red-500">
+            <button onClick={() => act(b, 'declined')} className="min-h-11 rounded-xl bg-red-500/10 px-4 text-sm font-bold text-[color:var(--chip-red-tx)]">
               গ্রহণ করছি না
             </button>
           </>
         )}
         {(b.status === 'requested' || b.status === 'accepted') && (mine || b.status === 'accepted') && (
-          <button onClick={() => confirm('বুকিং বাতিল করবেন?') && act(b, 'cancelled')} className="min-h-10 rounded-xl border border-line px-4 text-sm font-bold text-ink-soft">
+          <button onClick={() => confirm('বুকিং বাতিল করবেন?') && act(b, 'cancelled')} className="min-h-11 rounded-xl border border-line px-4 text-sm font-bold text-ink-soft">
             বাতিল করুন
           </button>
         )}
@@ -127,16 +127,16 @@ export default function BookingsClient() {
           </div>
         ) : (
           <div className="mt-6 space-y-5">
-            {msg && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-500">{msg}</p>}
+            {msg && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-[color:var(--chip-red-tx)]">{msg}</p>}
             <div className="grid grid-cols-3 gap-2 sm:gap-3">
               {[
                 ['অপেক্ষায়', waiting, 'text-amber-500'],
                 ['আমার যন্ত্রে', d.received.length, 'text-emerald-500'],
                 ['আমি পাঠিয়েছি', d.sent.length, 'text-sky-500'],
               ].map(([label, n, tone]) => (
-                <div key={String(label)} className="rounded-2xl border border-line bg-surface p-3 text-center sm:p-4">
+                <div key={String(label)} className="jk-card p-3 text-center sm:p-4">
                   <p className={`text-2xl font-extrabold sm:text-3xl ${tone}`}>{bnNum(Number(n))}</p>
-                  <p className="mt-0.5 text-[11px] font-semibold text-ink-soft sm:text-xs">{label}</p>
+                  <p className="mt-0.5 text-xs font-semibold text-ink-soft sm:text-[13px]">{label}</p>
                 </div>
               ))}
             </div>

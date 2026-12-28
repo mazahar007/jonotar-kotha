@@ -100,7 +100,7 @@ export default function ReportSpotlight({ items }: { items: Report[] }) {
     >
       {/* ============ FEATURED ============ */}
       <div
-        className="relative overflow-hidden rounded-3xl border border-line bg-surface"
+        className="jk-card relative overflow-hidden"
         onTouchStart={(e) => (touchX.current = e.touches[0].clientX)}
         onTouchEnd={(e) => {
           if (touchX.current == null) return;
@@ -120,24 +120,24 @@ export default function ReportSpotlight({ items }: { items: Report[] }) {
 
         <div key={r.id} className={dir === 1 ? 'spot-in-right' : 'spot-in-left'}>
 
-          <div className="relative p-6 sm:p-8">
+          <div className="relative p-4 sm:p-7">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`inline-flex items-center rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${accent.pill}`}>
+              <span className={`inline-flex items-center rounded-full px-3 py-1 text-[13px] font-semibold ring-1 ring-inset ${accent.pill}`}>
                 {r.category}
               </span>
               <StatusBadge status={r.status} />
               {r.is_anonymous && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-overlay px-2.5 py-1 text-xs font-semibold text-ink-soft">
+                <span className="inline-flex items-center gap-1 rounded-full bg-overlay px-2.5 py-1 text-[13px] font-semibold text-ink-soft">
                   <IconEye className="h-3.5 w-3.5" />
                   গোপন বাক্স
                 </span>
               )}
             </div>
 
-            <h3 className="mt-5 line-clamp-2 max-w-2xl text-2xl font-bold leading-snug text-ink sm:text-[2rem] sm:leading-[1.3]">
+            <h3 className="mt-3 line-clamp-2 max-w-2xl text-xl font-bold leading-snug text-ink sm:text-[1.7rem] sm:leading-[1.3]">
               {r.title}
             </h3>
-            <p className="mt-3 line-clamp-3 max-w-2xl text-[15px] leading-relaxed text-ink-soft">{r.description}</p>
+            <p className="mt-2 line-clamp-2 max-w-2xl sm:line-clamp-3 text-[15px] leading-relaxed text-ink-soft">{r.description}</p>
 
             {/* Photos/videos: small thumbnails, tap to view large. */}
             {media.length > 0 && (
@@ -146,7 +146,7 @@ export default function ReportSpotlight({ items }: { items: Report[] }) {
               </div>
             )}
 
-            <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-soft">
+            <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-ink-soft">
               <span className="flex items-center gap-1.5">
                 <IconPin className="h-4 w-4 text-brand" />
                 {r.location_name}
@@ -156,10 +156,10 @@ export default function ReportSpotlight({ items }: { items: Report[] }) {
                 <IconClock className="h-4 w-4" />
                 {r.time_ago}
               </span>
-              {breadcrumb && <span className="hidden text-xs sm:inline">{breadcrumb}</span>}
+              {breadcrumb && <span className="hidden text-[13px] sm:inline">{breadcrumb}</span>}
             </div>
 
-            <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-5">
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5">
               <div className="flex items-center gap-2">
                 <VerifyButton reportId={r.id} variant="compact" />
                 <LikeButton targetType="report" targetId={r.id} />
@@ -168,7 +168,7 @@ export default function ReportSpotlight({ items }: { items: Report[] }) {
                 href={`/reports/${r.id}`}
                 className="btn-gradient group inline-flex min-h-11 items-center gap-1.5 rounded-xl px-5 text-sm font-semibold"
               >
-                বিস্তারিত ও মন্তব্য
+                বিস্তারিত
                 <IconChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
               </Link>
             </div>
@@ -176,7 +176,7 @@ export default function ReportSpotlight({ items }: { items: Report[] }) {
         </div>
 
         {/* controls: segmented progress + counter + arrows */}
-        <div className="relative flex items-center gap-4 border-t border-line px-6 py-4 sm:px-8">
+        <div className="relative flex items-center gap-4 border-t border-line px-4 py-2.5 sm:px-7">
           <span className="shrink-0 text-sm font-bold tabular-nums text-ink">
             {pad(index + 1)}
             <span className="font-medium text-ink-soft"> / {pad(items.length)}</span>
@@ -204,16 +204,16 @@ export default function ReportSpotlight({ items }: { items: Report[] }) {
       </div>
 
       {/* ============ QUEUE ============ */}
-      <div className="relative min-w-0">
+      <div className="relative hidden min-w-0 lg:block">
         <div className="mb-3 flex items-center justify-between lg:hidden">
           <p className="text-sm font-semibold text-ink">আরও রিপোর্ট</p>
-          <p className="text-xs text-ink-soft">সোয়াইপ করুন →</p>
+          <p className="text-[13px] text-ink-soft">সোয়াইপ করুন →</p>
         </div>
         <div
           ref={queueRef}
           className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-1 lg:absolute lg:inset-0 lg:mx-0 lg:flex-col lg:gap-2 lg:overflow-y-auto lg:overflow-x-hidden lg:rounded-3xl lg:border lg:border-line lg:bg-overlay lg:p-3"
         >
-          <p className="hidden px-3 pb-1 pt-2 text-xs font-semibold tracking-wide text-ink-soft lg:block">
+          <p className="hidden px-3 pb-1 pt-2 text-[13px] font-semibold tracking-wide text-ink-soft lg:block">
             সব রিপোর্ট · {bnNum(items.length)}টি
           </p>
           {items.map((it, i) => {
@@ -245,7 +245,7 @@ export default function ReportSpotlight({ items }: { items: Report[] }) {
                   <span className={`line-clamp-2 text-sm font-semibold leading-snug ${active ? 'text-ink' : 'text-ink-soft group-hover:text-ink'}`}>
                     {it.title}
                   </span>
-                  <span className="mt-1 flex items-center gap-1.5 text-xs text-ink-soft">
+                  <span className="mt-1 flex items-center gap-1.5 text-[13px] text-ink-soft">
                     <span className={`h-1.5 w-1.5 rounded-full bg-gradient-to-r ${a.bar}`} />
                     {it.category} · {it.time_ago}
                   </span>

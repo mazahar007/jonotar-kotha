@@ -93,7 +93,7 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
 
 
   const ctrl =
-    'flex h-11 items-center gap-1.5 rounded-xl border border-line bg-surface/95 px-3 text-xs font-bold text-ink shadow-lg backdrop-blur transition hover:border-line-strong';
+    'flex h-11 items-center gap-1.5 rounded-xl border border-line bg-surface/95 px-3 text-[13px] font-bold text-ink shadow-lg backdrop-blur transition hover:border-line-strong';
 
   return (
     <>
@@ -107,7 +107,7 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
           size="page"
           split
           action={
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-3 py-1.5 text-xs font-bold text-red-300 ring-1 ring-red-500/25">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/10 px-3 py-1.5 text-[13px] font-bold text-red-300 ring-1 ring-red-500/25">
               <span className="blink-dot inline-block h-2 w-2 rounded-full bg-red-500" />
               লাইভ · {bnNum(incidents.length)}টি স্থান
             </span>
@@ -159,7 +159,7 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
               </button>
             </div>
             {locMsg && (
-              <p className="absolute inset-x-3 top-16 z-[500] rounded-xl bg-red-600/90 px-3 py-2 text-xs font-semibold text-white">{locMsg}</p>
+              <p className="absolute inset-x-3 top-16 z-[500] rounded-xl bg-red-600/90 px-3 py-2 text-[13px] font-semibold text-white">{locMsg}</p>
             )}
             {selected && (
               <div className="absolute inset-x-3 bottom-3 z-[500] flex items-center gap-3 rounded-2xl border border-line bg-surface/95 p-3 shadow-2xl backdrop-blur sm:right-auto sm:max-w-sm" data-testid="map-info">
@@ -171,17 +171,17 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
                 </span>
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold text-ink">{selected.label}</p>
-                  <p className="text-xs text-ink-soft">
+                  <p className="text-[13px] text-ink-soft">
                     {kindOf(selected.kind).label}
                     {selected.area_label ? ` · ${selected.area_label}` : ''}
                   </p>
-                  {selected.description && <p className="mt-0.5 line-clamp-3 text-xs text-ink">{selected.description}</p>}
+                  {selected.description && <p className="mt-0.5 line-clamp-3 text-[13px] text-ink">{selected.description}</p>}
                 </div>
                 <a
                   href={`https://www.google.com/maps/dir/?api=1&destination=${selected.lat},${selected.lng}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="shrink-0 rounded-xl btn-gradient px-3 py-2 text-xs font-bold text-white"
+                  className="shrink-0 rounded-xl btn-gradient px-3 py-2 text-[13px] font-bold text-white"
                 >
                   পথ দেখুন
                 </a>
@@ -194,13 +194,13 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
 
           <div className="min-w-0 space-y-6">
             {/* list */}
-            <section className="rounded-3xl border border-line bg-surface p-5">
+            <section className="jk-card p-5">
               <div className="flex items-end justify-between gap-2">
                 <div>
                   <h2 className="text-lg font-bold text-ink">ম্যাপে যা আছে</h2>
-                  <p className="text-xs text-ink-soft">ট্যাপ করলে ম্যাপে দেখাবে</p>
+                  <p className="text-[13px] text-ink-soft">ট্যাপ করলে ম্যাপে দেখাবে</p>
                 </div>
-                <span className="text-xs text-ink-soft">{bnNum(visible.length)}টি</span>
+                <span className="text-[13px] text-ink-soft">{bnNum(visible.length)}টি</span>
               </div>
               <div className="mt-4 max-h-[420px] space-y-2 overflow-y-auto pr-1">
                 {visible.map((m) => {
@@ -223,7 +223,7 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-semibold text-ink">{m.label}</span>
-                        <span className="block truncate text-xs text-ink-soft">
+                        <span className="block truncate text-[13px] text-ink-soft">
                           {k.label}
                           {m.area_label ? ` · ${m.area_label}` : ''}
                         </span>
@@ -236,9 +236,9 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
             </section>
 
             {/* area safety ratings — tap a star (1–5) */}
-            <section className="rounded-3xl border border-line bg-surface p-5" data-testid="area-ratings">
+            <section className="jk-card p-5" data-testid="area-ratings">
               <h2 className="text-lg font-bold text-ink">এলাকা নিরাপত্তা রেটিং</h2>
-              <p className="text-xs text-ink-soft">এলাকা কতটা নিরাপদ? তারায় ট্যাপ করে ১–৫ রেটিং দিন</p>
+              <p className="text-[13px] text-ink-soft">এলাকা কতটা নিরাপদ? তারায় ট্যাপ করে ১–৫ রেটিং দিন</p>
               <div className="mt-4 space-y-2">
                 {areaRatings.map((r) => {
                   const score = Number(r.score);
@@ -249,7 +249,7 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
                       <div className="flex items-center gap-3">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-semibold text-ink">{r.area}</p>
-                          <p className="mt-0.5 flex items-center gap-0.5 text-xs text-ink-soft">
+                          <p className="mt-0.5 flex items-center gap-0.5 text-[13px] text-ink-soft">
                             {[1, 2, 3, 4, 5].map((i) => (
                               <IconStar
                                 key={i}
@@ -263,14 +263,14 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
                         </div>
                         <span
                           className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${
-                            score >= 4 ? 'bg-emerald-500/15 text-emerald-600' : score >= 3 ? 'bg-amber-500/15 text-amber-600' : 'bg-red-500/15 text-red-600'
+                            score >= 4 ? 'bg-emerald-500/15 text-[color:var(--chip-green-tx)]' : score >= 3 ? 'bg-amber-500/15 text-[color:var(--chip-amber-tx)]' : 'bg-red-500/15 text-[color:var(--chip-red-tx)]'
                           }`}
                         >
                           {score >= 4 ? 'নিরাপদ' : score >= 3 ? 'মোটামুটি' : 'ঝুঁকিপূর্ণ'}
                         </span>
                       </div>
                       <div className="mt-2.5 flex items-center justify-between gap-2 border-t border-line pt-2.5">
-                        <span className="text-xs font-semibold text-ink-soft">
+                        <span className="text-[13px] font-semibold text-ink-soft">
                           {mine ? 'আপনার রেটিং' : 'আপনার রেটিং দিন'}
                         </span>
                         <div className="flex items-center" onMouseLeave={() => setHover(null)}>
@@ -289,7 +289,7 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
                           ))}
                         </div>
                       </div>
-                      {rateMsg?.id === r.id && <p className="mt-1 text-right text-xs font-semibold text-emerald-600">{rateMsg.text}</p>}
+                      {rateMsg?.id === r.id && <p className="mt-1 text-right text-[13px] font-semibold text-emerald-600">{rateMsg.text}</p>}
                     </div>
                   );
                 })}
@@ -300,7 +300,7 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
               <IconMegaphone className="h-6 w-6 shrink-0" />
               <span>
                 <span className="block font-bold">ম্যাপে নেই এমন সমস্যা?</span>
-                <span className="block text-xs text-white/80">রিপোর্ট করুন — যাচাইয়ের পর দেখানো হবে</span>
+                <span className="block text-[13px] text-white/80">রিপোর্ট করুন — যাচাইয়ের পর দেখানো হবে</span>
               </span>
             </Link>
           </div>

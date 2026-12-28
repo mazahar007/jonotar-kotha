@@ -51,7 +51,7 @@ export default function SurveysPage() {
         <div className="mt-10 space-y-8">
           {surveys === null && <ListSkeleton rows={2} />}
           {surveys !== null && surveys.length === 0 && (
-            <p className="rounded-2xl bg-surface border border-line p-8 text-center text-sm text-ink-soft">এখন কোনো সক্রিয় জরিপ নেই।</p>
+            <p className="jk-card p-8 text-center text-sm text-ink-soft">এখন কোনো সক্রিয় জরিপ নেই।</p>
           )}
           {surveys?.map((s) => (
             <SurveyCard

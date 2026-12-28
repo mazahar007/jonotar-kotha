@@ -27,7 +27,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
           হোমে যান
         </Link>
       </div>
-      {error.digest && <p className="mt-6 text-xs text-ink-soft">ত্রুটি কোড: {error.digest}</p>}
+      {error.digest && <p className="mt-6 text-[13px] text-ink-soft">ত্রুটি কোড: {error.digest}</p>}
     </main>
   );
 }

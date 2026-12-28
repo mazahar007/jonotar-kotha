@@ -13,7 +13,7 @@ export default function Loading() {
         <div className="h-4 w-2/3 max-w-lg rounded-full bg-overlay" />
         <div className="grid gap-4 pt-4 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="h-44 rounded-3xl border border-line bg-surface" />
+            <div key={i} className="jk-card h-44" />
           ))}
         </div>
       </div>

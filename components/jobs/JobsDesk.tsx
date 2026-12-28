@@ -66,8 +66,8 @@ export default function JobsDesk() {
               ))}
             </nav>
             <aside className="hidden lg:sticky lg:top-28 lg:block">
-              <div className="rounded-3xl border border-line bg-surface p-3">
-                <p className="px-3 pb-2 pt-1 text-xs font-bold text-ink-soft">আমার ডেস্ক</p>
+              <div className="jk-card p-3">
+                <p className="px-3 pb-2 pt-1 text-[13px] font-bold text-ink-soft">আমার ডেস্ক</p>
                 <nav className="space-y-1" aria-label="ডেস্কের অংশ">
                   {TABS.map((t) => (
                     <button key={t.id} onClick={() => go(t.id)} aria-pressed={tab === t.id} className={`flex min-h-11 w-full items-center rounded-2xl px-3 text-left text-sm font-bold transition ${tab === t.id ? 'bg-brand/15 text-brand' : 'text-ink hover:bg-overlay'}`} data-testid={`desk-tab-side-${t.id}`}>
@@ -142,18 +142,18 @@ function Profile() {
     <label className="block">
       <span className="mb-1.5 block text-sm font-semibold text-ink">{label}</span>
       {children}
-      {hint && <span className="mt-1 block text-[11px] text-ink-soft">{hint}</span>}
+      {hint && <span className="mt-1 block text-xs text-ink-soft">{hint}</span>}
     </label>
   );
   const Card = ({ icon, title, sub, children }: { icon: string; title: string; sub?: string; children: React.ReactNode }) => (
-    <section className="rounded-3xl border border-line bg-surface p-4 sm:p-6">
+    <section className="jk-card p-4 sm:p-6">
       <div className="mb-4 flex items-center gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-sky-500/12 text-xl" aria-hidden>
           {icon}
         </span>
         <div className="min-w-0">
           <h3 className="font-extrabold text-ink">{title}</h3>
-          {sub && <p className="text-xs text-ink-soft">{sub}</p>}
+          {sub && <p className="text-[13px] text-ink-soft">{sub}</p>}
         </div>
       </div>
       <div className="space-y-4">{children}</div>
@@ -194,17 +194,17 @@ function Profile() {
       <Card icon="📍" title="কোন এলাকায় কাজ করতে চান" sub="এই এলাকার চাকরি আগে দেখানো হবে">
         <AreaFilter value={area} onChange={setArea} depth="upazila" allLabel="বাছুন —" compact />
       </Card>
-      <section className="rounded-3xl border border-line bg-surface p-4 sm:p-6">
+      <section className="jk-card p-4 sm:p-6">
         <label className="flex cursor-pointer items-start gap-3">
           <input type="checkbox" checked={f.visible} onChange={(e) => setF({ ...f, visible: e.target.checked })} className="mt-1 h-5 w-5 shrink-0 accent-[var(--color-brand)]" />
           <span className="text-sm font-semibold text-ink">
             আবেদন করলে নিয়োগকর্তা আমার প্রোফাইলের বিস্তারিত দেখতে পারবেন
-            <span className="mt-0.5 block text-xs font-normal text-ink-soft">বন্ধ করলে শুধু আপনার নাম আর বার্তা যাবে।</span>
+            <span className="mt-0.5 block text-[13px] font-normal text-ink-soft">বন্ধ করলে শুধু আপনার নাম আর বার্তা যাবে।</span>
           </span>
         </label>
       </section>
-      <div className="sticky bottom-24 z-10 space-y-2 rounded-3xl border border-line bg-surface/95 p-3 shadow-lg backdrop-blur lg:bottom-4">
-        {msg && <p className={`rounded-xl px-3 py-2 text-sm font-semibold ${msg.ok ? 'bg-emerald-500/12 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>{msg.text}</p>}
+      <div className="jk-card sticky bottom-24 z-10 space-y-2 p-3 shadow-lg backdrop-blur lg:bottom-4">
+        {msg && <p className={`rounded-xl px-3 py-2 text-sm font-semibold ${msg.ok ? 'bg-emerald-500/12 text-[color:var(--chip-green-tx)]' : 'bg-red-500/10 text-[color:var(--chip-red-tx)]'}`}>{msg.text}</p>}
         <button onClick={save} disabled={busy} className="btn-gradient min-h-12 w-full rounded-2xl text-sm font-bold text-white disabled:opacity-60" data-testid="pf-save">
           {busy ? 'সংরক্ষণ হচ্ছে…' : 'প্রোফাইল সংরক্ষণ করুন'}
         </button>
@@ -216,8 +216,8 @@ function Profile() {
 /* ---------- applied ---------- */
 
 const STATUS_TONE: Record<AppStatus, string> = {
-  sent: 'bg-sky-500/15 text-sky-500',
-  shortlisted: 'bg-amber-500/15 text-amber-500',
+  sent: 'bg-sky-500/15 text-[color:var(--chip-blue-tx)]',
+  shortlisted: 'bg-amber-500/15 text-[color:var(--chip-amber-tx)]',
   rejected: 'bg-overlay text-ink-soft',
   hired: 'bg-emerald-600 text-white',
   withdrawn: 'bg-overlay text-ink-soft',
@@ -240,17 +240,17 @@ function Applied() {
   return (
     <ul className="space-y-2.5">
       {rows.map((a) => (
-        <li key={a.id} className="rounded-2xl border border-line bg-surface p-4" data-testid="applied-row">
+        <li key={a.id} className="jk-card p-4" data-testid="applied-row">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
               <p className="font-bold text-ink">{a.listing_title}</p>
-              <p className="text-xs text-ink-soft">আবেদন: {timeAgoBn(a.created_at)}</p>
+              <p className="text-[13px] text-ink-soft">আবেদন: {timeAgoBn(a.created_at)}</p>
             </div>
-            <span className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS_TONE[a.status]}`}>{APP_STATUS_BN[a.status]}</span>
+            <span className={`rounded-full px-3 py-1 text-[13px] font-bold ${STATUS_TONE[a.status]}`}>{APP_STATUS_BN[a.status]}</span>
           </div>
           {a.employer_note && <p className="mt-2 rounded-xl bg-overlay px-3 py-2 text-sm text-ink">নিয়োগকর্তার বার্তা: “{a.employer_note}”</p>}
           {(a.status === 'sent' || a.status === 'shortlisted') && (
-            <button onClick={() => wd(a.id)} className="mt-2 text-xs font-bold text-red-500">
+            <button onClick={() => wd(a.id)} className="mt-2 text-[13px] font-bold text-red-500">
               আবেদন প্রত্যাহার
             </button>
           )}
@@ -296,7 +296,7 @@ function Alerts() {
   }
   return (
     <div className="space-y-4">
-      <div className="space-y-3 rounded-3xl border border-line bg-surface p-4">
+      <div className="jk-card space-y-3 p-4">
         <p className="text-sm font-bold text-ink">🔔 নতুন চাকরি এলেই নোটিফিকেশন পান</p>
         <AreaFilter value={area} onChange={setArea} depth="upazila" allLabel="বাছুন —" compact />
         <select value={cat} onChange={(e) => setCat(e.target.value)} className={inputCls} aria-label="ধরন">
@@ -314,11 +314,11 @@ function Alerts() {
       </div>
       <ul className="space-y-2">
         {(rows ?? []).map((a) => (
-          <li key={a.id} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3">
+          <li key={a.id} className="jk-card flex items-center gap-3 p-3">
             <span className="min-w-0 flex-1 text-sm text-ink">
               📍 <b>{a.area_label}</b> · {a.category ?? 'সব ধরন'}
             </span>
-            <button onClick={async () => (await fetch(`/api/jobs/alerts?id=${a.id}`, { method: 'DELETE', headers: hdr() }), load())} className="text-xs font-bold text-red-500">
+            <button onClick={async () => (await fetch(`/api/jobs/alerts?id=${a.id}`, { method: 'DELETE', headers: hdr() }), load())} className="text-[13px] font-bold text-red-500">
               মুছুন
             </button>
           </li>
@@ -362,14 +362,14 @@ function Posts() {
 
   return (
     <div className="space-y-4">
-      <div className="rounded-2xl border border-line bg-surface p-3">
-        <p className="mb-2 text-xs font-bold text-ink-soft">আমার চাকরির পোস্ট</p>
+      <div className="jk-card p-3">
+        <p className="mb-2 text-[13px] font-bold text-ink-soft">আমার চাকরির পোস্ট</p>
         <div className="flex flex-wrap gap-1.5">
-          <button onClick={() => setListing(null)} aria-pressed={listing === null} className={`rounded-full px-3 py-1.5 text-xs font-bold ${listing === null ? 'bg-brand text-white' : 'bg-overlay text-ink-soft'}`}>
+          <button onClick={() => setListing(null)} aria-pressed={listing === null} className={`rounded-full px-3 py-1.5 text-[13px] font-bold ${listing === null ? 'bg-brand text-white' : 'bg-overlay text-ink-soft'}`}>
             সব আবেদন
           </button>
           {(posts ?? []).map((p) => (
-            <button key={p.id} onClick={() => setListing(p.id)} aria-pressed={listing === p.id} className={`max-w-[16rem] truncate rounded-full px-3 py-1.5 text-xs font-bold ${listing === p.id ? 'bg-brand text-white' : 'bg-overlay text-ink-soft'}`}>
+            <button key={p.id} onClick={() => setListing(p.id)} aria-pressed={listing === p.id} className={`max-w-[16rem] truncate rounded-full px-3 py-1.5 text-[13px] font-bold ${listing === p.id ? 'bg-brand text-white' : 'bg-overlay text-ink-soft'}`}>
               {p.title} {p.status !== 'approved' && `(${p.status === 'pending' ? 'অনুমোদনের অপেক্ষায়' : 'বাতিল'})`}
             </button>
           ))}
@@ -387,15 +387,15 @@ function Posts() {
       ) : (
         <ul className="space-y-3">
           {rows.map((a) => (
-            <li key={a.id} className="rounded-2xl border border-line bg-surface p-4" data-testid="applicant-row">
+            <li key={a.id} className="jk-card p-4" data-testid="applicant-row">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <p className="font-bold text-ink">{a.applicant_name ?? 'সদস্য'}</p>
-                  <p className="text-xs text-ink-soft">
+                  <p className="text-[13px] text-ink-soft">
                     আবেদন: {a.listing_title} · {timeAgoBn(a.created_at)}
                   </p>
                 </div>
-                <span className={`rounded-full px-3 py-1 text-xs font-bold ${STATUS_TONE[a.status]}`}>{APP_STATUS_BN[a.status]}</span>
+                <span className={`rounded-full px-3 py-1 text-[13px] font-bold ${STATUS_TONE[a.status]}`}>{APP_STATUS_BN[a.status]}</span>
               </div>
               {a.profile ? (
                 <dl className="mt-2 grid gap-1.5 text-sm sm:grid-cols-2">
@@ -403,24 +403,24 @@ function Posts() {
                     .filter(([, v]) => v)
                     .map(([k, v]) => (
                       <div key={k} className="rounded-xl bg-overlay px-3 py-2">
-                        <dt className="text-[11px] font-semibold text-ink-soft">{k}</dt>
+                        <dt className="text-xs font-semibold text-ink-soft">{k}</dt>
                         <dd className="break-words text-ink">{v}</dd>
                       </div>
                     ))}
                 </dl>
               ) : (
-                <p className="mt-2 text-xs text-ink-soft">প্রোফাইল দেখানো নেই।</p>
+                <p className="mt-2 text-[13px] text-ink-soft">প্রোফাইল দেখানো নেই।</p>
               )}
               {a.note && <p className="mt-2 rounded-xl bg-sky-500/10 px-3 py-2 text-sm text-ink">বার্তা: “{a.note}”</p>}
               {a.status !== 'withdrawn' && (
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <button onClick={() => decide(a, 'shortlisted')} className="rounded-xl bg-amber-500 px-3 py-1.5 text-xs font-bold text-white" data-testid="app-shortlist">
+                  <button onClick={() => decide(a, 'shortlisted')} className="rounded-xl bg-amber-500 px-3 py-1.5 text-[13px] font-bold text-white" data-testid="app-shortlist">
                     ⭐ বাছাই
                   </button>
-                  <button onClick={() => decide(a, 'hired')} className="rounded-xl bg-emerald-600 px-3 py-1.5 text-xs font-bold text-white" data-testid="app-hire">
+                  <button onClick={() => decide(a, 'hired')} className="rounded-xl bg-emerald-600 px-3 py-1.5 text-[13px] font-bold text-white" data-testid="app-hire">
                     🎉 নিয়োগ
                   </button>
-                  <button onClick={() => decide(a, 'rejected')} className="rounded-xl border border-line px-3 py-1.5 text-xs font-bold text-ink-soft">
+                  <button onClick={() => decide(a, 'rejected')} className="rounded-xl border border-line px-3 py-1.5 text-[13px] font-bold text-ink-soft">
                     ✕ বাদ
                   </button>
                 </div>

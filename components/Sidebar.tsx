@@ -65,7 +65,7 @@ export default function Sidebar() {
       >
         জরুরি SOS
       </Link>
-      <p className="mt-3 text-center text-xs text-ink-soft">জাতীয় জরুরি সেবা · ৯৯৯</p>
+      <p className="mt-3 text-center text-[13px] text-ink-soft">জাতীয় জরুরি সেবা · ৯৯৯</p>
     </aside>
   );
 }

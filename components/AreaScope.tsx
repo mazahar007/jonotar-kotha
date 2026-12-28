@@ -119,13 +119,13 @@ export default function AreaScopeBar({ scope, compact = false, noun = 'রিপ
       : 'সব এলাকার সর্বশেষ';
 
   return (
-    <div className="rounded-2xl border border-line bg-surface p-3 sm:p-4" data-testid="area-scope">
+    <div className="jk-card p-3 sm:p-4" data-testid="area-scope">
       <div className="flex items-center gap-3">
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand/10 text-lg" aria-hidden>
           📍
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold text-ink-soft">{title}</p>
+          <p className="text-xs font-bold text-ink-soft">{title}</p>
           <p className="truncate text-sm font-bold text-ink" data-testid="area-scope-label">
             {scope.active ? scope.label : 'বাংলাদেশের সব এলাকা'}
           </p>
@@ -139,7 +139,7 @@ export default function AreaScopeBar({ scope, compact = false, noun = 'রিপ
           }}
           aria-expanded={open}
           data-testid="area-scope-change"
-          className="min-h-10 shrink-0 rounded-xl bg-overlay px-3.5 text-sm font-bold text-ink transition active:scale-95"
+          className="min-h-11 shrink-0 rounded-xl bg-overlay px-3.5 text-sm font-bold text-ink transition active:scale-95"
         >
           {open ? 'বন্ধ' : compact ? 'বদলান' : 'এলাকা বদলান'}
         </button>
@@ -161,7 +161,7 @@ export default function AreaScopeBar({ scope, compact = false, noun = 'রিপ
               if (touched.current && hasArea(v)) scope.pick(v);
             }}
           />
-          <p className="text-[11px] text-ink-soft">বাছাই করলেই তালিকা আর এক ট্যাপে পোস্টের এলাকা সাথে সাথে বদলে যাবে।</p>
+          <p className="text-xs text-ink-soft">বাছাই করলেই তালিকা আর এক ট্যাপে পোস্টের এলাকা সাথে সাথে বদলে যাবে।</p>
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
@@ -190,7 +190,7 @@ export default function AreaScopeBar({ scope, compact = false, noun = 'রিপ
       )}
 
       {!open && scope.changed && scope.homeArea && (
-        <button type="button" onClick={scope.reset} className="mt-2.5 text-xs font-bold text-brand underline underline-offset-2" data-testid="area-scope-reset">
+        <button type="button" onClick={scope.reset} className="mt-2.5 text-[13px] font-bold text-brand underline underline-offset-2" data-testid="area-scope-reset">
           ↩︎ আমার এলাকায় ফিরুন ({scope.homeLabel})
         </button>
       )}

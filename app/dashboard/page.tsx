@@ -53,7 +53,7 @@ const GENDER = ['পুরুষ', 'নারী', 'অন্যান্য'];
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="relative block">
-      <span className="pointer-events-none absolute left-3.5 top-1.5 text-[11px] font-semibold text-ink-soft">{label}</span>
+      <span className="pointer-events-none absolute left-3.5 top-1.5 text-xs font-semibold text-ink-soft">{label}</span>
       {children}
     </label>
   );
@@ -210,13 +210,13 @@ function Dashboard() {
     <main className="mx-auto w-full max-w-7xl px-4 pb-12 pt-4 lg:flex lg:gap-8 lg:px-6">
       {/* ===== সদস্য মেনু (desktop sidebar) ===== */}
       <aside className="hidden w-64 shrink-0 lg:block">
-        <div className="sticky top-[calc(6rem+var(--clock-h,0px))] rounded-3xl border border-line bg-surface p-4">
+        <div className="jk-card sticky top-[calc(6rem+var(--clock-h,0px))] p-4">
           <p className="px-2 text-lg font-bold text-ink">সদস্য মেনু</p>
           <div className="mt-3 flex items-center gap-3 rounded-2xl bg-overlay p-2.5">
             <Avatar m={member} size="h-10 w-10 text-sm" />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-ink">{member.name}</p>
-              <p className="truncate text-[11px] text-ink-soft">{fullyVerified ? <span className="font-semibold text-emerald-400">✓ ভেরিফাইড সদস্য</span> : <span className="text-amber-500">ভেরিফাইড সদস্য নন</span>}</p>
+              <p className="truncate text-xs text-ink-soft">{fullyVerified ? <span className="font-semibold text-emerald-400">✓ ভেরিফাইড সদস্য</span> : <span className="text-amber-500">ভেরিফাইড সদস্য নন</span>}</p>
             </div>
           </div>
           <nav className="mt-3 space-y-0.5 border-t border-line pt-3">
@@ -229,7 +229,7 @@ function Dashboard() {
                 <>
                   {m.icon}
                   <span className="flex-1 text-left">{m.label}</span>
-                  {!!m.badge && <span className="rounded-full bg-overlay-strong px-2 text-[11px] font-bold text-ink">{bnNum(m.badge)}</span>}
+                  {!!m.badge && <span className="rounded-full bg-overlay-strong px-2 text-xs font-bold text-ink">{bnNum(m.badge)}</span>}
                 </>
               );
               return m.href ? (
@@ -242,7 +242,7 @@ function Dashboard() {
                 </button>
               );
             })}
-            <button onClick={logout} className="mt-2 flex min-h-10 w-full items-center gap-3 rounded-xl border-t border-line px-3 pt-2 text-sm font-medium text-red-300 transition hover:bg-red-500/10">
+            <button onClick={logout} className="mt-2 flex min-h-11 w-full items-center gap-3 rounded-xl border-t border-line px-3 pt-2 text-sm font-medium text-red-300 transition hover:bg-red-500/10">
               <IconLogout className="h-4 w-4" /> লগআউট
             </button>
           </nav>
@@ -264,7 +264,7 @@ function Dashboard() {
             <div aria-hidden className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent" />
             {/* phones/tablets: camera on the cover; on desktop the actions sit in one row beside the name */}
             <div className="absolute bottom-3 right-3 lg:hidden">
-              <button onClick={() => go('photos')} aria-label="কভার ছবি বদলান" className="flex h-9 items-center gap-1.5 rounded-full bg-black/55 px-3 text-xs font-bold text-white backdrop-blur transition hover:bg-black/70">
+              <button onClick={() => go('photos')} aria-label="কভার ছবি বদলান" className="flex h-9 items-center gap-1.5 rounded-full bg-black/55 px-3 text-[13px] font-bold text-white backdrop-blur transition hover:bg-black/70">
                 <IconCamera className="h-4 w-4" /> <span className="hidden sm:inline">কভার ছবি বদলান</span>
               </button>
             </div>
@@ -298,12 +298,12 @@ function Dashboard() {
               <button
                 type="button"
                 onClick={() => go('photos')}
-                className="inline-flex min-h-9 items-center gap-1.5 whitespace-nowrap rounded-full border border-line px-3.5 text-xs font-bold text-ink-soft transition hover:bg-overlay hover:text-ink"
+                className="inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full border border-line px-3.5 text-[13px] font-bold text-ink-soft transition hover:bg-overlay hover:text-ink"
               >
                 <IconCamera className="h-4 w-4" /> কভার ছবি বদলান
               </button>
               <ShareProfileButton path={profilePath(member)} name={member.name} outline />
-              <Link href={profilePath(member)} className="inline-flex min-h-9 items-center gap-1 whitespace-nowrap rounded-full border border-line px-3.5 text-xs font-bold text-ink-soft transition hover:bg-overlay hover:text-ink">
+              <Link href={profilePath(member)} className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-full border border-line px-3.5 text-[13px] font-bold text-ink-soft transition hover:bg-overlay hover:text-ink">
                 পাবলিক প্রোফাইল দেখুন ↗
               </Link>
             </div>
@@ -357,7 +357,7 @@ function Dashboard() {
               </svg>
               <div>
                 <p className="text-2xl font-bold">{bnNum(pct)}%</p>
-                <p className="text-xs text-white/60">{fullyVerified ? 'প্রোফাইল সম্পূর্ণ' : 'প্রোফাইল অসম্পূর্ণ'}</p>
+                <p className="text-[13px] text-white/60">{fullyVerified ? 'প্রোফাইল সম্পূর্ণ' : 'প্রোফাইল অসম্পূর্ণ'}</p>
               </div>
             </div>
             <ul className="-mx-1 mt-3 flex gap-1.5 overflow-x-auto px-1 pb-1 lg:mx-0 lg:block lg:space-y-1 lg:overflow-visible lg:px-0 lg:pb-0">
@@ -377,13 +377,13 @@ function Dashboard() {
               ))}
             </ul>
             {pendingCount > 0 && (
-              <p className="mt-3 rounded-xl bg-amber-500/15 px-3 py-2 text-xs text-amber-200">
+              <p className="mt-3 rounded-xl bg-amber-500/15 px-3 py-2 text-[13px] text-amber-200">
                 {bnNum(pendingCount)}টি রিপোর্ট অনুমোদনের অপেক্ষায়
               </p>
             )}
           </div>
 
-          <div ref={panelRef} className="min-w-0 scroll-mt-24 rounded-3xl border border-line bg-surface p-4 sm:p-7">
+          <div ref={panelRef} className="jk-card min-w-0 scroll-mt-24 p-4 sm:p-7">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-2xl font-bold text-ink">
@@ -427,7 +427,7 @@ function Dashboard() {
                       : 'তথ্য লিখে “সংরক্ষণ করুন” চাপলে জমা হয়।'}
                 </p>
               </div>
-              {fullyVerified && <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-400">✓ ভেরিফাইড সদস্য</span>}
+              {fullyVerified && <span className="shrink-0 rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-bold text-emerald-400">✓ ভেরিফাইড সদস্য</span>}
             </div>
             <div className="mt-5">
               {tab === 'home' && <Overview member={member} reports={reports} steps={steps} pct={pct} go={go} />}
@@ -623,7 +623,7 @@ function Overview({
           const inner = (
             <>
               <span className={`block text-2xl font-bold ${st.tone}`}>{bnNum(st.value)}</span>
-              <span className="mt-0.5 block text-xs text-ink-soft">{st.label}</span>
+              <span className="mt-0.5 block text-[13px] text-ink-soft">{st.label}</span>
             </>
           );
           return (
@@ -639,7 +639,7 @@ function Overview({
           <p className="text-sm font-bold text-amber-200">প্রোফাইল {bnNum(pct)}% সম্পূর্ণ — বাকি আছে:</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {todo.map((t) => (
-              <button key={t.id} onClick={() => go(t.id)} className="rounded-full bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-white transition hover:bg-amber-400">
+              <button key={t.id} onClick={() => go(t.id)} className="rounded-full bg-amber-500 px-3.5 py-1.5 text-[13px] font-bold text-white transition hover:bg-amber-400">
                 {t.label} →
               </button>
             ))}
@@ -652,14 +652,14 @@ function Overview({
           <IconMegaphone className="h-6 w-6 shrink-0" />
           <span>
             <span className="block font-bold">নতুন রিপোর্ট করুন</span>
-            <span className="block text-xs text-white/80">এলাকার সমস্যা জানান — যাচাইয়ের পর প্রকাশ হবে</span>
+            <span className="block text-[13px] text-white/80">এলাকার সমস্যা জানান — যাচাইয়ের পর প্রকাশ হবে</span>
           </span>
         </button>
         <Link href={profilePath(member)} className="flex items-center gap-3 rounded-2xl border border-line p-4 transition hover:bg-overlay">
           <IconUser className="h-6 w-6 shrink-0 text-brand" />
           <span>
             <span className="block font-bold text-ink">আমার পাবলিক প্রোফাইল</span>
-            <span className="block text-xs text-ink-soft">লিংক শেয়ার করুন — ফোন/ইমেইল দেখায় না</span>
+            <span className="block text-[13px] text-ink-soft">লিংক শেয়ার করুন — ফোন/ইমেইল দেখায় না</span>
           </span>
         </Link>
       </div>
@@ -668,7 +668,7 @@ function Overview({
         <div>
           <div className="mb-2 flex items-center justify-between">
             <p className="text-sm font-bold text-ink">সাম্প্রতিক রিপোর্ট</p>
-            <button onClick={() => go('reports')} className="text-xs font-bold text-brand">
+            <button onClick={() => go('reports')} className="text-[13px] font-bold text-brand">
               সব দেখুন →
             </button>
           </div>
@@ -688,7 +688,7 @@ function SaveBar({ dirty, busy, onSave, onCancel, msg }: { dirty: boolean; busy:
         <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3.5">
           <div className="min-w-0 flex-1">
             <p className="text-sm font-bold text-amber-200">নতুন পরিবর্তন জমা দেওয়া হয়নি</p>
-            <p className="mt-0.5 text-xs text-ink-soft">সংরক্ষণ না করলে পরিবর্তন হারিয়ে যাবে।</p>
+            <p className="mt-0.5 text-[13px] text-ink-soft">সংরক্ষণ না করলে পরিবর্তন হারিয়ে যাবে।</p>
           </div>
         </div>
       )}
@@ -782,7 +782,7 @@ function InfoForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: Sav
       <Field label="নিজের সম্পর্কে কিছু কথা">
         <textarea className={`${inputCls} min-h-28`} value={f.bio} onChange={(e) => setF({ ...f, bio: e.target.value })} maxLength={600} />
       </Field>
-      <p className="text-xs text-ink-soft">মোবাইল নম্বর ও ইমেইল কখনো অন্য কাউকে দেখানো হয় না।</p>
+      <p className="text-[13px] text-ink-soft">মোবাইল নম্বর ও ইমেইল কখনো অন্য কাউকে দেখানো হয় না।</p>
       <SaveBar
         dirty={dirty}
         busy={busy}
@@ -828,9 +828,9 @@ function AreaForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: Sav
   }, [home, current]);
   const status = (a: LocationSelection, done: boolean) =>
     done ? (
-      <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-bold text-emerald-500">✓ সম্পূর্ণ</span>
+      <span className="rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-[color:var(--chip-green-tx)]">✓ সম্পূর্ণ</span>
     ) : (
-      <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-500">বাকি: {areaMissing(a).join(', ')}</span>
+      <span className="rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-[color:var(--chip-amber-tx)]">বাকি: {areaMissing(a).join(', ')}</span>
     );
 
   return (
@@ -848,7 +848,7 @@ function AreaForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: Sav
       >
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-ink">📍 হেডারে আমার এলাকা দেখান</span>
-          <span className="mt-0.5 block text-xs leading-snug text-ink-soft">
+          <span className="mt-0.5 block text-[13px] leading-snug text-ink-soft">
             {showInHeader
               ? 'চালু — সাইটের উপরে নামের নিচে আপনার বর্তমান এলাকা (উপজেলা, না দিলে জেলা) দেখায়। এই ডিভাইসে প্রযোজ্য।'
               : 'বন্ধ — হেডারে এলাকা দেখাবে না।'}
@@ -860,12 +860,12 @@ function AreaForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: Sav
       </button>
       <div className="rounded-2xl border border-line p-4">
         <p className="flex flex-wrap items-center gap-2 font-bold text-ink">নিজ এলাকা {status(home, ok.home)}</p>
-        <p className="mb-3 text-xs text-ink-soft">যেখানকার মানুষ আপনি (স্থায়ী ঠিকানা)। এখন: {member.home_breadcrumb || '—'}</p>
+        <p className="mb-3 text-[13px] text-ink-soft">যেখানকার মানুষ আপনি (স্থায়ী ঠিকানা)। এখন: {member.home_breadcrumb || '—'}</p>
         <LocationPicker key={`h${key}`} value={home} onChange={setHome} />
       </div>
       <div className="rounded-2xl border border-line p-4">
         <p className="flex flex-wrap items-center gap-2 font-bold text-ink">বর্তমান এলাকা {status(current, ok.current)}</p>
-        <p className="mb-3 text-xs text-ink-soft">এখন যেখানে থাকেন — আপনার দেওয়া তথ্য, GPS নয়। এখন: {member.current_breadcrumb || '—'}</p>
+        <p className="mb-3 text-[13px] text-ink-soft">এখন যেখানে থাকেন — আপনার দেওয়া তথ্য, GPS নয়। এখন: {member.current_breadcrumb || '—'}</p>
         <LocationPicker key={`c${key}`} value={current} onChange={setCurrent} />
       </div>
       <SaveBar
@@ -922,14 +922,14 @@ function PhotosForm({ member, onSaved }: { member: MemberSelfPayload; onSaved: S
         )}
         <div className="min-w-0 flex-1">
           <p className="font-bold text-ink">{kind === 'avatar' ? 'প্রোফাইল ছবি' : 'কভার ছবি'}</p>
-          <p className="text-xs text-ink-soft">{kind === 'avatar' ? 'যেকোনো সাইজের ছবি দিন — নিজে থেকেই বর্গাকার (১:১) হয়ে যাবে।' : 'চওড়া (আড়াআড়ি) ছবি সবচেয়ে ভালো দেখায়।'}</p>
+          <p className="text-[13px] text-ink-soft">{kind === 'avatar' ? 'যেকোনো সাইজের ছবি দিন — নিজে থেকেই বর্গাকার (১:১) হয়ে যাবে।' : 'চওড়া (আড়াআড়ি) ছবি সবচেয়ে ভালো দেখায়।'}</p>
           <div className="mt-2 flex flex-wrap gap-2">
-            <label className="cursor-pointer rounded-full border border-brand/40 px-3.5 py-1.5 text-xs font-bold text-brand transition hover:bg-brand/10">
+            <label className="cursor-pointer rounded-full border border-brand/40 px-3.5 py-1.5 text-[13px] font-bold text-brand transition hover:bg-brand/10">
               {uploading === kind ? 'আপলোড হচ্ছে…' : url ? 'ছবি বদলান' : 'ছবি বেছে নিন'}
               <input type="file" accept="image/*" className="sr-only" disabled={!!uploading} onChange={(e) => pick(kind, e.target.files?.[0])} />
             </label>
             {url && (
-              <button type="button" onClick={() => setF((x) => ({ ...x, [kind === 'avatar' ? 'avatar_url' : 'cover_url']: null }))} className="rounded-full bg-red-500/10 px-3.5 py-1.5 text-xs font-bold text-red-300">
+              <button type="button" onClick={() => setF((x) => ({ ...x, [kind === 'avatar' ? 'avatar_url' : 'cover_url']: null }))} className="rounded-full bg-red-500/10 px-3.5 py-1.5 text-[13px] font-bold text-red-300">
                 সরান
               </button>
             )}
@@ -977,11 +977,11 @@ function MyReports({ reports, compact = false, onNew }: { reports: Report[] | nu
             <>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold text-ink">{r.title}</p>
-                <p className="mt-0.5 line-clamp-1 text-xs text-ink-soft">
+                <p className="mt-0.5 line-clamp-1 text-[13px] text-ink-soft">
                   {[r.category, r.union_name || r.upazila_name || r.district_name, timeAgoBn(r.created_at)].filter(Boolean).join(' · ')}
                 </p>
               </div>
-              <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${tone}`}>{MODERATION_LABEL[mod]}</span>
+              <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${tone}`}>{MODERATION_LABEL[mod]}</span>
               {mod === 'approved' && <IconChevronRight className="h-4 w-4 shrink-0 text-ink-soft" />}
             </>
           );
@@ -1010,7 +1010,7 @@ function AccountPanel({ member, onSaved, onSettings }: { member: MemberSelfPaylo
         <ContactEditor kind="phone" member={member} onSaved={onSaved} />
         <ContactEditor kind="email" member={member} onSaved={onSaved} />
       </div>
-      <p className="text-xs text-ink-soft">
+      <p className="text-[13px] text-ink-soft">
         🔒 মোবাইল নম্বর ও ইমেইল কখনো অন্য কাউকে দেখানো হয় না। মোবাইল নম্বর যাচাই প্রোফাইলের একটি ধাপ — প্রোফাইল ১০০% সম্পূর্ণ হলে তবেই “ভেরিফাইড সদস্য” দেখায়।
       </p>
       <button
@@ -1022,7 +1022,7 @@ function AccountPanel({ member, onSaved, onSettings }: { member: MemberSelfPaylo
         </span>
         <span className="text-sm text-ink">
           <span className="font-semibold">এলাকার সদস্যদের কাছে আমাকে দেখান</span>
-          <span className="block text-xs text-ink-soft">{member.is_visible ? 'চালু — এলাকার মানুষ আপনার নাম দেখতে পাবেন' : 'বন্ধ — শুধু সংখ্যায় গণনা হবে'}</span>
+          <span className="block text-[13px] text-ink-soft">{member.is_visible ? 'চালু — এলাকার মানুষ আপনার নাম দেখতে পাবেন' : 'বন্ধ — শুধু সংখ্যায় গণনা হবে'}</span>
         </span>
       </button>
       {msg && <p className={`text-sm font-semibold ${msg.ok ? 'text-emerald-300' : 'text-red-300'}`}>{msg.text}</p>}
@@ -1030,11 +1030,11 @@ function AccountPanel({ member, onSaved, onSettings }: { member: MemberSelfPaylo
         <IconShield className="h-5 w-5 text-brand" />
         <span className="flex-1 text-sm">
           <span className="block font-bold text-ink">পয়েন্ট, ব্যাজ, বিশ্বস্ত যোগাযোগ ও নোটিফিকেশন</span>
-          <span className="block text-xs text-ink-soft">বাকি সব সেটিংস</span>
+          <span className="block text-[13px] text-ink-soft">বাকি সব সেটিংস</span>
         </span>
         <IconChevronRight className="h-4 w-4 text-ink-soft" />
       </button>
-      <p className="flex items-center gap-1.5 text-xs text-ink-soft">
+      <p className="flex items-center gap-1.5 text-[13px] text-ink-soft">
         <IconUser className="h-3.5 w-3.5" /> সদস্য আইডি #{bnNum(member.id)}
       </p>
     </div>
@@ -1075,7 +1075,7 @@ function MySurveys() {
       </span>
       <span className="min-w-0 flex-1">
         <span className="block font-bold">আরও জরিপে অংশ নিন</span>
-        <span className="block text-xs text-white/85">আরও জরিপে অংশগ্রহণ করতে চাইলে এখানে ক্লিক করুন</span>
+        <span className="block text-[13px] text-white/85">আরও জরিপে অংশগ্রহণ করতে চাইলে এখানে ক্লিক করুন</span>
       </span>
       <IconChevronRight className="h-5 w-5 shrink-0" />
     </Link>
@@ -1095,9 +1095,9 @@ function MySurveys() {
           <div className="space-y-3">
             {list.map((sv) => (
               <div key={sv.id} className="rounded-2xl border border-line bg-overlay p-4">
-                <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                <div className="flex flex-wrap items-center gap-2 text-xs font-bold">
                   <span className="rounded-full bg-brand/15 px-2.5 py-0.5 text-brand">{sv.target_label}</span>
-                  <span className={`rounded-full px-2.5 py-0.5 ${sv.status === 'closed' ? 'bg-overlay-strong text-ink-soft' : 'bg-emerald-500/15 text-emerald-600'}`}>
+                  <span className={`rounded-full px-2.5 py-0.5 ${sv.status === 'closed' ? 'bg-overlay-strong text-ink-soft' : 'bg-emerald-500/15 text-[color:var(--chip-green-tx)]'}`}>
                     {sv.status === 'closed' ? 'শেষ হয়েছে' : 'চলছে'}
                   </span>
                   <span className="font-semibold text-ink-soft">· ভোট দিয়েছেন {timeAgoBn(sv.voted_at)}</span>
@@ -1113,9 +1113,9 @@ function MySurveys() {
                           <span className={`min-w-0 truncate ${mine ? 'font-bold text-ink' : 'text-ink-soft'}`}>
                             {mine && <IconCheck className="mr-1 inline h-4 w-4 text-emerald-500" />}
                             {op}
-                            {mine && <span className="ml-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600">আপনার উত্তর</span>}
+                            {mine && <span className="ml-1.5 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-[color:var(--chip-green-tx)]">আপনার উত্তর</span>}
                           </span>
-                          {r && <span className="shrink-0 text-xs font-bold text-ink-soft">{bnNum(r.pct)}%</span>}
+                          {r && <span className="shrink-0 text-[13px] font-bold text-ink-soft">{bnNum(r.pct)}%</span>}
                         </div>
                         {r && (
                           <div className="mt-1 h-2 overflow-hidden rounded-full bg-overlay-strong">
@@ -1126,7 +1126,7 @@ function MySurveys() {
                     );
                   })}
                 </ul>
-                {sv.results && <p className="mt-2.5 text-xs text-ink-soft">মোট {bnNum(sv.results.total)} জন ভোট দিয়েছেন</p>}
+                {sv.results && <p className="mt-2.5 text-[13px] text-ink-soft">মোট {bnNum(sv.results.total)} জন ভোট দিয়েছেন</p>}
               </div>
             ))}
           </div>
@@ -1156,7 +1156,7 @@ function SettingsPanel({ member, onSaved }: { member: MemberSelfPayload; onSaved
         <ProfilePoints member={member} onMemberChange={onSaved} />
       </div>
       <div className="min-w-0 space-y-4">
-        <div className="rounded-3xl border border-line bg-surface p-5">
+        <div className="jk-card p-5">
           <p className="font-bold text-ink">গোপনীয়তা</p>
           <button
             type="button"
@@ -1167,7 +1167,7 @@ function SettingsPanel({ member, onSaved }: { member: MemberSelfPayload; onSaved
           >
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-bold text-ink">এলাকার সদস্যদের কাছে আমাকে দেখান</span>
-              <span className="mt-0.5 block text-xs leading-snug text-ink-soft">
+              <span className="mt-0.5 block text-[13px] leading-snug text-ink-soft">
                 {on ? 'চালু — আপনার এলাকার মানুষ আপনার বর্তমান এলাকা দেখতে পাবেন' : 'বন্ধ — শুধু সংখ্যায় গণনা হবে, নাম দেখা যাবে না'}
               </span>
             </span>
@@ -1175,7 +1175,7 @@ function SettingsPanel({ member, onSaved }: { member: MemberSelfPayload; onSaved
               <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? 'left-7' : 'left-1'}`} />
             </span>
           </button>
-          {err && <p className="mt-2 text-xs font-semibold text-red-500">{err}</p>}
+          {err && <p className="mt-2 text-[13px] font-semibold text-red-500">{err}</p>}
         </div>
         <PushSubscribeToggle memberId={member.id} />
         <TrustedContacts />

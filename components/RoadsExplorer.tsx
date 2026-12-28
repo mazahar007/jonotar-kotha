@@ -10,6 +10,7 @@ import AreaScopeBar, { useAreaScope } from '@/components/AreaScope';
 import RoadCard from '@/components/RoadCard';
 import RoadPager from '@/components/RoadPager';
 import SampleSectionHead from '@/components/SampleSectionHead';
+import { EmptyBox, FilterChips } from '@/components/ui/kit';
 import RoadTown from '@/components/RoadTown';
 import { IconChevronRight } from '@/components/icons';
 import { useMember } from '@/lib/member';
@@ -132,19 +133,6 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
   const display = sorted == null ? null : isHome ? sorted.slice(0, 10) : sorted;
   const gridClassName = `grid gap-3 md:grid-cols-2 ${isHome ? '' : 'xl:grid-cols-3'}`;
 
-  /* Phase 25 — a selected status chip takes that status's own colour
-     (ভালো → green, যানজট → orange …); "মোট" keeps the brand gradient. */
-  const chipCls = (active: boolean, status?: RoadStatus) =>
-    `flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-xs font-bold transition ${
-      isHome ? 'lg:min-h-9' : ''
-    } ${
-      !active
-        ? 'border-line bg-surface text-ink hover:bg-cream-dark'
-        : status
-          ? `${ROAD_STATUS_META[status].dot} border-white/20 text-white shadow-[0_6px_18px_-8px_rgba(0,0,0,0.5)]`
-          : 'btn-gradient border-transparent text-white'
-    }`;
-
   /* One-tap post strip at section top (members only) */
   // posts go to the area the list shows (or the member's own area for "সব এলাকা")
   const quickPost = canPost ? <QuickPostStrip onPosted={refetch} area={scope.sel} areaLabel={scope.label} /> : null;
@@ -157,41 +145,16 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
 
       {/* One status-filter chip row for the merged list */}
       {items !== null && items.length > 0 && (
-        <div className={`no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 py-2 ${isHome ? 'lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:py-0' : ''}`}>
-          <button
-            type="button"
-            onClick={() => setFilter(null)}
-            aria-pressed={filter === null}
-            className={chipCls(filter === null)}
-          >
-            মোট {bnNum(items.length)}টি জায়গা
-          </button>
-          {ROAD_STATUSES.map(
-            (s) =>
-              (counts.get(s) ?? 0) > 0 && (
-                <button
-                  key={s}
-                  type="button"
-                  onClick={() => setFilter(filter === s ? null : s)}
-                  aria-pressed={filter === s}
-                  className={chipCls(filter === s, s)}
-                >
-                  {filter !== s && <span aria-hidden className={`h-1.5 w-1.5 rounded-full ${ROAD_STATUS_META[s].dot}`} />}
-                  {ROAD_STATUS_LABEL[s]}: {bnNum(counts.get(s) ?? 0)}টি
-                </button>
-              )
-          )}
-          {(counts.get('none') ?? 0) > 0 && (
-            <button
-              type="button"
-              onClick={() => setFilter(filter === 'none' ? null : 'none')}
-              aria-pressed={filter === 'none'}
-              className={chipCls(filter === 'none')}
-            >
-              আপডেট নেই: {bnNum(counts.get('none') ?? 0)}টি
-            </button>
-          )}
-        </div>
+        <FilterChips
+          value={filter ?? ''}
+          onChange={(v) => setFilter(v === '' || v === filter ? null : (v as StatusFilter))}
+          label="রাস্তার অবস্থা"
+          options={[
+            { value: '', label: 'সব জায়গা', n: items.length },
+            ...ROAD_STATUSES.filter((s) => (counts.get(s) ?? 0) > 0).map((s) => ({ value: s as string, label: ROAD_STATUS_LABEL[s], n: counts.get(s) ?? 0, dot: ROAD_STATUS_META[s].dot })),
+            ...((counts.get('none') ?? 0) > 0 ? [{ value: 'none', label: 'আপডেট নেই', n: counts.get('none') ?? 0 }] : []),
+          ]}
+        />
       )}
     </>
   );
@@ -201,13 +164,9 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
       {display === null ? (
         <ListSkeleton rows={4} />
       ) : items !== null && items.length === 0 ? (
-        <p className="rounded-2xl bg-surface border border-line p-6 text-center text-sm text-ink-soft">
-          এই এলাকায় এখনো কোনো রোড বা মোড় যোগ হয়নি।
-        </p>
+        <EmptyBox emoji="🛣️" title="এই এলাকায় এখনো কোনো রোড বা মোড় যোগ হয়নি।" />
       ) : display.length === 0 ? (
-        <p className="rounded-2xl bg-surface border border-line p-6 text-center text-sm text-ink-soft">
-          এই অবস্থায় কোনো জায়গা নেই।
-        </p>
+        <EmptyBox emoji="🛣️" title="এই অবস্থায় কোনো জায়গা নেই।" />
       ) : isHome && isLg ? (
         <RoadPager roads={display} />
       ) : isHome ? (
@@ -230,7 +189,7 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
 
   if (!isHome)
     return (
-      <div className="space-y-6">
+      <div className="space-y-4">
         {areaBar}
         {quickPost}
         {filters}
@@ -261,7 +220,7 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
           <SafetyScoreChip area={area} />
           <Link
             href="/roads"
-            className="group inline-flex min-h-11 items-center gap-x-1.5 rounded-xl border border-line-strong px-5 text-sm font-semibold text-ink transition-all duration-300 hover:bg-overlay"
+            className="jk-more"
           >
             সব রোড ও মোড় দেখুন
             <IconChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />

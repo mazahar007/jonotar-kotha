@@ -64,7 +64,7 @@ export default function LiveShareViewer({ id }: { id: string }) {
   if (notFound) {
     return (
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
-        <div className="rounded-3xl bg-surface border border-line p-8 text-center shadow-sm">
+        <div className="jk-card p-8 text-center shadow-sm">
           <p className="font-bold text-ink">শেয়ারটি পাওয়া যায়নি</p>
           <p className="mt-1 text-sm text-ink-soft">লিংকটি ভুল হতে পারে অথবা শেয়ারটি মুছে ফেলা হয়েছে।</p>
           <Link href="/" className="mt-4 inline-block font-bold text-brand">
@@ -116,7 +116,7 @@ export default function LiveShareViewer({ id }: { id: string }) {
             </p>
           </section>
         ) : (
-          <section className="rounded-3xl border border-line bg-surface p-5 text-ink shadow-lg">
+          <section className="jk-card p-5 text-ink shadow-lg">
             <h1 className="text-xl font-bold">এই শেয়ারটি বন্ধ হয়ে গেছে</h1>
             <p className="mt-1 text-sm text-white/80">
               {data.sharer_name} ·{' '}
@@ -126,7 +126,7 @@ export default function LiveShareViewer({ id }: { id: string }) {
           </section>
         )}
 
-        <section className="overflow-hidden rounded-3xl bg-surface border border-line shadow-sm">
+        <section className="jk-card overflow-hidden shadow-sm">
           <iframe
             key={`${data.lat},${data.lng}`}
             title="লাইভ লোকেশন ম্যাপ"
@@ -134,7 +134,7 @@ export default function LiveShareViewer({ id }: { id: string }) {
             className={`h-[340px] w-full border-0 lg:h-[420px] ${active ? '' : 'opacity-60 grayscale'}`}
             loading="lazy"
           />
-          <p className="px-4 py-3 text-xs leading-relaxed text-ink-soft">
+          <p className="px-4 py-3 text-[13px] leading-relaxed text-ink-soft">
             শেয়ারকারীর ব্রাউজার খোলা থাকলে লোকেশন লাইভ আপডেট হয়।
           </p>
         </section>

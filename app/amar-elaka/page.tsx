@@ -49,20 +49,20 @@ export default function AmarElakaPage() {
         </p>
 
         {member === undefined && <ListSkeleton />}
-        {failed && <p className="mt-4 rounded-2xl bg-surface border border-line p-6 text-center text-sm text-ink-soft">তথ্য লোড করা যায়নি।</p>}
+        {failed && <p className="jk-card mt-4 p-6 text-center text-sm text-ink-soft">তথ্য লোড করা যায়নি।</p>}
 
         {member && <div className="mt-4"><AmarElakaPanel /></div>}
 
         {member === null && stats && (
           <>
             <div className="mt-4 grid grid-cols-1 gap-3">
-              <div className="rounded-2xl bg-surface border border-line p-5 text-center shadow-sm">
+              <div className="jk-card p-5 text-center shadow-sm">
                 <p className="text-3xl font-bold text-ink">{stats.total}</p>
                 <p className="mt-1 text-sm font-semibold text-ink-soft">মোট নিবন্ধিত সদস্য</p>
               </div>
             </div>
             {stats.by_district.length > 0 && (
-              <section className="mt-5 rounded-2xl bg-surface border border-line p-4 shadow-sm">
+              <section className="jk-card mt-5 p-4 shadow-sm">
                 <h2 className="mb-3 font-bold text-ink">জেলাভিত্তিক সদস্য সংখ্যা</h2>
                 <div className="space-y-2">
                   {stats.by_district.map((d) => (
@@ -77,7 +77,7 @@ export default function AmarElakaPage() {
             <Link href="/register" className="mt-5 block rounded-2xl btn-gradient p-4 text-center font-bold text-white">
               নিবন্ধন করে আপনার এলাকার মানুষ দেখুন →
             </Link>
-            <p className="mt-3 text-center text-xs text-ink-soft">
+            <p className="mt-3 text-center text-[13px] text-ink-soft">
               নিবন্ধন ছাড়া শুধু সার্বিক সংখ্যা দেখা যায় — কারো নাম বা ব্যক্তিগত তথ্য নয়।
             </p>
           </>

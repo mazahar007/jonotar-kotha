@@ -256,7 +256,7 @@ export default function LocationPicker({
         </div>
       </div>
       {!compact && (
-        <p className="text-xs text-ink-soft">
+        <p className="text-[13px] text-ink-soft">
           ধাপে ধাপে পুরো বাংলাদেশের তথ্য যোগ হচ্ছে — এখন ময়মনসিংহ বিভাগ সক্রিয় আছে।
         </p>
       )}

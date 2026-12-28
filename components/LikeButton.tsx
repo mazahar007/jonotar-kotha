@@ -122,7 +122,7 @@ export default function LikeButton({
       {hint && (
         <span
           role="status"
-          className="absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 whitespace-nowrap rounded-xl bg-ink px-3 py-1.5 text-xs font-bold text-cream shadow-lg"
+          className="absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 whitespace-nowrap rounded-xl bg-ink px-3 py-1.5 text-[13px] font-bold text-cream shadow-lg"
           data-testid="like-login-hint"
         >
           লাইক দিতে <a href="/signin" className="underline">লগইন করুন</a>

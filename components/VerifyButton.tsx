@@ -120,7 +120,7 @@ export default function VerifyButton({
   }
 
   return (
-    <div className="rounded-2xl bg-surface border border-line p-4 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+    <div className="jk-card p-4">
       <button
         type="button"
         onClick={toggle}
@@ -137,7 +137,7 @@ export default function VerifyButton({
       </button>
       <p className="mt-2 text-center text-sm text-ink-soft">
         <span className="font-bold text-ink">{label}</span> জন এই রিপোর্ট যাচাই করেছেন
-        {verified && <span className="ml-2 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-300">যাচাইকৃত</span>}
+        {verified && <span className="ml-2 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[13px] font-bold text-amber-300">যাচাইকৃত</span>}
       </p>
     </div>
   );

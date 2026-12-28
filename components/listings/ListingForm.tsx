@@ -108,7 +108,7 @@ export default function ListingForm({
             <h2 className="text-lg font-extrabold text-ink">
               {cfg.emoji} {initial ? 'সম্পাদনা' : admin ? `${cfg.title} — নতুন যোগ` : cfg.postCta.replace('＋ ', '')}
             </h2>
-            {!admin && <p className="mt-0.5 text-xs text-ink-soft">এডমিন দেখে প্রকাশ করবেন। ফোন নম্বর বা ইমেইল লিখবেন না — যোগাযোগের জন্য লিংক বা ঠিকানা দিন।</p>}
+            {!admin && <p className="mt-0.5 text-[13px] text-ink-soft">এডমিন দেখে প্রকাশ করবেন। ফোন নম্বর বা ইমেইল লিখবেন না — যোগাযোগের জন্য লিংক বা ঠিকানা দিন।</p>}
           </div>
           <button type="button" onClick={onClose} aria-label="বন্ধ করুন" className="rounded-full p-2 text-ink-soft hover:bg-overlay">
             <IconX className="h-5 w-5" />
@@ -117,7 +117,7 @@ export default function ListingForm({
 
         <div className="space-y-4">
           <div>
-            <span className="mb-1.5 block text-xs font-bold text-ink-soft">ধরন</span>
+            <span className="mb-1.5 block text-[13px] font-bold text-ink-soft">ধরন</span>
             <div className="flex flex-wrap gap-1.5">
               {cfg.categories.map((c) => (
                 <button
@@ -125,7 +125,7 @@ export default function ListingForm({
                   type="button"
                   onClick={() => setCategory(c.key)}
                   aria-pressed={category === c.key}
-                  className={`rounded-full px-3 py-1.5 text-xs font-bold transition ${category === c.key ? 'bg-brand text-white' : 'bg-overlay text-ink-soft hover:text-ink'}`}
+                  className={`rounded-full px-3 py-1.5 text-[13px] font-bold transition ${category === c.key ? 'bg-brand text-white' : 'bg-overlay text-ink-soft hover:text-ink'}`}
                 >
                   {c.emoji} {c.key}
                 </button>
@@ -134,14 +134,14 @@ export default function ListingForm({
           </div>
 
           <label className="block">
-            <span className="mb-1 block text-xs font-bold text-ink-soft">{cfg.titleLabel}</span>
+            <span className="mb-1 block text-[13px] font-bold text-ink-soft">{cfg.titleLabel}</span>
             <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder={cfg.titlePlaceholder} maxLength={140} className={inputCls} data-testid="listing-title" />
           </label>
 
           <div className="grid gap-3 sm:grid-cols-2">
             {cfg.extra.map((f) => (
               <label key={f.key} className={`block ${f.key === 'how_to_go' || f.key === 'map' ? 'sm:col-span-2' : ''}`}>
-                <span className="mb-1 block text-xs font-bold text-ink-soft">{f.label}</span>
+                <span className="mb-1 block text-[13px] font-bold text-ink-soft">{f.label}</span>
                 {f.type === 'select' ? (
                   <select value={extra[f.key] ?? ''} onChange={(e) => setExtra({ ...extra, [f.key]: e.target.value })} className={inputCls}>
                     <option value="">—</option>
@@ -164,19 +164,19 @@ export default function ListingForm({
             ))}
             {cfg.dateLabel && (
               <label className="block">
-                <span className="mb-1 block text-xs font-bold text-ink-soft">{cfg.dateLabel}</span>
+                <span className="mb-1 block text-[13px] font-bold text-ink-soft">{cfg.dateLabel}</span>
                 <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={inputCls} />
               </label>
             )}
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-bold text-ink-soft">এলাকা (অন্তত জেলা)</span>
+            <span className="mb-1.5 block text-[13px] font-bold text-ink-soft">এলাকা (অন্তত জেলা)</span>
             <AreaFilter value={area} onChange={setArea} depth={cfg.depth} allLabel="বাছুন —" compact />
           </div>
 
           <label className="block">
-            <span className="mb-1 block text-xs font-bold text-ink-soft">{cfg.bodyLabel}</span>
+            <span className="mb-1 block text-[13px] font-bold text-ink-soft">{cfg.bodyLabel}</span>
             <textarea value={body} onChange={(e) => setBody(e.target.value)} rows={4} maxLength={3000} className={inputCls} />
           </label>
 
@@ -185,15 +185,15 @@ export default function ListingForm({
               // eslint-disable-next-line @next/next/no-img-element
               <img src={image} alt="" className="aspect-[16/10] w-40 rounded-xl border border-line object-cover" />
             ) : (
-              <span className="flex aspect-[16/10] w-40 items-center justify-center rounded-xl border border-dashed border-line text-xs text-ink-soft">ছবি নেই</span>
+              <span className="flex aspect-[16/10] w-40 items-center justify-center rounded-xl border border-dashed border-line text-[13px] text-ink-soft">ছবি নেই</span>
             )}
             <div className="flex flex-col gap-2">
-              <label className="cursor-pointer rounded-xl border border-brand/40 px-3 py-1.5 text-xs font-bold text-brand hover:bg-brand/10">
+              <label className="cursor-pointer rounded-xl border border-brand/40 px-3 py-1.5 text-[13px] font-bold text-brand hover:bg-brand/10">
                 {uploading ? 'আপলোড হচ্ছে…' : image ? 'ছবি বদলান' : '📷 ছবি দিন'}
                 <input type="file" accept="image/png,image/jpeg,image/webp" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
               </label>
               {image && (
-                <button type="button" onClick={() => setImage('')} className="rounded-xl px-3 py-1.5 text-xs font-bold text-red-500 hover:bg-red-500/10">
+                <button type="button" onClick={() => setImage('')} className="rounded-xl px-3 py-1.5 text-[13px] font-bold text-[color:var(--chip-red-tx)] hover:bg-red-500/10">
                   ছবি সরান
                 </button>
               )}
@@ -201,11 +201,11 @@ export default function ListingForm({
           </div>
 
           <label className="block">
-            <span className="mb-1 block text-xs font-bold text-ink-soft">{cfg.linkLabel}</span>
+            <span className="mb-1 block text-[13px] font-bold text-ink-soft">{cfg.linkLabel}</span>
             <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" className={inputCls} />
           </label>
 
-          {msg && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-600">{msg}</p>}
+          {msg && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-[color:var(--chip-red-tx)]">{msg}</p>}
 
           <div className="flex gap-2">
             <button type="button" onClick={save} disabled={busy || uploading} className="btn-gradient min-h-11 flex-1 rounded-xl px-5 text-sm font-bold text-white disabled:opacity-60" data-testid="listing-save">

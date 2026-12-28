@@ -59,11 +59,11 @@ export default function ContactEditor({
     <div className="min-w-0 rounded-2xl bg-overlay p-4" data-testid={`contact-${kind}`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold text-ink-soft">{isPhone ? 'মোবাইল নম্বর' : 'ইমেইল'}</p>
+          <p className="text-xs font-semibold text-ink-soft">{isPhone ? 'মোবাইল নম্বর' : 'ইমেইল'}</p>
           <p className="mt-0.5 truncate font-bold text-ink" dir="ltr" style={{ textAlign: 'left' }}>
             {current || '—'}
           </p>
-          <p className="mt-1 text-xs">
+          <p className="mt-1 text-[13px]">
             {!current ? (
               <span className="text-ink-soft">যোগ করা হয়নি</span>
             ) : verified ? (
@@ -94,7 +94,7 @@ export default function ContactEditor({
         <div className="mt-3 border-t border-line pt-3">
           {!sent ? (
             <>
-              <label className="mb-1.5 block text-xs font-bold text-ink-soft">
+              <label className="mb-1.5 block text-[13px] font-bold text-ink-soft">
                 {isPhone ? (current && verified ? 'নতুন মোবাইল নম্বর' : 'মোবাইল নম্বর') : current && verified ? 'নতুন ইমেইল' : 'ইমেইল'}
               </label>
               <div className="flex gap-2">
@@ -117,11 +117,11 @@ export default function ContactEditor({
                   {busy ? '...' : 'কোড পাঠান'}
                 </button>
               </div>
-              <p className="mt-1.5 text-xs text-ink-soft">
+              <p className="mt-1.5 text-[13px] text-ink-soft">
                 {isPhone ? 'নতুন নম্বরে SMS-এ ৬ সংখ্যার কোড যাবে।' : 'নতুন ইমেইলে ৬ সংখ্যার কোড যাবে।'} কোড মিললেই সেভ হবে।
               </p>
               {error && <p className="mt-2 text-sm font-semibold text-red-500">{error}</p>}
-              <button type="button" onClick={close} className="mt-2 min-h-10 w-full text-sm font-bold text-ink-soft">
+              <button type="button" onClick={close} className="mt-2 min-h-11 w-full text-sm font-bold text-ink-soft">
                 বাতিল
               </button>
             </>

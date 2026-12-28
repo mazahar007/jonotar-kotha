@@ -79,7 +79,7 @@ export default function RoadPager({ roads, perPage = 2 }: { roads: Road[]; perPa
   return (
     <div
       ref={boxRef}
-      className="flex h-full flex-1 flex-col gap-4 rounded-3xl border border-line bg-surface py-4 sm:py-5"
+      className="jk-card flex h-full flex-1 flex-col gap-4 py-4 sm:py-5"
       role="region"
       aria-roledescription="carousel"
       aria-label="রোড ও মোড়ের অবস্থা"
@@ -170,7 +170,7 @@ export default function RoadPager({ roads, perPage = 2 }: { roads: Road[]; perPa
               </button>
             ))}
           </div>
-          <span className="hidden shrink-0 text-xs text-ink-soft xl:inline">স্ক্রল বা ড্র্যাগ করুন</span>
+          <span className="hidden shrink-0 text-[13px] text-ink-soft xl:inline">স্ক্রল বা ড্র্যাগ করুন</span>
         </div>
       )}
     </div>

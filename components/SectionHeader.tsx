@@ -41,24 +41,24 @@ export default function SectionHeader({
     const head = words.join(' ');
     const long = title.length > 34;
     return (
-      <div className={`pb-1 pt-2 sm:pb-2 sm:pt-4 lg:pt-8 ${className}`}>
-        <div className="flex flex-col gap-4 sm:gap-5 lg:flex-row lg:items-end lg:justify-between">
+      <div className={`pb-1 ${className}`}>
+        <div className="flex flex-col gap-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-6">
           <div className="min-w-0">
-            {/* phones: icon beside a smaller title, so the content starts higher */}
-            <div className="flex items-center gap-3 sm:block">
-              <span className={`inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl sm:mb-5 sm:h-12 sm:w-12 ${tileClassName}`}>
+            {/* icon beside the title at every width, so the list itself starts higher */}
+            <div className="flex items-center gap-3 sm:gap-4">
+              <span className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl sm:h-14 sm:w-14 ${tileClassName}`}>
                 {icon}
               </span>
               <h1
                 className={`min-w-0 font-bold tracking-tight text-ink ${
-                  long ? 'text-xl leading-[var(--head-lh)] sm:text-4xl' : 'text-[1.75rem] leading-[var(--head-lh)] sm:text-5xl'
+                  long ? 'text-xl leading-[var(--head-lh)] sm:text-3xl' : 'text-[1.75rem] leading-[var(--head-lh)] sm:text-[2.6rem]'
                 }`}
               >
                 {head ? `${head} ` : null}
                 <span className="text-gradient">{tail}</span>
               </h1>
             </div>
-            {subtitle ? <p className="mt-2.5 max-w-2xl text-sm leading-relaxed text-ink-soft sm:mt-4 sm:text-base">{subtitle}</p> : null}
+            {subtitle ? <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-ink-soft sm:text-base">{subtitle}</p> : null}
           </div>
           {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
         </div>

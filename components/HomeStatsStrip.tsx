@@ -32,22 +32,18 @@ export default function HomeStatsStrip({
         {stats.map(({ value, unit, label, sub, Icon, tile, unitCls }, i) => (
           <div
             key={label}
-            className={`group flex flex-col items-center gap-y-3 px-4 text-center transition-colors duration-300 hover:bg-overlay sm:px-8 ${
-              grid ? 'justify-center py-6' : 'py-8'
-            } ${i % 2 === 1 ? 'border-l border-line' : ''} ${
-              i >= 2 ? (grid ? 'border-t border-line' : 'border-t border-line lg:border-t-0') : ''
-            } ${i === 2 && !grid ? 'lg:border-l' : ''}`}
+            className={`flex min-w-0 items-center gap-3 p-3.5 sm:p-5 ${i % 2 === 1 ? 'border-l border-line' : ''} ${i >= 2 ? (grid ? 'border-t border-line' : 'border-t border-line lg:border-t-0') : ''} ${i === 2 && !grid ? 'lg:border-l' : ''}`}
           >
-            <span className={`flex h-10 w-10 items-center justify-center rounded-xl transition-transform duration-300 group-hover:scale-110 ${tile}`}>
+            <span className={`hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl sm:flex ${tile}`}>
               <Icon className="h-5 w-5" />
             </span>
-            <div>
-              <dd className="text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+            <div className="min-w-0">
+              <dd className="text-2xl font-bold leading-tight text-ink sm:text-3xl">
                 {bnNum(value)}
-                <span className={`text-2xl sm:text-3xl ${unitCls}`}>{unit}</span>
+                <span className={`text-lg ${unitCls}`}>{unit}</span>
               </dd>
-              <dt className="mt-1 text-sm font-medium text-ink">{label}</dt>
-              <p className="mt-0.5 text-xs text-ink-soft">{sub}</p>
+              <dt className="text-sm font-semibold leading-snug text-ink">{label}</dt>
+              <p className="hidden text-[13px] text-ink-soft sm:block">{sub}</p>
             </div>
           </div>
         ))}

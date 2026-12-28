@@ -22,7 +22,7 @@ const KIND: Record<MapProp, { col: number; title: string; unit: string; source: 
 /** থ্রিডি না চললে একই তথ্যের সমতল মানচিত্র */
 function FlatMap({ values, max, sel, inside, onPick }: { values: Record<number, number>; max: number; sel: number | null; inside: Set<number> | null; onPick: (sid: number) => void }) {
   return (
-    <div className="flex justify-center rounded-3xl border border-line bg-surface p-4">
+    <div className="jk-card flex justify-center p-4">
       <svg viewBox="0 0 720 1010" className="h-[380px] sm:h-[460px]" role="group" aria-label="জেলার মানচিত্র">
         {districts.map((d) => {
           const f = Math.sqrt((values[d.sid] ?? 0) / max);
@@ -90,7 +90,7 @@ export default function HealthMap({
   const d = district != null ? C[district] : null;
 
   return (
-    <section className="mt-5 rounded-3xl border border-line bg-surface/60 p-3 sm:p-5" data-testid="health-map3d" aria-label={k.title}>
+    <section className="jk-card mt-5 p-3 sm:p-5" data-testid="health-map3d" aria-label={k.title}>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6">
         <div className="min-w-0">
           <h2 className="mb-1 text-lg font-bold leading-snug text-ink sm:text-xl">{k.title}</h2>
@@ -123,7 +123,7 @@ export default function HealthMap({
                   ))}
                 </dl>
               )}
-              <button type="button" onClick={() => onPick(null)} className="mt-3 min-h-10 text-sm font-bold text-brand underline underline-offset-2">
+              <button type="button" onClick={() => onPick(null)} className="mt-3 min-h-11 text-sm font-bold text-brand underline underline-offset-2">
                 সব জেলা দেখুন
               </button>
             </div>
@@ -149,7 +149,7 @@ export default function HealthMap({
           </ol>
         </div>
       </div>
-      <p className="mt-3 text-[11px] leading-relaxed text-ink-soft">{k.source} জেলার সীমানা: BBS/OCHA (CC BY-IGO)।</p>
+      <p className="mt-3 text-xs leading-relaxed text-ink-soft">{k.source} জেলার সীমানা: BBS/OCHA (CC BY-IGO)।</p>
     </section>
   );
 }
