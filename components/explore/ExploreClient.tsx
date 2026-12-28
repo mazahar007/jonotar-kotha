@@ -16,10 +16,10 @@ import {
   HOLIDAY_SOURCE,
   MONTHS,
   MONTHS_SHORT,
-  dayTrips,
   districtSeason,
   longBreaks,
   makePlan,
+  roomsOf,
   routeLink,
   seasonOf,
   suggest,
@@ -27,21 +27,17 @@ import {
   withinBudget,
   type Season,
 } from '@/lib/explore/plan';
+import { AIR_SRC, FLIGHTS, HARD_BOOKS, SEATS, TRAINS, TRAIN_SRC, isClosed, type Mode, type Seat } from '@/lib/explore/guide';
 import { bnNum } from '@/lib/time';
 import BookReader from './BookReader';
+import DayTrips from './DayTrips';
+import { Companions, Festivals, Offline, Split, Trails } from './Extras';
+import { A, BookRow, DistrictSelect, Num, Title, bnDate, card, chip, label, money } from './ui';
 import { shareText, useTrip } from './useTrip';
 
 const Library3D = dynamic(() => import('./Library3D'), { ssr: false });
 
-const money = (n: number) => `৳${bnNum(n.toLocaleString('en-IN'))}`;
-const bnDate = (d: string) => `${bnNum(Number(d.slice(8)))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
 const FILL: Record<Season, string> = { best: 'var(--teal)', ok: 'color-mix(in srgb, #3b82f6 32%, var(--surface2))', avoid: '#f59e0b' };
-const byName = [...DISTRICTS].sort((a, b) => a.name.localeCompare(b.name, 'bn'));
-
-const card = 'rounded-3xl border border-line bg-surface p-4 sm:p-6';
-const field = 'mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink';
-const label = 'block text-sm font-semibold text-ink-soft';
-
 /** ভ্রমণ পাঠাগার: the way into the 3D library, plus every tool as an ordinary page (works without 3D). */
 export default function ExploreClient() {
   const { prefs, setPrefs, saved, toggleSaved } = useTrip();
@@ -88,11 +84,16 @@ export default function ExploreClient() {
 
         <Hero onEnter={() => enter()} note={no3d} />
         <MonthMap month={month} onMonth={setMonth} district={district} onDistrict={setDistrict} onBook={setBook} />
+        <Companions month={month} prefs={prefs} setPrefs={setPrefs} onBook={setBook} />
         <Budget month={month} prefs={prefs} setPrefs={setPrefs} onDistrict={(d) => { setDistrict(d); document.getElementById('map')?.scrollIntoView({ behavior: 'smooth' }); }} />
-        <Planner month={month} district={district} onDistrict={setDistrict} days={prefs.days} onDays={(days) => setPrefs({ days })} saved={saved} onBook={setBook} />
-        <DayTrips month={month} from={prefs.from} onFrom={(from) => setPrefs({ from })} onBook={setBook} />
+        <Planner month={month} district={district} onDistrict={setDistrict} days={prefs.days} onDays={(days) => setPrefs({ days })} saved={saved} family={prefs.group === 'family'} onBook={setBook} />
+        <DayTrips month={month} from={prefs.from} onFrom={(from) => setPrefs({ from })} onBook={setBook} rest={in3d} />
+        <Festivals today={today} month={month} onBook={setBook} />
         <Holidays today={today} onBook={setBook} />
+        <Trails month={month} onBook={setBook} />
         <Catalogue month={month} saved={saved} onSave={toggleSaved} onBook={setBook} />
+        <Split />
+        <Offline saved={saved} />
         <Safety />
         <Sources />
       </main>
@@ -153,30 +154,6 @@ function Hero({ onEnter, note }: { onEnter(): void; note: string }) {
   );
 }
 
-function Title({ children, sub, id }: { children: React.ReactNode; sub?: React.ReactNode; id?: string }) {
-  return (
-    <header id={id} className="mb-4 scroll-mt-28">
-      <h2 className="text-2xl font-extrabold leading-snug sm:text-3xl">{children}</h2>
-      {sub && <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-ink-soft sm:text-base">{sub}</p>}
-    </header>
-  );
-}
-
-function BookRow({ p, onBook, right }: { p: Place; onBook(id: string): void; right?: React.ReactNode }) {
-  return (
-    <button type="button" onClick={() => onBook(p.id)} className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2 py-2 text-left transition hover:bg-overlay">
-      <span className="flex h-11 w-8 shrink-0 items-center justify-center rounded-[4px] text-base" style={{ background: KINDS[p.kind].color }} aria-hidden>
-        {KINDS[p.kind].emoji}
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-bold leading-snug">{p.name}</span>
-        <span className="block text-xs text-ink-soft">{whereOf(p)} · {KINDS[p.kind].name}</span>
-      </span>
-      {right && <span className="shrink-0 text-right text-sm font-bold">{right}</span>}
-    </button>
-  );
-}
-
 function MonthMap({ month, onMonth, district, onDistrict, onBook }: { month: number; onMonth(m: number): void; district: string; onDistrict(d: string): void; onBook(id: string): void }) {
   const d = DISTRICT[district];
   const paths = useMemo(() => DISTRICTS.map((x) => ({ id: x.id, name: x.name, path: x.rings.map((r) => `M${r.reduce((s, v, i) => s + (i ? (i % 2 ? ' ' : 'L') : '') + v, '')}Z`).join('') })), []);
@@ -226,7 +203,7 @@ function MonthMap({ month, onMonth, district, onDistrict, onBook }: { month: num
           <ul className="mt-2 divide-y divide-[var(--line)]">
             {list.map((p) => (
               <li key={p.id} className="py-1">
-                <BookRow p={p} onBook={onBook} right={seasonOf(p, month) === 'best' ? <span className="text-xs text-teal-glow">এখন ভালো</span> : undefined} />
+                <BookRow p={p} onBook={onBook} right={isClosed(p.id) ? <span className="text-xs" style={{ color: 'var(--chip-amber-tx)' }}>এখন বন্ধ</span> : seasonOf(p, month) === 'best' ? <span className="text-xs text-teal-glow">এখন ভালো</span> : undefined} />
               </li>
             ))}
           </ul>
@@ -237,55 +214,34 @@ function MonthMap({ month, onMonth, district, onDistrict, onBook }: { month: num
   );
 }
 
-function DistrictSelect({ value, onChange }: { value: string; onChange(v: string): void }) {
-  return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} className={field}>
-      {byName.map((d) => (
-        <option key={d.id} value={d.id}>{d.name}</option>
-      ))}
-    </select>
-  );
-}
-
-function Num({ text, value, min, max, step = 1, onChange }: { text: string; value: number; min: number; max: number; step?: number; onChange(n: number): void }) {
-  // free typing; the number is only taken when it is in range
-  const [t, setT] = useState(String(value));
-  useEffect(() => setT(String(value)), [value]);
-  return (
-    <label className={label}>
-      {text}
-      <input
-        type="number"
-        inputMode="numeric"
-        min={min}
-        max={max}
-        step={step}
-        value={t}
-        onChange={(e) => {
-          setT(e.target.value);
-          const n = Number(e.target.value);
-          if (e.target.value !== '' && n >= min && n <= max) onChange(Math.round(n));
-        }}
-        onBlur={() => setT(String(value))}
-        className={field}
-      />
-    </label>
-  );
-}
-
 type Prefs = ReturnType<typeof useTrip>['prefs'];
 function Budget({ month, prefs, setPrefs, onDistrict }: { month: number; prefs: Prefs; setPrefs(p: Partial<Prefs>): void; onDistrict(d: string): void }) {
   const [more, setMore] = useState(false);
   const rows = useMemo(() => withinBudget(prefs, month), [prefs, month]);
+  // does any train or flight we know start here?
+  const served = prefs.mode === 'bus' || (prefs.mode === 'train' ? TRAINS : FLIGHTS).some((r) => r.a === prefs.from || r.b === prefs.from);
   const show = more ? rows : rows.slice(0, 6);
   return (
     <section className="mt-14" aria-labelledby="budget">
-      <Title id="budget" sub="বাসভাড়া সরকারি হারে হিসাব হয়। থাকা আর খাওয়ার খরচ আপনি নিজের মতো বসান, আমরা যোগ করে দেখাই।">এই টাকায় কোথায় যাওয়া যায়</Title>
-      <div className={card}>
+      <Title id="budget" sub="বাস, ট্রেন না বিমান বেছে নিন। থাকা আর খাওয়ার খরচ আপনি নিজের মতো বসান, আমরা যোগ করে দেখাই।">এই টাকায় কোথায় যাওয়া যায়</Title>
+      <div className={card} data-testid="budget">
+        <div className="mb-4 flex flex-wrap items-end gap-3">
+          <div className="grid w-full grid-cols-3 gap-2 sm:w-auto" role="group" aria-label="কীভাবে যাবেন">
+            {([['bus', '🚌 বাস'], ['train', '🚆 ট্রেন'], ['air', '✈️ বিমান']] as [Mode, string][]).map(([k, t]) => (
+              <button key={k} type="button" onClick={() => setPrefs({ mode: k })} aria-pressed={prefs.mode === k} className={`min-h-12 whitespace-nowrap rounded-xl px-2 text-[15px] font-bold sm:px-5 sm:text-base ${prefs.mode === k ? 'btn-gradient' : 'border border-line'}`}>{t}</button>
+            ))}
+          </div>
+          {prefs.mode === 'train' && (
+            <div className="flex gap-2" role="group" aria-label="কোন আসন">
+              {(Object.keys(SEATS) as Seat[]).map((k) => <button key={k} type="button" onClick={() => setPrefs({ seat: k })} aria-pressed={prefs.seat === k} className={`min-h-12 rounded-xl px-4 text-sm font-bold ${prefs.seat === k ? 'border-2 border-brand bg-brand/10 text-brand' : 'border border-line'}`}>{SEATS[k]}</button>)}
+            </div>
+          )}
+          {prefs.mode === 'air' && <div className="w-full sm:w-72"><Num text="টিকিটের দাম নিজে বসান, এক দিকে (৳)" value={prefs.ticket} min={0} max={50000} step={100} onChange={(ticket) => setPrefs({ ticket })} /></div>}
+        </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <label className={label}>কোথা থেকে<DistrictSelect value={prefs.from} onChange={(from) => setPrefs({ from })} /></label>
           <Num text="মোট বাজেট (৳)" value={prefs.budget} min={500} max={1000000} step={500} onChange={(budget) => setPrefs({ budget })} />
-          <Num text="কতজন" value={prefs.people} min={1} max={40} onChange={(people) => setPrefs({ people })} />
+          <Num text="কতজন" value={prefs.people} min={1} max={40} onChange={(people) => setPrefs({ people, kids: Math.min(prefs.kids, people - 1) })} />
           <Num text="কত দিন" value={prefs.days} min={1} max={10} onChange={(days) => setPrefs({ days })} />
         </div>
         <details className="mt-4 rounded-2xl bg-overlay px-4 py-3">
@@ -295,9 +251,9 @@ function Budget({ month, prefs, setPrefs, onDistrict }: { month: number; prefs: 
             <Num text="খাওয়া, জনপ্রতি দিনে (৳)" value={prefs.food} min={0} max={10000} step={50} onChange={(food) => setPrefs({ food })} />
             <Num text="লোকাল ঘোরা, জনপ্রতি দিনে (৳)" value={prefs.local} min={0} max={10000} step={50} onChange={(local) => setPrefs({ local })} />
           </div>
-          <p className="mt-2 text-xs text-ink-soft">এগুলো কোনো হোটেল বা রেস্তোরাঁর আসল দাম নয়, শুরুর জন্য ধরা সংখ্যা। দুইজনে এক রুম ধরা।</p>
+          <p className="mt-2 text-xs text-ink-soft">এগুলো কোনো হোটেল বা রেস্তোরাঁর আসল দাম নয়, শুরুর জন্য ধরা সংখ্যা। এখন {bnNum(roomsOf(prefs))}টা রুম ধরা, ওপরে কার সঙ্গে যাচ্ছেন বদলালে এটা বদলায়।</p>
         </details>
-        <p className="mt-5 text-base font-extrabold" role="status">{rows.length ? `${bnNum(rows.length)}টি জেলা এই বাজেটে আসে` : 'এই বাজেটে কোনো জেলা আসছে না। দিন বা লোক কমিয়ে দেখুন।'}</p>
+        <p className="mt-5 text-base font-extrabold" role="status">{rows.length ? `${bnNum(rows.length)}টি জেলা এই বাজেটে আসে` : served ? 'এই বাজেটে কোনো জেলা আসছে না। দিন বা লোক কমিয়ে দেখুন।' : `${DISTRICT[prefs.from].name} থেকে ${prefs.mode === 'train' ? 'ট্রেনের' : 'বিমানের'} প্রকাশিত ভাড়া আমাদের কাছে নেই। ঢাকা থেকে দেখুন, বা বাস বাছুন।`}</p>
         <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {show.map(({ d, cost, season }) => (
             <li key={d.id}>
@@ -308,10 +264,10 @@ function Budget({ month, prefs, setPrefs, onDistrict }: { month: number; prefs: 
                 </span>
                 <span className="mt-1 block text-sm leading-snug text-ink-soft">{placesOf(d.id).slice(0, 2).map((p) => p.name).join(', ')}</span>
                 <span className="mt-2 block text-xs text-ink-soft">
-                  বাস {money(cost.bus)} · থাকা {money(cost.stay)} · খাওয়া {money(cost.food)} · ঘোরা {money(cost.local)}
+                  {{ bus: 'বাস', train: 'ট্রেন', air: 'বিমান' }[prefs.mode]} {money(cost.ride)} · থাকা {money(cost.stay)} · খাওয়া {money(cost.food)} · ঘোরা {money(cost.local)}
                 </span>
                 <span className="mt-1 block text-xs font-semibold">
-                  {cost.trip.known ? '' : 'আনুমানিক '}{bnNum(cost.trip.km)} কিমি{season === 'best' ? <span className="text-teal-glow"> · এই মাসে ভালো</span> : season === 'avoid' ? <span style={{ color: 'var(--chip-amber-tx)' }}> · এই মাসে এড়ানো ভালো</span> : null}
+                  {cost.end ? `${cost.end} পর্যন্ত` : `${cost.trip.known ? '' : 'আনুমানিক '}${bnNum(cost.trip.km)} কিমি`}{season === 'best' ? <span className="text-teal-glow"> · এই মাসে ভালো</span> : season === 'avoid' ? <span style={{ color: 'var(--chip-amber-tx)' }}> · এই মাসে এড়ানো ভালো</span> : null}
                 </span>
               </button>
             </li>
@@ -320,23 +276,33 @@ function Budget({ month, prefs, setPrefs, onDistrict }: { month: number; prefs: 
         {rows.length > 6 && (
           <button type="button" onClick={() => setMore(!more)} className="mt-4 min-h-11 rounded-full border border-line px-5 text-sm font-bold">{more ? 'কম দেখান' : `বাকি ${bnNum(rows.length - 6)}টি দেখান`}</button>
         )}
-        <p className="mt-4 text-xs leading-relaxed text-ink-soft">
+        {prefs.mode === 'bus' && (<p className="mt-4 text-xs leading-relaxed text-ink-soft">
           বাসভাড়া যাওয়া-আসা, ৪০ সিটের নন-এসি বাসের হারে (কিলোমিটারে {bnNum(FARE.seat40.toFixed(2))} টাকা)। ৫১ সিটের বাসে হার {bnNum(FARE.seat51.toFixed(2))} টাকা, {FARE_DATE} থেকে চালু। {' '}
           <a href={FARE_SOURCE} target="_blank" rel="noreferrer" className="underline">ভাড়ার খবর</a>। কয়েকটা রুটের দূরত্ব বিআরটিএর তালিকার, বাকিগুলো মানচিত্র থেকে আনুমানিক। টোল, ফেরি আর লঞ্চ ধরা নেই।
-        </p>
+        </p>)}
+        {prefs.mode === 'train' && (
+          <p className="mt-4 text-xs leading-relaxed text-ink-soft">
+            আন্তনগর ট্রেনের প্রকাশিত ভাড়া, যাওয়া-আসা, অনলাইন চার্জ ছাড়া। চট্টগ্রাম, কক্সবাজার, সিলেট আর জামালপুরের ভাড়া ২০ ডিসেম্বর ২০২৫ থেকে, বাকিগুলো ৪ মে ২০২৪ থেকে চালু। এরপর বদলেছে এমন খবর পাইনি। যেসব পথের ভাড়া জানি না সেগুলো দেখাইনি, আর এক শহরে কয়েক পথের ট্রেনে ভাড়া আলাদা হতে পারে। উৎস: <A s={TRAIN_SRC[0]} />, <A s={TRAIN_SRC[1]} />। টিকিট কাটার আগে রেলওয়ের সাইটে মিলিয়ে নিন।
+          </p>
+        )}
+        {prefs.mode === 'air' && (
+          <p className="mt-4 text-xs leading-relaxed text-ink-soft">
+            {prefs.ticket ? 'আপনার বসানো টিকিটের দাম দিয়ে হিসাব, যাওয়া-আসা।' : 'শুরুর হিসাব নভোএয়ারের ২৫ মার্চ ২০২৬-এর ভাড়া দিয়ে, যাওয়া-আসা।'} বিমানভাড়া রোজ বদলায়, তাই এখনকার দাম দেখে ওপরে বসান। যশোর আর রাজশাহীর ভাড়া পাইনি, নিজে দাম বসালে ওগুলোও আসবে। উৎস: <A s={AIR_SRC} />।
+          </p>
+        )}
       </div>
     </section>
   );
 }
 
-function Planner({ month, district, onDistrict, days, onDays, saved, onBook }: { month: number; district: string; onDistrict(d: string): void; days: number; onDays(n: number): void; saved: string[]; onBook(id: string): void }) {
+function Planner({ month, district, onDistrict, days, onDays, saved, family, onBook }: { month: number; district: string; onDistrict(d: string): void; days: number; onDays(n: number): void; saved: string[]; family: boolean; onBook(id: string): void }) {
   const [mine, setMine] = useState(false);
   const [skip, setSkip] = useState<string[]>([]);
   const [msg, setMsg] = useState('');
   useEffect(() => setSkip([]), [district, mine]);
   const useMine = mine && saved.length > 0;
   const n = Math.min(5, days);
-  const plan = useMemo(() => makePlan(district, n, month, useMine ? saved : [], skip), [district, n, month, useMine, saved, skip]);
+  const plan = useMemo(() => makePlan(district, n, month, useMine ? saved : [], family ? [...skip, ...HARD_BOOKS] : skip), [district, n, month, useMine, saved, skip, family]);
   const d = DISTRICT[district];
   const share = async () => {
     const text = [`${d.name}: ${bnNum(plan.days.length)} দিনের ভ্রমণ প্ল্যান`, ...plan.days.map((x, i) => `দিন ${bnNum(i + 1)}: ${x.stops.map((s) => s.p.name).join(' → ')}`)].join('\n');
@@ -388,25 +354,7 @@ function Planner({ month, district, onDistrict, days, onDays, saved, onBook }: {
           {plan.left.length > 0 && <p className="text-sm text-ink-soft">সময়ে কুলায়নি: {plan.left.slice(0, 4).map((p) => p.name).join(', ')}{plan.left.length > 4 ? ' …' : ''}</p>}
           <span role="status" className="text-sm font-semibold text-teal-glow">{msg}</span>
         </div>
-        <p className="mt-3 text-xs text-ink-soft">দূরত্ব আনুমানিক, আর দিনে প্রায় ৮ ঘণ্টা ঘোরা ধরে ভাগ করা। খোলার সময় আর ছুটির দিন যাওয়ার আগে জেনে নিন।</p>
-      </div>
-    </section>
-  );
-}
-
-function DayTrips({ month, from, onFrom, onBook }: { month: number; from: string; onFrom(d: string): void; onBook(id: string): void }) {
-  const rows = useMemo(() => dayTrips(from, month).slice(0, 9), [from, month]);
-  return (
-    <section className="mt-14" aria-labelledby="day">
-      <Title id="day" sub="সকালে গিয়ে রাতে ফেরা যায়, আপনার জেলা থেকে সড়কে আনুমানিক ৮০ কিলোমিটারের মধ্যে।">এক দিনে ঘুরে আসুন</Title>
-      <div className={card}>
-        <label className={`${label} max-w-xs`}>আপনার জেলা<DistrictSelect value={from} onChange={onFrom} /></label>
-        <ul className="mt-3 grid gap-x-6 sm:grid-cols-2 lg:grid-cols-3">
-          {rows.map(({ p, trip }) => (
-            <li key={p.id}><BookRow p={p} onBook={onBook} right={<><span className="block">{trip.km < 8 ? 'শহরের কাছে' : `${bnNum(trip.km)} কিমি`}</span>{trip.km >= 8 && <span className="block text-xs font-semibold text-ink-soft">যাওয়া-আসা {money(trip.high * 2)}</span>}</>} /></li>
-          ))}
-        </ul>
-        {!rows.length && <p className="mt-3 text-sm text-ink-soft">এত কাছে আমাদের তালিকায় কিছু নেই।</p>}
+        <p className="mt-3 text-xs text-ink-soft">দূরত্ব আনুমানিক, আর দিনে প্রায় ৮ ঘণ্টা ঘোরা ধরে ভাগ করা। খোলার সময় আর ছুটির দিন যাওয়ার আগে জেনে নিন।{family && ' পরিবারের প্ল্যানে কঠিন ট্রেইল রাখা হয়নি।'} যেখানে এখন পর্যটক যাওয়া বন্ধ, সেগুলো প্ল্যানে আসে না।</p>
       </div>
     </section>
   );
@@ -448,7 +396,6 @@ function Catalogue({ month, saved, onSave, onBook }: { month: number; saved: str
     const s = q.trim().toLowerCase();
     return PLACES.filter((p) => (!kind || p.kind === kind) && (!mine || saved.includes(p.id)) && (!s || `${p.name} ${whereOf(p)} ${KINDS[p.kind].name}`.toLowerCase().includes(s)));
   }, [q, kind, mine, saved]);
-  const chip = (on: boolean) => `min-h-11 shrink-0 rounded-full px-4 text-sm font-bold ${on ? 'btn-gradient' : 'border border-line bg-surface'}`;
   return (
     <section className="mt-14" aria-labelledby="books">
       <Title id="books" sub="থ্রিডি ছাড়াই সব বই, একই লেখা আর ছবি।">সব বইয়ের তালিকা</Title>
@@ -468,7 +415,7 @@ function Catalogue({ month, saved, onSave, onBook }: { month: number; saved: str
             <div className="flex min-w-0 flex-1 flex-col p-4">
               <button type="button" onClick={() => onBook(p.id)} className="text-left">
                 <span className="block text-lg font-extrabold leading-snug">{p.name}</span>
-                <span className="block text-xs text-ink-soft">{whereOf(p)}{seasonOf(p, month) === 'best' ? <span className="font-bold text-teal-glow"> · এই মাসে ভালো</span> : ''}</span>
+                <span className="block text-xs text-ink-soft">{whereOf(p)}{isClosed(p.id) ? <span className="font-bold" style={{ color: 'var(--chip-amber-tx)' }}> · এখন বন্ধ</span> : seasonOf(p, month) === 'best' ? <span className="font-bold text-teal-glow"> · এই মাসে ভালো</span> : ''}</span>
                 <span className="mt-2 block text-sm leading-relaxed">{p.about}</span>
               </button>
               <div className="mt-auto flex gap-2 pt-3">
@@ -534,6 +481,8 @@ function Sources() {
         <li>জেলার সীমানা: {a('https://data.humdata.org/dataset/cod-ab-bgd', 'বাংলাদেশ পরিসংখ্যান ব্যুরো ও OCHA')} (CC BY-IGO), সহজ করে আঁকা।</li>
         <li>বাসভাড়া: সরকারি কিলোমিটার-হার, {FARE_DATE} থেকে চালু। {a(FARE_SOURCE, 'বিডিনিউজ২৪')}।</li>
         <li>ছুটি: ২০২৭ সালের সরকারি তালিকা। {a(HOLIDAY_SOURCE, 'যুগান্তর')}।</li>
+        <li>ট্রেনভাড়া: <A s={TRAIN_SRC[0]} />, <A s={TRAIN_SRC[1]} />। বিমানভাড়া: <A s={AIR_SRC} />।</li>
+        <li>উৎসব, ট্রেইল আর ভ্রমণের নিষেধাজ্ঞা: প্রতিটার নিচে আলাদা উৎস দেওয়া। পূর্ণিমার কয়েকটা তারিখ আমাদের হিসাব।</li>
         <li>ট্যুরিস্ট পুলিশের নম্বর: {a('https://bangladeshmonitor.com.bd/en/bangladesh-tourist-police-launches-247-helpline-for-travellers', 'বাংলাদেশ মনিটর')}।</li>
         <li>ছোট পরিচিতি, মাসের নিয়ম আর থ্রিডি ঘর: জনতার কথার নিজের তৈরি।</li>
       </ul>

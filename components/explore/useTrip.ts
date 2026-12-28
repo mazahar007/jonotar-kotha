@@ -6,14 +6,14 @@ import { DEFAULT_PREFS, type TripPrefs } from '@/lib/explore/plan';
 
 const PREFS = 'jk_explore_trip';
 const SAVED = 'jk_explore_saved';
-const read = (k: string): unknown => {
+export const read = (k: string): unknown => {
   try {
     return JSON.parse(localStorage.getItem(k) ?? 'null');
   } catch {
     return null;
   }
 };
-const write = (k: string, v: unknown) => {
+export const write = (k: string, v: unknown) => {
   try {
     localStorage.setItem(k, JSON.stringify(v));
   } catch {
@@ -29,8 +29,12 @@ export function useTrip() {
     const p = read(PREFS) as Partial<TripPrefs> | null;
     if (p && typeof p === 'object') {
       const n = { ...DEFAULT_PREFS };
-      for (const k of ['people', 'days', 'budget', 'room', 'food', 'local'] as const) if (typeof p[k] === 'number' && p[k]! >= 0) n[k] = p[k]!;
+      for (const k of ['people', 'days', 'budget', 'room', 'food', 'local', 'ticket', 'kids', 'share'] as const) if (typeof p[k] === 'number' && p[k]! >= 0) n[k] = p[k]!;
       if (typeof p.from === 'string' && DISTRICT[p.from]) n.from = p.from;
+      if (p.mode === 'train' || p.mode === 'air') n.mode = p.mode;
+      if (p.seat === 'snigdha') n.seat = p.seat;
+      if (p.group === 'solo' || p.group === 'family') n.group = p.group;
+      n.kids = Math.min(n.kids, n.people - 1);
       setP(n);
     }
     const s = read(SAVED);

@@ -68,6 +68,17 @@ const cache = new Map<string, Article | null>();
 /** null = Wikipedia has no fitting article; throws when it can't be reached. */
 export async function readArticle(p: Place, signal?: AbortSignal): Promise<Article | null> {
   if (cache.has(p.id)) return cache.get(p.id)!;
+  try {
+    return await fetchArticle(p, signal);
+  } catch (e) {
+    // no internet: a copy the visitor kept for the road
+    const kept = signal?.aborted ? null : await keptArticle(p.id);
+    if (kept) return kept;
+    throw e;
+  }
+}
+
+async function fetchArticle(p: Place, signal?: AbortSignal): Promise<Article | null> {
   let pg: Page | undefined = (await call({ ...PROPS, titles: p.wiki, redirects: '1' }, signal)).query?.pages?.[0];
   if (!fits(pg, p)) {
     // renamed article: look for the name, only among articles around the same spot
@@ -94,4 +105,37 @@ export async function readArticle(p: Place, signal?: AbortSignal): Promise<Artic
   }
   cache.set(p.id, art);
   return art;
+}
+
+/* ------------------------------ copies for the road ------------------------------ */
+
+const KEPT = 'jk-travel-books';
+const key = (id: string, what: 'text' | 'photo') => `/travel/explore/kept/${id}/${what}`;
+
+/** Keep a book's text and photo (with its credits) in this browser. false = nothing to keep. */
+export async function keepArticle(p: Place): Promise<boolean> {
+  const a = await readArticle(p);
+  if (!a) return false;
+  const c = await caches.open(KEPT);
+  await c.put(key(p.id, 'text'), Response.json(a));
+  // blob: = it came from the kept copy itself
+  if (a.photo && !a.photo.src.startsWith('blob:')) {
+    const r = await fetch(a.photo.src).catch(() => null);
+    if (r?.ok) await c.put(key(p.id, 'photo'), r);
+  }
+  return true;
+}
+
+async function keptArticle(id: string): Promise<Article | null> {
+  try {
+    const c = await caches.open(KEPT);
+    const r = await c.match(key(id, 'text'));
+    if (!r) return null;
+    const a = (await r.json()) as Article;
+    const photo = a.photo && (await c.match(key(id, 'photo')));
+    if (a.photo) a.photo = photo ? { ...a.photo, src: URL.createObjectURL(await photo.blob()) } : null;
+    return a;
+  } catch {
+    return null;
+  }
 }

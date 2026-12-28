@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { KINDS, PLACE, mapLink, whereOf, type Place, DISTRICT } from '@/lib/explore/data';
 import { MONTHS_SHORT, busTrip, nearby, seasonOf, seasonWhy, type TripPrefs } from '@/lib/explore/plan';
 import { readArticle, type Article } from '@/lib/explore/wiki';
+import { NOTICE } from '@/lib/explore/guide';
 import { bnNum } from '@/lib/time';
 import { shareText } from './useTrip';
 
@@ -109,6 +110,13 @@ export default function BookReader({
           </p>
           <h2 className="mt-1 pr-14 text-2xl font-extrabold leading-snug sm:text-3xl">{p.name}</h2>
           <p className="mt-3 text-base leading-relaxed">{p.about}</p>
+
+          {NOTICE[p.id] && (
+            <p role="note" className="mt-3 rounded-2xl px-4 py-3 text-sm font-semibold leading-relaxed" style={NOTICE[p.id].level === 'info' ? { background: 'var(--overlay-strong)' } : { background: 'var(--chip-amber-bg)', color: 'var(--chip-amber-tx)' }}>
+              {NOTICE[p.id].level === 'closed' && <strong>এখন বন্ধ। </strong>}
+              {NOTICE[p.id].text} <a href={NOTICE[p.id].src.url} target="_blank" rel="noreferrer" className="underline">{NOTICE[p.id].src.t}</a>
+            </p>
+          )}
 
           <div className="mt-4 flex flex-wrap gap-2">
             <button type="button" onClick={() => onSave(p.id)} aria-pressed={saved} className={`min-h-11 rounded-full px-4 text-sm font-bold ${saved ? 'btn-gradient' : 'border border-line bg-surface'}`}>

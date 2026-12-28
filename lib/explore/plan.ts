@@ -1,3 +1,4 @@
+import { flightOf, isClosed, trainOf, type Group, type Mode, type Seat } from './guide';
 import { DISTRICT, DISTRICTS, PLACES, type District, type Kind, type Place } from './data';
 
 /* ------------------------------ months ------------------------------ */
@@ -64,7 +65,7 @@ export function airKm(a: LL, b: LL): number {
  * Road ÷ straight line: the median of 13 routes whose road distance BRTA has published
  * (1.03 to 1.58), so an estimate can be off by a fifth or so.
  */
-const ROAD = 1.29;
+export const ROAD = 1.29;
 export const roadKm = (a: LL, b: LL) => airKm(a, b) * ROAD;
 
 /** Road distances from BRTA's fare lists (Prothom Alo, 25 Apr and 24 Sep 2026). */
@@ -114,24 +115,57 @@ export interface TripPrefs {
   room: number;
   food: number;
   local: number;
+  mode: Mode;
+  seat: Seat;
+  /** the visitor's own one-way air ticket price; 0 = use the published one */
+  ticket: number;
+  group: Group;
+  /** of `people`, how many are children (family only) */
+  kids: number;
+  /** friends sharing one room */
+  share: number;
 }
 /** Starting guesses only, not collected prices; the page says so and lets the visitor change them. */
-export const DEFAULT_PREFS: TripPrefs = { from: 'dhaka', people: 2, days: 3, budget: 10000, room: 1000, food: 450, local: 250 };
+export const DEFAULT_PREFS: TripPrefs = { from: 'dhaka', people: 2, days: 3, budget: 10000, room: 1000, food: 450, local: 250, mode: 'bus', seat: 'chair', ticket: 0, group: 'friends', kids: 0, share: 2 };
+
+/** Rooms: two adults to a room, and up to two children with them; friends share as they choose. */
+export function roomsOf(pr: TripPrefs): number {
+  if (pr.group === 'friends') return Math.ceil(pr.people / Math.max(1, pr.share));
+  if (pr.group === 'solo') return pr.people;
+  const kids = Math.min(pr.kids, pr.people - 1);
+  return Math.max(Math.ceil((pr.people - kids) / 2), Math.ceil(kids / 2));
+}
+
+/** One-way ticket per person, or null when that way of travel doesn't reach there (or we know no fare). */
+export function ticketOf(pr: TripPrefs, to: string): { one: number; end: string } | null {
+  if (pr.mode === 'train') {
+    const t = trainOf(pr.from, to);
+    return t ? { one: t[pr.seat], end: t.end } : null;
+  }
+  const f = flightOf(pr.from, to);
+  const one = f && (pr.ticket || f.fare);
+  return f && one ? { one, end: f.end } : null;
+}
 
 export function costOf(pr: TripPrefs, to: District) {
   const same = pr.from === to.id;
   const trip = busTrip(DISTRICT[pr.from], to);
-  const bus = same ? 0 : trip.high * 2 * pr.people;
-  const stay = Math.ceil(pr.people / 2) * Math.max(0, pr.days - 1) * pr.room;
-  const food = pr.people * pr.days * pr.food;
+  const tk = pr.mode === 'bus' || same ? null : ticketOf(pr, to.id);
+  const reach = same || pr.mode === 'bus' || !!tk;
+  const ride = same ? 0 : (tk ? tk.one : trip.high) * 2 * pr.people;
+  const kids = pr.group === 'family' ? Math.min(pr.kids, pr.people - 1) : 0;
+  const rooms = roomsOf(pr);
+  const stay = rooms * Math.max(0, pr.days - 1) * pr.room;
+  // a child's meals are counted as half
+  const food = Math.round((pr.people - kids / 2) * pr.days * pr.food);
   const local = pr.people * pr.days * pr.local;
-  return { trip, bus, stay, food, local, total: bus + stay + food + local };
+  return { trip, reach, end: tk?.end ?? '', ride, rooms, stay, food, local, total: ride + stay + food + local };
 }
 
 /** Districts the budget covers: this month's best first, then the ones with more to see. */
 export function withinBudget(pr: TripPrefs, month: number) {
   return DISTRICTS.map((d) => ({ d, cost: costOf(pr, d), season: districtSeason(d.id, month), n: PLACES.filter((p) => p.d === d.id).length }))
-    .filter((x) => x.cost.total <= pr.budget && x.d.id !== pr.from)
+    .filter((x) => x.cost.reach && x.cost.total <= pr.budget && x.d.id !== pr.from)
     .sort((a, b) => rank[b.season] - rank[a.season] || b.n - a.n || a.cost.total - b.cost.total);
 }
 const rank: Record<Season, number> = { best: 2, ok: 1, avoid: 0 };
@@ -139,7 +173,7 @@ const rank: Record<Season, number> = { best: 2, ok: 1, avoid: 0 };
 /** Places near enough to go in the morning and be back by night. */
 export function dayTrips(from: string, month: number, maxKm = 80) {
   const o = DISTRICT[from];
-  return PLACES.filter((p) => p.kind !== 'island' && p.id !== 'katka')
+  return PLACES.filter((p) => p.kind !== 'island' && p.id !== 'katka' && !isClosed(p.id))
     .map((p) => ({ p, trip: busTrip(o, { lat: p.lat, lng: p.lng }), season: seasonOf(p, month) }))
     .filter((x) => x.trip.km <= maxKm && x.season !== 'avoid')
     .sort((a, b) => a.trip.km - b.trip.km);
@@ -165,7 +199,7 @@ export function makePlan(districtId: string, days: number, month: number, picked
   const home = DISTRICT[districtId];
   const own = PLACES.filter((p) => picked.includes(p.id));
   const pool = (own.length ? own : PLACES.filter((p) => p.d === districtId || (airKm(home, p) < 40 && p.kind !== 'island')))
-    .filter((p) => !skip.includes(p.id) && (own.length > 0 || seasonOf(p, month) !== 'avoid'));
+    .filter((p) => !skip.includes(p.id) && !isClosed(p.id) && (own.length > 0 || seasonOf(p, month) !== 'avoid'));
   const out: PlanDay[] = [];
   const left = [...pool];
   for (let i = 0; i < days && left.length; i++) {
@@ -255,7 +289,54 @@ export function longBreaks(today = todayDhaka()): LongBreak[] {
 /** Well-known places first, for suggestions of a few. */
 const FEATURED = ['coxs-bazar-beach', 'sajek', 'srimangal-tea', 'kuakata', 'nilachol', 'jaflong', 'ratargul', 'tanguar-haor', 'paharpur', 'kaptai-lake', 'sixty-dome-mosque', 'bichnakandi', 'mahasthangarh', 'nikli-haor', 'khoiyachora', 'madhabkunda', 'lawachara', 'kantajew-temple', 'panam-city', 'birishiri', 'tetulia', 'floating-guava-market'];
 export function suggest(month: number, n = 4, skip = 0) {
-  const all = FEATURED.map((id) => PLACES.find((p) => p.id === id)!).filter((p) => p && seasonOf(p, month) === 'best');
+  const all = FEATURED.map((id) => PLACES.find((p) => p.id === id)!).filter((p) => p && !isClosed(p.id) && seasonOf(p, month) === 'best');
   // skip: start further down the list, so neighbouring holidays don't repeat the same three
   return all.length <= n ? all : Array.from({ length: n }, (_, i) => all[(skip + i) % all.length]);
+}
+
+/** Places that suit a kind of company this month, well-known ones first, at most two of a kind. */
+export function forGroup(kinds: Kind[], month: number, leave: string[] = [], n = 6) {
+  const rank = (p: Place) => (FEATURED.includes(p.id) ? FEATURED.indexOf(p.id) : 99);
+  const count: Partial<Record<Kind, number>> = {};
+  return PLACES.filter((p) => kinds.includes(p.kind) && !isClosed(p.id) && !leave.includes(p.id) && seasonOf(p, month) !== 'avoid')
+    .sort((a, b) => Number(seasonOf(b, month) === 'best') - Number(seasonOf(a, month) === 'best') || rank(a) - rank(b) || kinds.indexOf(a.kind) - kinds.indexOf(b.kind))
+    .filter((p) => (count[p.kind] = (count[p.kind] ?? 0) + 1) <= 2)
+    .slice(0, n);
+}
+
+/* ------------------------------ splitting costs ------------------------------ */
+
+export interface Spend {
+  id: number;
+  what: string;
+  amount: number;
+  /** index of who paid, and of everyone it was for */
+  by: number;
+  who: number[];
+}
+/** Whole-taka shares: any taka left over goes to the first people, so the sum always matches. */
+export function balances(n: number, list: Spend[]): number[] {
+  const out = Array<number>(n).fill(0);
+  for (const s of list) {
+    if (!s.who.length) continue;
+    out[s.by] += s.amount;
+    const each = Math.floor(s.amount / s.who.length);
+    let rest = s.amount - each * s.who.length;
+    for (const w of s.who) out[w] -= each + (rest-- > 0 ? 1 : 0);
+  }
+  return out;
+}
+/** Who pays whom: the largest debt to the largest credit until nothing is left (at most n-1 payments). */
+export function settle(bal: number[]): { from: number; to: number; amount: number }[] {
+  const b = [...bal];
+  const out: { from: number; to: number; amount: number }[] = [];
+  for (;;) {
+    const from = b.indexOf(Math.min(...b));
+    const to = b.indexOf(Math.max(...b));
+    const amount = Math.min(-b[from], b[to]);
+    if (!(amount > 0)) return out;
+    b[from] += amount;
+    b[to] -= amount;
+    out.push({ from, to, amount });
+  }
 }
