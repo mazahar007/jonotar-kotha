@@ -81,7 +81,7 @@ export default function HomeListingsSection({ kind }: { kind: ListingKind }) {
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <Link href={cfg.path} className="block rounded-3xl border border-dashed border-line p-6 text-center text-sm text-ink-soft transition hover:bg-overlay">
+        <Link href={cfg.path} className="block rounded-3xl jk-solid border border-line p-6 text-center text-sm text-ink-soft transition hover:bg-overlay">
           {cfg.emoji} {cfg.emptyText} <span className="font-bold text-brand">{cfg.title} পেজে যান</span>
         </Link>
       ) : (

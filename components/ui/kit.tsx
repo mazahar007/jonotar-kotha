@@ -41,9 +41,9 @@ export interface ChipOption {
   dot?: string;
 }
 /** Filter chips: one row that slides, with the number of results on each. */
-export function FilterChips({ value, onChange, options, label = 'ধরন', testId }: { value: string; onChange: (v: string) => void; options: ChipOption[]; label?: string; testId?: string }) {
+export function FilterChips({ value, onChange, options, label = 'ধরন', testId, wrap = false }: { value: string; onChange: (v: string) => void; options: ChipOption[]; label?: string; testId?: string; /** wide screens show every chip, on as many lines as it takes */ wrap?: boolean }) {
   return (
-    <ScrollRow className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-0" testId={testId} role="group" ariaLabel={label}>
+    <ScrollRow className={`${wrap ? 'lg:flex-wrap ' : ''}no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-0`} testId={testId} role="group" ariaLabel={label}>
       {options.map((o) => (
         <button key={o.value} type="button" onClick={() => onChange(o.value)} aria-pressed={value === o.value} className="jk-chip">
           {o.dot && <span aria-hidden className={`h-2.5 w-2.5 rounded-full ring-2 ring-white/25 ${o.dot}`} />}

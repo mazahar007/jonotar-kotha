@@ -74,13 +74,13 @@ export default function ReportCard({
 
         {/* Phase 7 — verify votes + link to detail/comments; Phase 15 — like */}
         <div className="mt-auto pt-3">
-          <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
             <div className="flex items-center gap-2">
               <VerifyButton reportId={report.id} variant="compact" />
               <LikeButton targetType="report" targetId={report.id} />
             </div>
             <Link href={`/reports/${report.id}`} className="jk-more">
-              বিস্তারিত <IconChevronRight className="h-4 w-4" />
+              দেখুন <IconChevronRight className="h-4 w-4" />
             </Link>
           </div>
         </div>

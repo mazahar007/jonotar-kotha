@@ -1185,8 +1185,8 @@ body { padding-top: var(--clock-h); }
   box-shadow: 0 5px 0 color-mix(in srgb, var(--t2, #334155) 62%, #04121f), 0 12px 14px -8px rgba(8, 30, 40, 0.5);
 }
 /* a heading's link can stand over a scene, so it brings its own ground */
-.jk-land .jk-headact > a,
-.jk-land .jk-headact > button {
+.jk-land .jk-headrow:not(.jk-head > *) .jk-headact > a,
+.jk-land .jk-headrow:not(.jk-head > *) .jk-headact > button {
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -1245,3 +1245,31 @@ html.dark:has(.jk-land),
   border-color: rgba(140, 200, 220, 0.2);
   box-shadow: 0 5px 0 -1px #0b1c29, 0 18px 26px -18px #000;
 }
+
+/* a home section's heading stands on its own board, so the river and the boat never run through the words */
+.jk-land .jk-head {
+  position: relative;
+  padding: 14px 16px 15px;
+  border-radius: 24px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: 0 5px 0 -1px var(--slab);
+}
+.jk-land .jk-head .jk-headrow { display: block; }
+.jk-land .jk-head .jk-badge { display: flex; min-height: 28px; align-items: center; }
+.jk-land .jk-head .jk-headact { position: absolute; right: 16px; top: 6px; }
+@media (min-width: 640px) { .jk-land .jk-head { width: fit-content; max-width: min(100%, 36rem); min-width: min(100%, 24rem); padding: 16px 22px 18px; } .jk-land .jk-head .jk-headact { right: 22px; top: 8px; } }
+@media (min-width: 1024px) { .jk-land .jk-head { max-width: min(100%, 31rem); } }
+
+/* sliding rows: what is not in full view fades out, under the arrow too */
+.jk-row { --f: 18px; }
+@media (pointer: fine) { .jk-row { --f: 74px; } }
+.jk-row[data-r] { -webkit-mask-image: linear-gradient(to left, transparent calc(var(--f) * 0.55), #000 var(--f)); mask-image: linear-gradient(to left, transparent calc(var(--f) * 0.55), #000 var(--f)); }
+.jk-row[data-l] { -webkit-mask-image: linear-gradient(to right, transparent calc(var(--f) * 0.55), #000 var(--f)); mask-image: linear-gradient(to right, transparent calc(var(--f) * 0.55), #000 var(--f)); }
+.jk-row[data-l][data-r] { -webkit-mask-image: linear-gradient(to right, transparent calc(var(--f) * 0.55), #000 var(--f), #000 calc(100% - var(--f)), transparent calc(100% - var(--f) * 0.55)); mask-image: linear-gradient(to right, transparent calc(var(--f) * 0.55), #000 var(--f), #000 calc(100% - var(--f)), transparent calc(100% - var(--f) * 0.55)); }
+@keyframes jk-undo { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.jk-undo { animation: jk-undo linear forwards; }
+/* boxes on the open ground of the home page: solid, with the river passing behind them */
+.jk-land .jk-solid { background-color: var(--surface); }
+.jk-land .jk-head h2 { text-wrap: balance; }
+.jk-land .jk-head .jk-headsub { -webkit-line-clamp: unset; line-clamp: unset; }

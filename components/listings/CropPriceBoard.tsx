@@ -77,7 +77,7 @@ export default function CropPriceBoard({
   const where = areaName || 'সারা দেশ';
 
   return (
-    <section className="rounded-3xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.08] via-transparent to-lime-500/[0.06] p-4 sm:p-5" data-testid="crop-board">
+    <section className="jk-solid rounded-3xl border border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.08] via-transparent to-lime-500/[0.06] p-4 sm:p-5" data-testid="crop-board">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-extrabold text-ink sm:text-xl">🌾 আজকের ফসলের দাম — {where}</h2>

@@ -60,7 +60,7 @@ export function AgroAlerts({ area, compact = false }: { area: AreaValue; compact
   const rows = showOther ? other : mine;
   if (!rows.length && !other.length) {
     return compact ? null : (
-      <p className="rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-ink-soft" data-testid="agro-alerts-none">
+      <p className="rounded-2xl jk-solid border border-line px-4 py-3 text-sm text-ink-soft" data-testid="agro-alerts-none">
         🌦️ মৌসুমি সতর্কবার্তা: এখন কোনো সতর্কবার্তা নেই।
       </p>
     );
@@ -68,7 +68,7 @@ export function AgroAlerts({ area, compact = false }: { area: AreaValue; compact
   return (
     <div className="space-y-2" data-testid="agro-alerts">
       {!mine.length && !showOther && (
-        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-dashed border-line px-4 py-3 text-sm text-ink-soft" data-testid="agro-alerts-none">
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl jk-solid border border-line px-4 py-3 text-sm text-ink-soft" data-testid="agro-alerts-none">
           <span>🌦️ আপনার এলাকায় এখন কোনো মৌসুমি সতর্কবার্তা নেই।</span>
           <button type="button" onClick={() => setShowOther(true)} className="font-bold text-brand underline underline-offset-2" data-testid="agro-alerts-other">
             অন্য এলাকার {other.length}টি সতর্কবার্তা দেখুন
@@ -76,7 +76,7 @@ export function AgroAlerts({ area, compact = false }: { area: AreaValue; compact
         </div>
       )}
       {rows.slice(0, compact ? 2 : 6).map((a) => (
-        <div key={a.id} className={`flex items-start gap-3 rounded-2xl border p-3 ${SEV[a.severity]}`}>
+        <div key={a.id} className={`flex items-start gap-3 jk-solid rounded-2xl border p-3 ${SEV[a.severity]}`}>
           <span className="text-2xl" aria-hidden>
             {alertEmoji(a.kind)}
           </span>

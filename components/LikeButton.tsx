@@ -117,7 +117,7 @@ export default function LikeButton({
         <span key={bump} aria-hidden className={`text-base leading-none ${bump ? 'animate-[jk-pop_0.35s_ease-out]' : ''}`}>
           {liked ? '❤️' : '🤍'}
         </span>
-        {count == null ? '…' : bnNum(count)}
+        লাইক{count ? ` ${bnNum(count)}` : ''}
       </button>
       {hint && (
         <span

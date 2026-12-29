@@ -172,7 +172,7 @@ export function HomeSurveySection() {
             </ul>
           )}
           {elsewhere > 0 && (
-            <Link href="/surveys" className="inline-flex min-h-11 items-center gap-1 text-[15px] font-bold text-[color:var(--chip-blue-tx)]">
+            <Link href="/surveys" className="jk-chip !text-[color:var(--chip-blue-tx)]">
               অন্য এলাকার আরও {bnNum(elsewhere)}টি জরিপ দেখুন <IconChevronRight className="h-4 w-4" />
             </Link>
           )}

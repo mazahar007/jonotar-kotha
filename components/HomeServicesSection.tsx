@@ -113,8 +113,7 @@ export default function HomeServicesSection() {
         ))}
       </div>
 
-      <h3 className="pt-1 text-lg font-bold text-ink">জরুরি নম্বর</h3>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-center lg:gap-4">
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 pt-2 lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-center lg:gap-4">
         <DistrictPicker value={area} onChange={pickArea} allLabel={{ division: 'সব বিভাগ', district: 'সব জেলা' }} />
         <FilterChips
           value={cat}
@@ -122,7 +121,7 @@ export default function HomeServicesSection() {
             setCat(k);
             setAll(false);
           }}
-          label="সেবার ধরন"
+          label="জরুরি নম্বর, সেবার ধরন"
           options={[{ value: '', label: 'সব', n: rows?.length }, ...SERVICE_CATEGORIES.map((c) => ({ value: c.key as string, label: c.label, emoji: c.emoji, n: rows ? count(c.key) : undefined }))]}
         />
       </div>

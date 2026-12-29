@@ -70,7 +70,7 @@ export default function HomeCard() {
           </ul>
         </Link>
       ) : wx.failed ? (
-        <Link href="/weather" className="block rounded-3xl border border-dashed border-line p-6 text-center text-sm text-ink-soft">
+        <Link href="/weather" className="block rounded-3xl jk-solid border border-line p-6 text-center text-sm text-ink-soft">
           আবহাওয়ার তথ্য এখন আনা যাচ্ছে না। <b className="text-brand">আবহাওয়ার পাতা খুলুন</b>
         </Link>
       ) : (

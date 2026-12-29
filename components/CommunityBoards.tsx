@@ -54,7 +54,7 @@ export default function CommunityBoards({ volunteers }: { volunteers: Volunteer[
         <div
           role="tablist"
           aria-label="লিডারবোর্ড"
-          className="inline-flex self-start justify-self-start rounded-2xl border border-line bg-overlay p-1 lg:col-start-2 lg:row-start-1 lg:self-end"
+          className="inline-flex self-start justify-self-start rounded-2xl jk-solid border border-line p-1 lg:col-start-2 lg:row-start-1 lg:self-end"
         >
           {tabs.map((t) => (
             <button

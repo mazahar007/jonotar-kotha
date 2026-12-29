@@ -67,7 +67,7 @@ export default function HomeSocialSection() {
       />
 
       <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0 [&>*]:shrink-0">
-        <span className="mr-1 inline-flex items-center gap-2 text-sm text-ink-soft">
+        <span className="jk-chip">
           <span className="relative flex h-2.5 w-2.5">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-70" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
@@ -78,7 +78,7 @@ export default function HomeSocialSection() {
           <Link
             key={c.key}
             href={`/social?category=${c.key}`}
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-overlay px-3 text-[13px] font-semibold text-ink-soft transition hover:border-line-strong hover:text-ink"
+            className="jk-chip"
           >
             <span aria-hidden>{c.emoji}</span>
             {c.label}

@@ -57,11 +57,11 @@ export default function HomeBazarSection() {
       {data === null ? (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-24 animate-pulse rounded-2xl bg-overlay" />
+            <div key={i} className="jk-card h-24 animate-pulse" />
           ))}
         </div>
       ) : rows.length === 0 ? (
-        <Link href="/bazar" className="block rounded-3xl border border-dashed border-line p-6 text-center text-sm text-ink-soft transition hover:bg-overlay">
+        <Link href="/bazar" className="block rounded-3xl jk-solid border border-line p-6 text-center text-sm text-ink-soft transition hover:bg-overlay">
           🛒 আজকের দাম এখনো কেউ জানায়নি — <span className="font-bold text-brand">বাজারদর পেজে যান</span>
         </Link>
       ) : (

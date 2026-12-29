@@ -3,18 +3,18 @@
 import { ListSkeleton } from '@/components/Skeleton';
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import CardSlider from '@/components/CardSlider';
 import { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
 import QuickPostStrip from '@/components/QuickPostStrip';
 import AreaScopeBar, { useAreaScope } from '@/components/AreaScope';
 import RoadCard from '@/components/RoadCard';
-import RoadPager from '@/components/RoadPager';
+import RoadRows from '@/components/RoadRows';
+import AreaPill from '@/components/AreaPill';
 import SampleSectionHead from '@/components/SampleSectionHead';
 import { EmptyBox, FilterChips } from '@/components/ui/kit';
 import RoadTown from '@/components/RoadTown';
 import { IconChevronRight } from '@/components/icons';
 import { useMember } from '@/lib/member';
-import { ROAD_STATUS_META } from '@/lib/road-status';
+import { ROAD_STATUS_META, isTrouble } from '@/lib/road-status';
 import { bnNum } from '@/lib/time';
 import SafetyScoreChip from '@/components/SafetyScoreChip';
 import { ROAD_STATUSES, ROAD_STATUS_LABEL, type Road, type RoadStatus } from '@/lib/types';
@@ -44,11 +44,9 @@ async function fetchAll(area: LocationSelection): Promise<Road[]> {
 }
 
 /**
- * Phase 17 — roads + spots are THE SAME thing (user: "কারণ এটা একি জিনিস").
- * ONE section, ONE list, ONE chip row, ONE area filter. Spots carry a small
- * "📍 মোড়" badge on the card (RoadCard). `home` variant: big-card slider of
- * the 10 most recently updated + one big See More → /roads. `full` variant
- * (the /roads page): the whole combined list as a grid.
+ * Roads and junctions are one list. `home`: the latest places as short rows in one box,
+ * with the area and the states above them. `full` (the /roads page): the 3D town and the
+ * whole list as cards.
  */
 export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' | 'full' }) {
   const [items, setItems] = useState<Road[] | null>(null);
@@ -62,16 +60,7 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
   const scope = useAreaScope('jk_road_area');
   const area: LocationSelection = scope.sel ? { ...EMPTY_LOCATION, ...scope.sel } : EMPTY_LOCATION;
   const areaKey = JSON.stringify(area);
-  // Phase 24 — desktop home uses the paged 2-up grid; phones keep the swipe slider.
-  const [isLg, setIsLg] = useState(false);
-
-  useEffect(() => {
-    const mq = window.matchMedia('(min-width: 1024px)');
-    const sync = () => setIsLg(mq.matches);
-    sync();
-    mq.addEventListener('change', sync);
-    return () => mq.removeEventListener('change', sync);
-  }, []);
+  const [all, setAll] = useState(false);
 
   const load = useCallback(async (a: LocationSelection) => {
     setItems(await fetchAll(a));
@@ -85,6 +74,7 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
       if (alive) {
         setItems(list);
         setFilter(null); // new area data → clear filter
+        setAll(false);
       }
     })();
     return () => {
@@ -130,28 +120,27 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
   }, [visible]);
 
   const isHome = variant === 'home';
-  const display = sorted == null ? null : isHome ? sorted.slice(0, 10) : sorted;
-  const gridClassName = `grid gap-3 md:grid-cols-2 ${isHome ? '' : 'xl:grid-cols-3'}`;
+  const HOME_N = 8;
+  const display = sorted == null ? null : isHome && !all ? sorted.slice(0, HOME_N) : sorted;
+  const trouble = (items ?? []).filter((r) => r.current_statuses.some(isTrouble)).length;
 
   /* One-tap post strip at section top (members only) */
   // posts go to the area the list shows (or the member's own area for "সব এলাকা")
   const quickPost = canPost ? <QuickPostStrip onPosted={refetch} area={scope.sel} areaLabel={scope.label} /> : null;
-  const areaBar = <AreaScopeBar scope={scope} compact={isHome} noun="রাস্তার অবস্থা" />;
+  const areaBar = <AreaScopeBar scope={scope} noun="রাস্তার অবস্থা" />;
 
   const filters = (
     <>
-      {/* Shared area filter (same bar as the reports); on /roads it sits above the one-tap box */}
-      {isHome && areaBar}
-
       {/* One status-filter chip row for the merged list */}
       {items !== null && items.length > 0 && (
         <FilterChips
           value={filter ?? ''}
           onChange={(v) => setFilter(v === '' || v === filter ? null : (v as StatusFilter))}
           label="রাস্তার অবস্থা"
+          wrap={isHome}
           options={[
             { value: '', label: 'সব জায়গা', n: items.length },
-            ...ROAD_STATUSES.filter((s) => (counts.get(s) ?? 0) > 0).map((s) => ({ value: s as string, label: ROAD_STATUS_LABEL[s], n: counts.get(s) ?? 0, dot: ROAD_STATUS_META[s].dot })),
+            ...ROAD_STATUSES.filter((s) => (counts.get(s) ?? 0) > 0).map((s) => ({ value: s as string, label: ROAD_STATUS_LABEL[s], n: counts.get(s) ?? 0, emoji: ROAD_STATUS_META[s].icon })),
             ...((counts.get('none') ?? 0) > 0 ? [{ value: 'none', label: 'আপডেট নেই', n: counts.get('none') ?? 0 }] : []),
           ]}
         />
@@ -167,18 +156,25 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
         <EmptyBox emoji="🛣️" title="এই এলাকায় এখনো কোনো রোড বা মোড় যোগ হয়নি।" />
       ) : display.length === 0 ? (
         <EmptyBox emoji="🛣️" title="এই অবস্থায় কোনো জায়গা নেই।" />
-      ) : isHome && isLg ? (
-        <RoadPager roads={display} />
       ) : isHome ? (
-        <CardSlider
-          items={display}
-          keyOf={(r) => r.id}
-          ariaLabel="রোড ও মোড়ের অবস্থা স্লাইডার"
-          cardClass="w-[88%] sm:w-[70%] md:w-[calc(50%-6px)]"
-          renderCard={(r) => <RoadCard road={r} interactive={false} />}
-        />
+        <>
+          <RoadRows roads={display} short={all ? undefined : 5} />
+          <div className="mt-3 flex flex-wrap gap-2">
+            {sorted && !all && sorted.length > 5 && (
+              <button type="button" onClick={() => setAll(true)} className={`jk-act ${sorted.length > HOME_N ? '' : 'md:hidden'}`} data-testid="road-more">
+                আরও <span className="md:hidden">{bnNum(sorted.length - 5)}</span>
+                {sorted.length > HOME_N && <span className="hidden md:inline">{bnNum(sorted.length - HOME_N)}</span>}টি জায়গা
+              </button>
+            )}
+            {all && sorted && sorted.length > 5 && (
+              <button type="button" onClick={() => setAll(false)} className="jk-act">
+                কম দেখুন
+              </button>
+            )}
+          </div>
+        </>
       ) : (
-        <div className={gridClassName}>
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {display.map((r) => (
             <RoadCard key={r.id} road={r} />
           ))}
@@ -199,15 +195,9 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
       </div>
     );
 
-  /* Phase 25 — home on lg is a 2×2 grid so the boxes line up (user: the
-     cards box must match the left box): row 1 = heading | area filter +
-     chips, row 2 = one-tap post | cards box (equal height, stretched).
-     Phones read: heading → one-tap post → filter + chips → cards. */
-  /* Guests (no one-tap box): heading spans both rows on the left, filter
-     + cards stack on the right. */
   return (
-    <section className="grid gap-6 lg:grid-cols-[400px_minmax(0,1fr)] lg:gap-x-10 lg:gap-y-6">
-      <div className={`min-w-0 lg:col-start-1 lg:row-start-1 ${canPost ? 'lg:self-end' : 'lg:row-span-2 lg:self-center'}`}>
+    <section className="grid gap-4 lg:grid-cols-[400px_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div className="min-w-0 space-y-4">
         <SampleSectionHead
           badge="রাস্তা"
           color="amber"
@@ -215,22 +205,29 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
           gradient="রাস্তায়"
           subtext="⏱ গত কয়েক ঘণ্টার আপডেট — কোথায় জ্যাম, পানি জমেছে, বিদ্যুৎ আছে কি নেই; এক ট্যাপে জানুন ও জানান।"
           size="page"
-          stacked
+          split
+          action={
+            <Link href="/roads" className="jk-more">
+              সব রাস্তা
+              <IconChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+            </Link>
+          }
         />
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          <SafetyScoreChip area={area} />
-          <Link
-            href="/roads"
-            className="jk-more"
-          >
-            সব রোড ও মোড় দেখুন
-            <IconChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
-          </Link>
-        </div>
+        {quickPost}
       </div>
-      {quickPost && <div className="min-w-0 lg:col-start-1 lg:row-start-2 lg:[&>*]:h-full">{quickPost}</div>}
-      <div className="flex min-w-0 flex-col gap-5 lg:col-start-2 lg:row-start-1 lg:self-end">{filters}</div>
-      <div className="flex min-w-0 flex-col lg:col-start-2 lg:row-start-2">{list}</div>
+      <div className="jk-card min-w-0 p-4 sm:p-5" data-testid="home-roads">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <AreaPill scope={scope} />
+          <SafetyScoreChip area={area} />
+          {items && items.length > 0 && (
+            <p className="w-full text-[15px] font-semibold text-ink sm:ml-auto sm:w-auto">
+              {bnNum(items.length)}টি জায়গার {trouble ? `${bnNum(trouble)}টিতে এখন সমস্যা` : 'কোনোটিতে সমস্যা নেই'}
+            </p>
+          )}
+        </div>
+        {filters}
+        <div className="mt-3">{list}</div>
+      </div>
     </section>
   );
 }

@@ -110,7 +110,7 @@ export default function SurveyCard({
       </div>
 
       {/* RIGHT — gradient CTA panel (reference "আপনার পণ্য বিক্রয় করুন" card) */}
-      <div className="relative overflow-hidden rounded-3xl border border-line">
+      <div className="jk-solid relative overflow-hidden rounded-3xl border border-line">
         <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-brand/10 via-brand-dark/5 to-emerald-500/10" />
         <div aria-hidden className="noise absolute inset-0" />
         <div className="relative flex h-full flex-col items-center justify-center px-5 py-6 text-center sm:px-12 sm:py-10">

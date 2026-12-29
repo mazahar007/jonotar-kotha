@@ -219,7 +219,7 @@ export default function SafetyScoreSection() {
       </div>
 
       {/* gradient + noise panel holding the live score (right column on lg) */}
-      <div className="relative overflow-hidden rounded-3xl border border-line lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
+      <div className="relative overflow-hidden jk-solid rounded-3xl border border-line lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
         <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-brand/10 via-brand-dark/5 to-emerald-500/10" />
         <div aria-hidden className="noise absolute inset-0" />
         <div className="relative p-4 sm:p-8">

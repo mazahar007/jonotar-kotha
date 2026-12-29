@@ -74,10 +74,10 @@ export default function SampleSectionHead({
   // two lines only where there is room for it; phones run the title on
   const br = stacked && !split ? <br className="hidden lg:block" /> : null;
   return (
-    <div className={centered ? 'text-center' : ''}>
-      <div className={`flex gap-x-6 gap-y-1 ${centered ? 'flex-col items-center' : split ? 'items-end justify-between' : 'flex-wrap items-end justify-between'}`}>
+    <div className={`${o ? 'jk-head' : ''} ${centered ? 'text-center' : ''}`}>
+      <div className={`jk-headrow flex gap-x-6 gap-y-1 ${centered ? 'flex-col items-center' : split ? 'items-end justify-between' : 'flex-wrap items-end justify-between'}`}>
         <div className="min-w-0">
-          {badge && <p className={`text-[13px] font-bold ${BADGE_TEXT[color]}`}>{badge}</p>}
+          {badge && <p className={`jk-badge text-[13px] font-bold ${BADGE_TEXT[color]}`}>{badge}</p>}
           <h2 className={`mt-0.5 text-ink ${HEAD_CLS[size]}`}>
             {title} {br}
             <span className="text-gradient">{gradient}</span>
@@ -85,7 +85,7 @@ export default function SampleSectionHead({
         </div>
         {action ? <div className="jk-headact relative shrink-0">{action}</div> : null}
       </div>
-      {subtext ? <p className={`mt-1.5 line-clamp-2 text-[15px] leading-relaxed text-ink-soft sm:line-clamp-none sm:text-base ${centered ? 'mx-auto max-w-lg' : 'max-w-2xl'}`}>{subtext}</p> : null}
+      {subtext ? <p className={`jk-headsub mt-1.5 line-clamp-2 text-[15px] leading-relaxed text-ink-soft sm:line-clamp-none sm:text-base ${centered ? 'mx-auto max-w-lg' : 'max-w-2xl'}`}>{subtext}</p> : null}
     </div>
   );
 }

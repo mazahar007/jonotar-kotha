@@ -22,6 +22,7 @@ const load = {
   social: () => import('./HomeSocialSection'),
   bazar: () => import('./HomeBazarSection'),
   listings: () => import('./HomeListingsSection'),
+  travel: () => import('./HomeTravelSection'),
   weather: () => import('./HomeWeatherSection'),
   roads: () => import('./RoadsExplorer'),
   safety: () => import('./SafetyScoreSection'),
@@ -102,27 +103,27 @@ function renderSection(
 ) {
   switch (sec.key) {
     case 'survey':
-      return <Near h={[883, 576]} load={load.survey} />;
+      return <Near h={[583, 392]} load={load.survey} />;
     case 'reports':
-      return <Near h={[587, 552]} load={load.reports} with={{ categories: d.categories, reports: d.reports }} />;
+      return <Near h={[1360, 962]} load={load.reports} with={{ categories: d.categories, reports: d.reports }} />;
     case 'weather':
       return <Near h={[420, 330]} load={load.weather} />;
     case 'safety':
-      return <Near h={[674, 546]} load={load.safety} />;
+      return <Near h={[768, 546]} load={load.safety} />;
     case 'services':
-      return <Near h={[954, 552]} load={load.services} />;
+      return <Near h={[974, 552]} load={load.services} />;
     case 'roads':
-      return <Near h={[689, 489]} load={load.roads} with={{ variant: 'home' }} />;
+      return <Near h={[1100, 689]} load={load.roads} with={{ variant: 'home' }} />;
     case 'social':
-      return <Near h={[557, 749]} load={load.social} />;
+      return <Near h={[598, 809]} load={load.social} />;
     case 'bazar':
-      return <Near h={[481, 349]} load={load.bazar} />;
+      return <Near h={[520, 419]} load={load.bazar} />;
     case 'jobs':
-      return <Near h={[366, 302]} load={load.listings} with={{ kind: 'job' }} />;
+      return <Near h={[375, 372]} load={load.listings} with={{ kind: 'job' }} />;
     case 'agro':
-      return <Near h={[955, 811]} load={load.listings} with={{ kind: 'agro' }} />;
+      return <Near h={[995, 881]} load={load.listings} with={{ kind: 'agro' }} />;
     case 'travel':
-      return <Near h={[375, 334]} load={load.listings} with={{ kind: 'travel' }} />;
+      return <Near h={[1067, 620]} load={load.travel} />;
     case 'people':
       return <Near load={load.people} with={{ look: d.look }} bare />;
     case 'community':
