@@ -2,7 +2,8 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import BottomNav from '../BottomNav';
 import SectionHeader from '../SectionHeader';
 import TravelTabs from '../travel/TravelTabs';
@@ -51,18 +52,7 @@ export default function ExploreClient() {
   const [no3d, setNo3d] = useState('');
   const [district, setDistrict] = useState('coxsbazar');
 
-  useEffect(() => {
-    const t = todayDhaka();
-    setToday(t);
-    setMonth(Number(t.slice(5, 7)));
-    const u = new URLSearchParams(location.search);
-    const b = u.get('book');
-    if (b && PLACE[b]) setBook(b);
-    const d = u.get('district');
-    if (d && DISTRICT[d]) setDistrict(d);
-    if (u.get('view') === '3d') setIn3d(true);
-  }, []);
-
+  const qs = useRef(useSearchParams());
   const enter = useCallback((id?: string) => {
     const c = document.createElement('canvas');
     const gl = c.getContext('webgl2');
@@ -71,6 +61,20 @@ export default function ExploreClient() {
     setTarget(id ? { id, n: Date.now() } : null);
     setIn3d(true);
   }, []);
+
+  useEffect(() => {
+    const t = todayDhaka();
+    setToday(t);
+    setMonth(Number(t.slice(5, 7)));
+    const u = qs.current;
+    const b = u.get('book');
+    if (b && PLACE[b]) setBook(b);
+    const d = u.get('district');
+    if (d && DISTRICT[d]) setDistrict(d);
+    if (u.get('view') === '3d') enter();
+    if (u.get('view') === 'day') setTimeout(() => document.getElementById('day')?.scrollIntoView({ block: 'start' }), 60);
+  }, [enter]);
+
   const fail = useCallback(() => {
     setIn3d(false);
     setNo3d('থ্রিডি পাঠাগার বন্ধ হয়ে গেছে, ফোনের গ্রাফিক্স কুলাতে পারেনি। নিচের সাধারণ তালিকায় সব বই আর হিসাব আছে।');
@@ -78,16 +82,16 @@ export default function ExploreClient() {
 
   return (
     <>
-      <main className="mx-auto w-full max-w-7xl px-4 pb-10 text-ink">
-        <SectionHeader as="h1" icon={<span className="text-2xl" aria-hidden>📚</span>} tileClassName="bg-violet-500/15" title="থ্রিডি ভ্রমণ পাঠাগার" subtitle={`৬৪ জেলার ${bnNum(PLACES.length)}টি দর্শনীয় স্থান, প্রতিটা একেকটা বই। হেঁটে হেঁটে খুঁজুন, খুলে পড়ুন, তারপর খরচ আর দিনের হিসাব মিলিয়ে বেরিয়ে পড়ুন।`} />
+      <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4 text-ink">
+        <SectionHeader as="h1" gradient mark={['travel', 'teal']} title="থ্রিডি ভ্রমণ পাঠাগার" subtitle={`৬৪ জেলার ${bnNum(PLACES.length)}টি দর্শনীয় স্থান, প্রতিটা একেকটা বই। হেঁটে হেঁটে খুঁজুন, খুলে পড়ুন, তারপর খরচ আর দিনের হিসাব মিলিয়ে বেরিয়ে পড়ুন।`} />
         <TravelTabs active="explore" />
 
         <Hero onEnter={() => enter()} note={no3d} />
+        <DayTrips month={month} from={prefs.from} onFrom={(from) => setPrefs({ from })} onBook={setBook} rest={in3d} />
         <MonthMap month={month} onMonth={setMonth} district={district} onDistrict={setDistrict} onBook={setBook} />
         <Companions month={month} prefs={prefs} setPrefs={setPrefs} onBook={setBook} />
         <Budget month={month} prefs={prefs} setPrefs={setPrefs} onDistrict={(d) => { setDistrict(d); document.getElementById('map')?.scrollIntoView({ behavior: 'smooth' }); }} />
         <Planner month={month} district={district} onDistrict={setDistrict} days={prefs.days} onDays={(days) => setPrefs({ days })} saved={saved} family={prefs.group === 'family'} onBook={setBook} />
-        <DayTrips month={month} from={prefs.from} onFrom={(from) => setPrefs({ from })} onBook={setBook} rest={in3d} />
         <Festivals today={today} month={month} onBook={setBook} />
         <Holidays today={today} onBook={setBook} />
         <Trails month={month} onBook={setBook} />

@@ -2,7 +2,7 @@
 
 import { useSectionHead } from './SectionHeadContext';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { getStoredToken, useMember } from '@/lib/member';
 import type { AmarElakaData, SurveyWithState } from '@/lib/types';
 import SurveyCard from './SurveyCard';
@@ -109,7 +109,8 @@ export default function HomeMemberSections({ look }: { look?: { band: boolean; t
  */
 export function HomeSurveySection() {
   const { member } = useMember();
-  const [survey, setSurvey] = useState<SurveyWithState | null>(null);
+  const [all, setAll] = useState<SurveyWithState[]>([]);
+  const [first, setFirst] = useState<number | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
@@ -120,7 +121,8 @@ export function HomeSurveySection() {
         const res = await fetch('/api/surveys', { headers, cache: 'no-store' });
         const data = await res.json();
         if (Array.isArray(data)) {
-          setSurvey(data.find((s: SurveyWithState) => s.status === 'active') ?? null);
+          setAll(data.filter((s: SurveyWithState) => s.status === 'active'));
+          setFirst(null);
         }
       } catch {
         /* sections are optional — never break the feed */
@@ -130,16 +132,50 @@ export function HomeSurveySection() {
     })();
   }, [member]);
 
+  // a member sees the surveys of the area they registered in (nationwide ones are everyone's); a visitor sees the nationwide ones
+  const mine = useMemo(() => {
+    const rank = (s: SurveyWithState) => (s.my_vote !== null ? 2 : 0) + (s.target_level === 'all' ? 1 : 0);
+    return all.filter((s) => (member ? s.in_scope === true : s.target_level === 'all')).sort((a, b) => rank(a) - rank(b));
+  }, [all, member]);
+  // after a vote the same survey stays in place and shows its result
+  const survey = mine.find((s) => s.id === first) ?? mine[0] ?? null;
+  const more = mine.filter((s) => s.id !== survey?.id);
+  const elsewhere = all.length - mine.length;
+
   return (
     <>
       {survey && (
         <section className="space-y-5">
           <SurveySectionHead />
           <SurveyCard
+            key={`${survey.id}-${member ? 1 : 0}`}
             survey={survey}
             isMember={!!member}
-            onVoted={(updated) => setSurvey(updated)}
+            onVoted={(updated) => {
+              setFirst(updated.id);
+              setAll((xs) => xs.map((x) => (x.id === updated.id ? { ...x, ...updated } : x)));
+            }}
           />
+          {more.length > 0 && (
+            <ul className="grid gap-3 sm:grid-cols-2" data-testid="home-surveys-more">
+              {more.slice(0, 2).map((s) => (
+                <li key={s.id}>
+                  <Link href={`/surveys?s=${s.id}`} className="jk-card flex h-full items-center gap-3 p-4">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13px] font-semibold text-ink-soft">📍 {s.target_label}</span>
+                      <span className="mt-0.5 block text-base font-bold leading-snug text-ink [overflow-wrap:anywhere]">{s.question}</span>
+                    </span>
+                    <IconChevronRight className="h-5 w-5 shrink-0 text-ink-soft" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+          {elsewhere > 0 && (
+            <Link href="/surveys" className="inline-flex min-h-11 items-center gap-1 text-[15px] font-bold text-[color:var(--chip-blue-tx)]">
+              অন্য এলাকার আরও {bnNum(elsewhere)}টি জরিপ দেখুন <IconChevronRight className="h-4 w-4" />
+            </Link>
+          )}
         </section>
       )}
 
@@ -153,11 +189,10 @@ export function HomeSurveySection() {
               <IconUsers className="h-8 w-8" />
             </span>
             <div className="text-center md:text-left">
-              <p className="text-lg font-bold text-ink">এই মুহূর্তে কোনো চলমান জরিপ নেই</p>
+              <p className="text-lg font-bold text-ink">{member ? 'আপনার এলাকায় এখন কোনো জরিপ চলছে না' : 'সারা দেশের কোনো জরিপ এখন চলছে না'}</p>
               <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-                {member
-                  ? 'নতুন জরিপ এলেই এখানে দেখাবে। আপনার এলাকা ঠিক করে রাখলে শুধু আপনার এলাকার জরিপগুলোও পাবেন।'
-                  : 'নতুন জরিপ এলেই এখানে দেখাবে। ভোট দিতে সদস্য হতে হয় — এক মিনিটেই নিবন্ধন।'}
+                {elsewhere > 0 ? `অন্য এলাকায় ${bnNum(elsewhere)}টি জরিপ চলছে, সব জরিপে গেলে দেখতে পাবেন।` : 'নতুন জরিপ এলেই এখানে দেখাবে।'}{' '}
+                {member ? 'নিজ এলাকা ঠিক করা থাকলে সেই এলাকার জরিপ এখানে আসে।' : 'ভোট দিতে সদস্য হতে হয়, এক মিনিটেই নিবন্ধন।'}
               </p>
             </div>
             <div className="flex flex-col gap-2 sm:flex-row md:flex-col">

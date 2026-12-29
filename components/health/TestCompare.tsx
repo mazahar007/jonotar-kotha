@@ -85,7 +85,7 @@ export default function TestCompare({ division, district }: { division: number |
   );
 
   return (
-    <section className="jk-card mb-6 p-3 sm:p-5" data-testid="test-compare">
+    <section className="jk-card p-3 sm:p-5" data-testid="test-compare">
       <h2 className="text-lg font-bold leading-snug text-ink sm:text-xl">একই টেস্ট, কোথায় কত</h2>
       <p className="mt-1 text-sm text-ink-soft" aria-live="polite">
         {rows.length > 1 && hi > lo

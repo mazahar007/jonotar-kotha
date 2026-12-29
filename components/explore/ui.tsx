@@ -9,7 +9,7 @@ import { bnNum } from '@/lib/time';
 /** Small pieces shared by the sections of the travel library page. */
 export const money = (n: number) => `৳${bnNum(n.toLocaleString('en-IN'))}`;
 export const bnDate = (d: string) => `${bnNum(Number(d.slice(8)))} ${MONTHS[Number(d.slice(5, 7)) - 1]}`;
-export const card = 'rounded-3xl border border-line bg-surface p-4 sm:p-6';
+export const card = 'jk-card p-4 sm:p-6';
 export const field = 'mt-1 min-h-12 w-full rounded-xl border border-line bg-surface px-3 text-base text-ink';
 export const label = 'block text-sm font-semibold text-ink-soft';
 export const chip = (on: boolean) => `min-h-11 shrink-0 rounded-full px-4 text-sm font-bold ${on ? 'btn-gradient' : 'border border-line bg-surface'}`;

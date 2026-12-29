@@ -13,7 +13,7 @@ const WARN: RoadStatus[] = ['traffic', 'traffic_light', 'waterlogged', 'repair',
 /** যেটা আগে জানা দরকার: রাস্তা বন্ধ বা দুর্ঘটনা, তারপর জ্যাম-পানি, শেষে স্বাভাবিক */
 const weight = (r: Road) => (r.current_statuses.some((s) => BAD.includes(s)) ? 0 : r.current_statuses.some((s) => WARN.includes(s)) ? 1 : r.current_statuses.length ? 2 : 3);
 
-/** রাস্তার থ্রিডি শহর; ওপরের এলাকা আর অবস্থার ফিল্টারে যা আছে, এখানেও তা-ই। */
+/** রাস্তার থ্রিডি শহর; নিচের এলাকা আর অবস্থার ফিল্টারে যা আছে, এখানেও তা-ই। */
 export default function RoadTown({ roads }: { roads: Road[] }) {
   const [wide, setWide] = useState(true);
   const [page, setPage] = useState(0);
@@ -94,7 +94,7 @@ export default function RoadTown({ roads }: { roads: Road[] }) {
           <div className="rounded-3xl bg-overlay p-5">
             <h2 className="text-lg font-bold leading-snug text-ink">আগে যেগুলো জানা দরকার</h2>
             <ul className="mt-3 grid gap-1 lg:grid-cols-3 lg:[section:has(canvas)_&]:grid-cols-1">
-              {sorted.slice(0, 6).map((r, i) => (
+              {sorted.slice(0, wide ? 6 : 3).map((r, i) => (
                 <li key={r.id}>
                   <button
                     type="button"

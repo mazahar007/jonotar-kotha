@@ -11,6 +11,7 @@ import ListingCard, { ListingDetail } from './ListingCard';
 import ListingForm from './ListingForm';
 import type { ServiceIcon, Tone } from '@/lib/services-catalog';
 import AgroHubTop, { AgroTiles } from '../agro/AgroHubTop';
+import TravelDoor from '../travel/TravelDoor';
 import TravelTabs from '../travel/TravelTabs';
 import { bnNum } from '@/lib/time';
 import { useMember } from '@/lib/member';
@@ -193,6 +194,7 @@ export default function ListingsClient({
         <div className={hub ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-6' : ''}>
         <div className="min-w-0">
         {(kind === 'travel' || kind === 'tour') && <TravelTabs active={kind} />}
+        {kind === 'travel' && <TravelDoor />}
 
         {/* search + area on one line where there is room, then the kinds */}
         <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">

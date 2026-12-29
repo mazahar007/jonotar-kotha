@@ -190,10 +190,11 @@ export default function RoadsExplorer({ variant = 'full' }: { variant?: 'home' |
   if (!isHome)
     return (
       <div className="space-y-4">
+        {/* the 3D town first; the same area and status filters below change it */}
+        {display === null ? <div aria-hidden className="h-[520px] animate-pulse rounded-3xl bg-overlay sm:h-[580px]" /> : items?.length ? <RoadTown roads={display.length ? display : items} /> : null}
         {areaBar}
-        {quickPost}
         {filters}
-        {display && display.length > 0 && <RoadTown roads={display} />}
+        {quickPost}
         {list}
       </div>
     );

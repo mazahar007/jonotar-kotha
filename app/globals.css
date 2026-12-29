@@ -1233,3 +1233,15 @@ html.dark:has(.jk-land),
 }
 /* a long name or link inside a grid never widens the page */
 .jk-land .grid > * { min-width: 0; }
+
+/* the 3D boxes inside the sections stand on the same land, under the same sky */
+.jk-land .jk3d, .jk-land .wx-daymap3d {
+  background: linear-gradient(180deg, #c5e6f6 0%, #e6f4ee 48%, #cfe8c4 100%);
+  border-color: rgba(60, 110, 70, 0.22);
+  box-shadow: 0 1px 0 #fff inset, 0 5px 0 -1px #c2d8b8, 0 18px 26px -18px rgba(30, 70, 40, 0.55);
+}
+.dark .jk-land .jk3d {
+  background: linear-gradient(180deg, #10203f 0%, #15344a 50%, #1b4a48 100%);
+  border-color: rgba(140, 200, 220, 0.2);
+  box-shadow: 0 5px 0 -1px #0b1c29, 0 18px 26px -18px #000;
+}

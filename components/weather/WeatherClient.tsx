@@ -17,15 +17,19 @@ import './weather.css';
 
 const Sky3D = dynamic(() => import('./Sky3D'), { ssr: false, loading: () => <Bone className="h-[28rem] rounded-3xl" /> });
 
+/** এই পাতার থ্রিডি দৃশ্যগুলো, তারপর বাকি অংশ */
+const VIEWS: [string, string, string][] = [
+  ['sky3d', '🏡', 'আকাশ'],
+  ['map', '🗺️', '৬৪ জেলা'],
+  ['days', '📈', '১০ দিন'],
+  ['sun', '🌅', 'সূর্য ও চাঁদ'],
+  ['air', '🌫️', 'ধুলা'],
+  ['sea', '🌊', 'ঢেউ'],
+];
 const JUMP = [
-  ['sky3d', '৩ডি আকাশ'],
   ['hours', 'ঘণ্টায় ঘণ্টায়'],
-  ['days', '১০ দিন'],
-  ['map', '৩ডি মানচিত্র'],
   ['satellite', 'মেঘের ছবি'],
-  ['air', 'বাতাস'],
   ['farm', 'কৃষি'],
-  ['sea', 'সাগর'],
   ['signals', 'সংকেত'],
 ];
 
@@ -37,11 +41,28 @@ export default function WeatherClient() {
   const alerts = useAlerts(now);
   const f = wx.data;
 
-  return (
-    <div className="wx mt-5 space-y-5 sm:space-y-6" data-testid="weather">
-      <PlaceBar place={place} favs={favs} guessed={guessed} pick={pick} toggleFav={toggleFav} />
-      <Alerts st={alerts} place={place} now={now} reload={alerts.reload} />
+  const go = (e: React.MouseEvent, id: string) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    el.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
 
+  return (
+    <div className="wx mt-3 space-y-4 sm:space-y-6" data-testid="weather">
+      <PlaceBar place={place} favs={favs} guessed={guessed} pick={pick} toggleFav={toggleFav} />
+      <nav className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1" aria-label="থ্রিডি দৃশ্য" data-testid="wx-views">
+        {VIEWS.filter(([id]) => f || !['sky3d', 'days', 'sun'].includes(id)).map(([id, icon, t]) => (
+          <a key={id} href={`#${id}`} onClick={(e) => go(e, id)} className="jk-card inline-flex min-h-11 shrink-0 items-center gap-1.5 px-3.5 text-sm font-bold text-ink">
+            <span aria-hidden>{icon}</span> {t}
+          </a>
+        ))}
+      </nav>
+      {/* সতর্কতা চালু থাকলে সবার আগে */}
+      {alerts.live.length > 0 && <Alerts st={alerts} place={place} now={now} reload={alerts.reload} />}
+      {f ? <Sky3D key={`s_${place.id}`} f={f} place={place} now={now} /> : !wx.failed && <Bone className="h-[28rem] rounded-3xl" />}
+
+      {alerts.live.length === 0 && <Alerts st={alerts} place={place} now={now} reload={alerts.reload} />}
       {(f || alerts.at) && <LiveBar at={f?.fetched ?? alerts.at!} old={!f || wx.old} busy={wx.busy} now={now} />}
 
       {f ? (
@@ -58,9 +79,12 @@ export default function WeatherClient() {
         </div>
       )}
 
-      <nav className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" aria-label="এই পাতার অংশ">
-        {JUMP.filter(([id]) => f || !['sky3d', 'hours', 'days', 'farm'].includes(id)).map(([id, t]) => (
-          <a key={id} href={`#${id}`} className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-surface px-4 text-sm font-bold text-ink transition hover:border-line-strong hover:bg-overlay">
+
+      <CountryMap place={place} live={alerts.live} now={now} pick={pick} />
+      {f && <Days f={f} place={place} />}
+      <nav className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" aria-label="এই পাতার বাকি অংশ">
+        {JUMP.filter(([id]) => f || !['hours', 'farm'].includes(id)).map(([id, t]) => (
+          <a key={id} href={`#${id}`} onClick={(e) => go(e, id)} className="inline-flex min-h-11 shrink-0 items-center rounded-full border border-line bg-surface px-4 text-sm font-bold text-ink transition hover:border-line-strong hover:bg-overlay">
             {t}
           </a>
         ))}
@@ -68,14 +92,11 @@ export default function WeatherClient() {
 
       {f && (
         <>
-          <Sky3D key={`s_${place.id}`} f={f} place={place} now={now} />
           <Heeds f={f} air={air.data} />
           <Tips f={f} air={air.data} warned={alerts.live.some((a) => !a.districts || a.districts.includes(place.d))} />
           <Hours key={place.id} f={f} />
-          <Days f={f} place={place} />
         </>
       )}
-      <CountryMap place={place} live={alerts.live} now={now} pick={pick} />
       <Satellite now={now} />
       <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-2">
         <AirBlock air={air.data} failed={air.failed} old={air.old} now={now} reload={air.reload} />

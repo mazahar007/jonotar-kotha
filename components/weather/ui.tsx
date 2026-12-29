@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 
-export const card = 'rounded-3xl border border-line bg-surface p-4 sm:p-6';
+export const card = 'jk-card p-4 sm:p-6';
 
 /** একটি অংশ: শিরোনাম, এক লাইনের ব্যাখ্যা, ভেতরের জিনিস */
 export function Block({ id, icon, title, note, right, children }: { id: string; icon: string; title: string; note?: ReactNode; right?: ReactNode; children: ReactNode }) {

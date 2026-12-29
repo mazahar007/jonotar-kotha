@@ -55,7 +55,9 @@ export default function HealthMap({
   district,
   inside,
   onPick,
+  onHide,
 }: {
+  onHide?: () => void;
   kind: MapProp;
   district: number | null;
   /** বাছাই করা বিভাগের জেলাগুলো */
@@ -90,10 +92,17 @@ export default function HealthMap({
   const d = district != null ? C[district] : null;
 
   return (
-    <section className="jk-card mt-5 p-3 sm:p-5" data-testid="health-map3d" aria-label={k.title}>
+    <section className="jk-card p-3 sm:p-5" data-testid="health-map3d" aria-label={k.title}>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-6">
         <div className="min-w-0">
-          <h2 className="mb-1 text-lg font-bold leading-snug text-ink sm:text-xl">{k.title}</h2>
+          <div className="mb-1 flex items-start justify-between gap-3">
+            <h2 className="text-lg font-bold leading-snug text-ink sm:text-xl">{k.title}</h2>
+            {onHide && (
+              <button type="button" onClick={onHide} className="-mt-2 min-h-11 shrink-0 px-1 text-sm font-bold text-[color:var(--chip-blue-tx)]">
+                লুকান
+              </button>
+            )}
+          </div>
           <Scene3D
             load={load}
             data={data}

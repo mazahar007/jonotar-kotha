@@ -3,6 +3,7 @@
  * পর্দার বাইরে থাকলে বা কিছু না নড়লে আঁকা বন্ধ থাকে, যাতে ফোনের ব্যাটারি না খায়।
  */
 import * as T from 'three';
+import { scrollWait } from '@/lib/calm';
 
 export interface View {
   x: number;
@@ -57,7 +58,7 @@ export class Stage {
     this.still = o.still;
     this.dark = o.dark;
     this.gl = new T.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: 'low-power' });
-    this.gl.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+    this.gl.setPixelRatio(Math.min(matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1));
     this.gl.shadowMap.enabled = true;
     this.gl.shadowMap.type = T.PCFSoftShadowMap;
     this.gl.shadowMap.autoUpdate = false;
@@ -152,9 +153,22 @@ export class Stage {
   draw() {
     if (!this.raf && !this.dead && this.on) this.raf = requestAnimationFrame(this.frame);
   }
+  private drawn = 0;
+  private nap = 0;
+  private idle = false;
   private readonly frame = (ts: number) => {
     this.raf = 0;
     if (this.dead) return;
+    // পাতা স্ক্রল হওয়ার সময় ছবিটা স্থির থাকে, থামলে আবার চলে
+    const wait = this.drawn > 2 ? scrollWait() : 0;
+    if (wait > 0) {
+      clearTimeout(this.nap);
+      this.nap = window.setTimeout(() => this.draw(), wait + 20);
+      return;
+    }
+    // নিজে নিজে নড়া জিনিসের জন্য সেকেন্ডে ৩০ ছবিই যথেষ্ট
+    if (this.idle && ts - this.last < 30) return this.draw();
+    this.drawn++;
     const dt = Math.min(0.05, (ts - this.last) / 1000 || 0.016);
     this.last = ts;
     this.time += dt;
@@ -172,6 +186,7 @@ export class Stage {
     const moving = this.tick?.(this.time, this.still ? 1 : dt) ?? false;
     this.gl.render(this.scene, this.camera);
     this.o.onFrame();
+    this.idle = !easing;
     if (easing || (moving && !this.still)) this.draw();
   };
 
@@ -213,6 +228,7 @@ export class Stage {
   }
   stop() {
     this.dead = true;
+    clearTimeout(this.nap);
     cancelAnimationFrame(this.raf);
     this.ro.disconnect();
     this.cv.removeEventListener('webglcontextlost', this.lost);

@@ -1,8 +1,8 @@
-/** 3D or plain: one answer for the whole home page, remembered with the other 3D views (`jk_3d`). */
+/** 3D or plain: one answer for the whole home page, remembered on its own (the 3D views inside the sections have their own switch, `jk_3d`). */
 import { useSyncExternalStore } from 'react';
 
 export type Mode = 'wait' | '3d' | 'flat';
-const KEY = 'jk_3d';
+const KEY = 'jk_home3d';
 let mode: Mode = 'wait';
 const subs = new Set<() => void>();
 export const setMode = (m: Mode, remember = false) => {

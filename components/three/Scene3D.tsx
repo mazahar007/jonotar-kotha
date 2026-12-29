@@ -14,6 +14,9 @@ export interface Label3D {
 const KEY = 'jk_3d';
 type Mode = 'wait' | 'ask' | '3d' | 'flat';
 
+/** এক দমে সব না বানিয়ে মাঝে মাঝে ছাড়ি, যাতে তখনও চাপ আর স্ক্রল কাজ করে */
+const breath = () => new Promise<void>((r) => setTimeout(r, 0));
+
 /** WebGL আছে কি না, আর ভিজিটর নিজে সাধারণ ভিউ বেছেছেন কি না */
 function firstMode(): Mode {
   try {
@@ -77,9 +80,34 @@ export default function Scene3D<D>({
   useEffect(() => setMode(firstMode()), []);
   useEffect(() => {
     if (mode !== '3d' || near || !box.current) return;
-    const io = new IntersectionObserver((e) => e.some((x) => x.isIntersecting) && setNear(true), { rootMargin: '300px' });
+    // পাতার লেখা আর তালিকা আগে, থ্রিডির কোড তার পরে
+    let stop = () => {};
+    const go = () => {
+      const w = window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number };
+      let off = false;
+      const f = () => !off && setNear(true);
+      if (w.requestIdleCallback) w.requestIdleCallback(f, { timeout: 1200 });
+      else setTimeout(f, 250);
+      return () => (off = true);
+    };
+    const io = new IntersectionObserver(
+      (e) => {
+        if (!e.some((x) => x.isIntersecting)) return;
+        io.disconnect();
+        if (document.readyState === 'complete') stop = go();
+        else {
+          const f = () => (stop = go());
+          window.addEventListener('load', f, { once: true });
+          stop = () => window.removeEventListener('load', f);
+        }
+      },
+      { rootMargin: '300px' }
+    );
     io.observe(box.current);
-    return () => io.disconnect();
+    return () => {
+      io.disconnect();
+      stop();
+    };
   }, [mode, near]);
 
   const fail = useCallback(() => {
@@ -129,10 +157,13 @@ export default function Scene3D<D>({
     (async () => {
       try {
         const [{ Stage: S }, { default: make }] = await Promise.all([import('./stage'), load()]);
+        await breath();
         if (gone) return;
         const isDark = () => document.documentElement.classList.contains('dark');
         const s = new S(el, { still: matchMedia('(prefers-reduced-motion: reduce)').matches, dark: isDark(), onFrame: place, onLost: fail });
         stage.current = s;
+        await breath();
+        if (gone) return s.stop();
         api.current = make(s);
         api.current.set(live.current.data);
         io = new IntersectionObserver((e) => s.show(e[e.length - 1].isIntersecting));

@@ -1,3 +1,4 @@
+import { scrollWait } from '@/lib/calm';
 /**
  * ৬৪ জেলার আবহাওয়ার ৩ডি দৃশ্য, খাঁটি WebGL-এ।
  *  - ব্লকের উচ্চতা আর ওপরের রং = বাছা স্তরের মান (সমতল মানচিত্রের রঙের সঙ্গে হুবহু এক)
@@ -199,6 +200,8 @@ export function createScene(cv: HTMLCanvasElement, ds: { id: string; rings: numb
   function draw(ts: number) {
     raf = 0;
     if (dead) return;
+    const wait = first ? 0 : scrollWait();
+    if (wait > 0) return void setTimeout(ask, wait + 20);
     const dt = Math.min(0.05, (ts - last) / 1000 || 0.016);
     last = ts;
     t += dt;

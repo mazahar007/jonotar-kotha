@@ -14,7 +14,7 @@ export default function WeatherPage() {
   return (
     <>
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
-        <SectionHeader as="h1" icon={<span className="text-2xl">🌦️</span>} tileClassName="bg-sky-500/15" title="আজকের আবহাওয়া" subtitle="নিজের উপজেলার পূর্বাভাস, সরকারি সতর্কতা আর সারা দেশের মানচিত্র এক জায়গায়।" />
+        <SectionHeader as="h1" gradient mark={['weather', 'blue']} title="আজকের আবহাওয়া" subtitle="নিজের উপজেলার পূর্বাভাস, সরকারি সতর্কতা আর সারা দেশের মানচিত্র এক জায়গায়।" />
         <WeatherClient />
       </main>
       <BottomNav />

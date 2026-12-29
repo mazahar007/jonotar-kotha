@@ -1,3 +1,4 @@
+import { scrollWait } from '@/lib/calm';
 /**
  * আবহাওয়া পাতার ছোট ৩ডি দৃশ্যগুলোর সাধারণ অংশ, খাঁটি WebGL-এ, বাড়তি লাইব্রেরি ছাড়া।
  * মানচিত্রের দৃশ্য (scene.ts) আলাদা, কারণ ওখানে ৬৪ জেলার উচ্চতা GPU-তে বদলায়।
@@ -277,11 +278,13 @@ export function openStage(cv: HTMLCanvasElement, still: boolean, cam: G['cam'], 
     raf = 0;
     if (dead) return;
     // ধীর নড়াচড়ার জন্য সেকেন্ডে ৩০ ছবিই যথেষ্ট, ব্যাটারি বাঁচে
+    const wait = last ? scrollWait() : 0;
+    if (wait > 0) return void setTimeout(ask, wait + 20);
     if (ts - last < 30) return void (raf = requestAnimationFrame(draw));
     const dt = Math.min(0.06, (ts - last) / 1000);
     last = ts;
     t += dt;
-    const q = Math.min(2, window.devicePixelRatio || 1);
+    const q = Math.min(matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1);
     g.W = Math.max(1, cv.clientWidth);
     g.H = Math.max(1, cv.clientHeight);
     const [w, h] = [Math.round(g.W * q), Math.round(g.H * q)];

@@ -78,9 +78,23 @@ export default function HealthClient() {
   const [report, setReport] = useState<{ type: HealthTarget; id: number; label: string } | null>(null);
   // 15 per page; any change of tab, area or search starts again at page 1.
   const [page, setPage] = useState(1);
-  const [mapOpen, setMapOpen] = useState<boolean | null>(null);
-  const wide = usePerPage() === PER_PAGE_WIDE;
-  const showMap = mapOpen ?? wide;
+  // the 3D map stands open for everyone; a visitor who hides it finds it hidden next time
+  const [showMap, setShowMap] = useState(true);
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('jk_hmap') === '0') setShowMap(false);
+    } catch {
+      /* storage unavailable */
+    }
+  }, []);
+  function keepMap(on: boolean) {
+    setShowMap(on);
+    try {
+      localStorage.setItem('jk_hmap', on ? '1' : '0');
+    } catch {
+      /* storage unavailable */
+    }
+  }
   const listTop = useRef<HTMLDivElement | null>(null);
   function turnPage(p: number) {
     setPage(p);
@@ -452,6 +466,36 @@ export default function HealthClient() {
           })}
         </div>
 
+        {/* থ্রিডি আগে: ধরন অনুযায়ী ৬৪ জেলার মানচিত্র, বা টেস্টের দামের ভবন। জেলা বাছলে নিচের ফিল্টারই বদলায়। */}
+        {mapKind && (
+          <div className="mt-3">
+            {showMap ? (
+              <HealthMap
+                kind={mapKind}
+                district={district === 'all' ? null : district}
+                inside={division === 'all' ? null : places.districts.filter((d) => d.division_id === division).map((d) => d.id)}
+                onHide={() => keepMap(false)}
+                onPick={(sid) => {
+                  const d = sid == null ? null : places.districts.find((x) => x.id === sid);
+                  if (d) pickArea(d.division_id, d.id);
+                  else if (sid == null) pickArea('all', 'all');
+                }}
+              />
+            ) : (
+              <button type="button" onClick={() => keepMap(true)} className="jk-card flex min-h-14 w-full items-center gap-3 px-3.5 py-2 text-left" data-testid="health-map-toggle">
+                <Tile icon="map" tone="violet" size="sm" />
+                <span className="min-w-0 flex-1 text-[15px] font-bold leading-snug text-ink">৬৪ জেলার থ্রিডি মানচিত্র</span>
+                <span className="shrink-0 text-sm font-bold text-[color:var(--chip-blue-tx)]">দেখুন</span>
+              </button>
+            )}
+          </div>
+        )}
+        {tab === 'tests' && (!data || (data.test_list_total ?? 0) > 0) && (
+          <div className="mt-3">
+            <TestCompare division={division === 'all' ? null : division} district={district === 'all' ? null : district} />
+          </div>
+        )}
+
         {/* search + area: stay under the top bar while the list scrolls */}
         <div className="sticky top-[calc(4.6rem+var(--clock-h,0px))] z-30 -mx-4 mt-2 grid grid-cols-[minmax(0,1fr)] gap-2 bg-cream/95 px-4 py-2 backdrop-blur-md sm:grid-cols-[minmax(0,1fr)_minmax(0,20rem)]" data-testid="health-sticky">
           <SearchBox
@@ -486,32 +530,6 @@ export default function HealthClient() {
             </div>
           )}
         </div>
-
-        {/* ৬৪ জেলার মানচিত্র: জেলা বাছলে ওপরের ফিল্টারই বদলায়। খোঁজার সময় সরে যায়, যাতে ফল আগে আসে। */}
-        {data && !query && mapKind && (
-          <div className="mt-3">
-            {/* phones see the list first; the map opens on a tap. Wide screens show both. */}
-            <button type="button" onClick={() => setMapOpen(!showMap)} aria-expanded={showMap} className="jk-card flex min-h-14 w-full items-center gap-3 px-3.5 py-2 text-left" data-testid="health-map-toggle">
-              <Tile icon="map" tone="violet" size="sm" />
-              <span className="min-w-0 flex-1 text-[15px] font-bold leading-snug text-ink">৬৪ জেলার থ্রিডি মানচিত্র</span>
-              <span className="shrink-0 text-sm font-bold text-[color:var(--chip-blue-tx)]">{showMap ? 'বন্ধ করুন' : 'দেখুন'}</span>
-            </button>
-            {showMap && (
-              <div className="[&>*]:mt-3">
-          <HealthMap
-            kind={mapKind}
-            district={district === 'all' ? null : district}
-            inside={division === 'all' ? null : places.districts.filter((d) => d.division_id === division).map((d) => d.id)}
-            onPick={(sid) => {
-              const d = sid == null ? null : places.districts.find((x) => x.id === sid);
-              if (d) pickArea(d.division_id, d.id);
-              else if (sid == null) pickArea('all', 'all');
-            }}
-          />
-              </div>
-            )}
-          </div>
-        )}
 
         {tab === 'hospitals' && data && (hospitalsAll.length > 0 || hasRegistry) && (
           <div data-testid="health-type" className="mt-4">
@@ -624,7 +642,6 @@ export default function HealthClient() {
             )
           ) : (data.test_list_total ?? 0) > 0 ? (
             <>
-              {!query && <TestCompare division={division === 'all' ? null : division} district={district === 'all' ? null : district} />}
               {testGroups.length > 0 && (
                 <div className="mb-6 grid gap-4 lg:grid-cols-2">
                   {testGroups.map((g) => (

@@ -2,8 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { getStoredToken } from '@/lib/member';
-import { announceBadges } from '@/lib/badges-client';
+import { castVote } from '@/lib/survey-client';
 import type { SurveyWithState } from '@/lib/types';
 import { bnNum } from '@/lib/time';
 import { IconCheck, IconUsers } from './icons';
@@ -29,20 +28,9 @@ export default function SurveyCard({
     setBusy(true);
     setError('');
     try {
-      const token = getStoredToken();
-      const res = await fetch(`/api/surveys/${state.id}/vote`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(token ? { 'x-member-token': token } : {}),
-        },
-        body: JSON.stringify({ option_index: optionIndex }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw new Error(data.error || 'ভোট দেওয়া যায়নি');
-      setState(data as SurveyWithState);
-      announceBadges(data.newBadges);
-      onVoted?.(data as SurveyWithState);
+      const data = await castVote(state.id, optionIndex);
+      setState(data);
+      onVoted?.(data);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'ভোট দেওয়া যায়নি');
     } finally {

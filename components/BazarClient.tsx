@@ -182,34 +182,10 @@ export default function BazarClient() {
           }
         />
 
-        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">
-          <SearchBox value={q} onChange={setQ} placeholder="পণ্যের নাম, যেমন পেঁয়াজ" label="পণ্য খুঁজুন" />
-          <AreaFilter
-            value={area}
-            onChange={pickArea}
-            depth="union"
-            testId="bazar-area"
-            onLabel={setAreaName}
-            onReset={
-              ad.changed
-                ? () => {
-                    ad.reset();
-                    setMarket('all');
-                  }
-                : undefined
-            }
-          />
-        </div>
-        {areaActive && data && data.markets.length === 0 && !data.needs_sql && <p className="mt-2 text-sm text-ink-soft">এই এলাকায় এখনো কোনো বাজার যোগ হয়নি, তাই এলাকার সব দাম একসাথে দেখাচ্ছে।</p>}
-
-        {/* market picker */}
-        {data && data.markets.length > 0 && areaActive && (
-          <div className="mt-2.5">
-            <FilterChips value={String(market)} onChange={(v) => pickMarket(v === 'all' ? 'all' : Number(v))} label="বাজার" options={[{ value: 'all', label: areaName ? `${areaName}-এর সব বাজার` : 'সব বাজার' }, ...data.markets.map((m) => ({ value: String(m.id), label: m.name }))]} />
-          </div>
-        )}
+        {/* থ্রিডি হাট আগে: ধরন বাছলে দোকান আর নিচের তালিকা দুটোই বদলায় */}
+        {data === null && <div aria-hidden className="mt-3 h-[500px] animate-pulse rounded-3xl bg-overlay sm:h-[580px] lg:h-[660px]" />}
         {cats.length > 1 && (
-          <div className="mt-1.5">
+          <div className="mt-3">
             <FilterChips
               value={cat}
               onChange={(c) => {
@@ -220,14 +196,8 @@ export default function BazarClient() {
             />
           </div>
         )}
-        <div className="mt-3">
-          <SourceNote title={lastUpdate ? `সদস্যদের জানানো দাম, শেষ আপডেট ${timeAgoBn(lastUpdate)}` : 'সদস্যদের জানানো দাম'}>
-            গত ২৪ ঘণ্টার জানানো দামের মাঝামাঝিটা দেখানো হয়, তাই একজনের ভুলে দাম বদলায় না। দোকান ও মান অনুযায়ী কিছু কম-বেশি হতে পারে।
-          </SourceNote>
-        </div>
-
         {data && !data.needs_sql && data.items.length > 0 && (
-          <section className="mt-5" data-testid="bazar-haat" aria-label="থ্রিডি হাট">
+          <section className="mt-2.5" data-testid="bazar-haat" aria-label="থ্রিডি হাট">
             <Scene3D
               load={loadHaat}
               data={haat}
@@ -291,6 +261,38 @@ export default function BazarClient() {
             )}
           </section>
         )}
+
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">
+          <SearchBox value={q} onChange={setQ} placeholder="পণ্যের নাম, যেমন পেঁয়াজ" label="পণ্য খুঁজুন" />
+          <AreaFilter
+            value={area}
+            onChange={pickArea}
+            depth="union"
+            testId="bazar-area"
+            onLabel={setAreaName}
+            onReset={
+              ad.changed
+                ? () => {
+                    ad.reset();
+                    setMarket('all');
+                  }
+                : undefined
+            }
+          />
+        </div>
+        {areaActive && data && data.markets.length === 0 && !data.needs_sql && <p className="mt-2 text-sm text-ink-soft">এই এলাকায় এখনো কোনো বাজার যোগ হয়নি, তাই এলাকার সব দাম একসাথে দেখাচ্ছে।</p>}
+
+        {/* market picker */}
+        {data && data.markets.length > 0 && areaActive && (
+          <div className="mt-2.5">
+            <FilterChips value={String(market)} onChange={(v) => pickMarket(v === 'all' ? 'all' : Number(v))} label="বাজার" options={[{ value: 'all', label: areaName ? `${areaName}-এর সব বাজার` : 'সব বাজার' }, ...data.markets.map((m) => ({ value: String(m.id), label: m.name }))]} />
+          </div>
+        )}
+        <div className="mt-3">
+          <SourceNote title={lastUpdate ? `সদস্যদের জানানো দাম, শেষ আপডেট ${timeAgoBn(lastUpdate)}` : 'সদস্যদের জানানো দাম'}>
+            গত ২৪ ঘণ্টার জানানো দামের মাঝামাঝিটা দেখানো হয়, তাই একজনের ভুলে দাম বদলায় না। দোকান ও মান অনুযায়ী কিছু কম-বেশি হতে পারে।
+          </SourceNote>
+        </div>
 
         <div className="mt-5" data-testid="bazar-list">
           {data === null ? (
