@@ -2,6 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AreaRatings from '@/components/AreaRatings';
 import { AreaSheet } from '@/components/AreaPill';
@@ -43,6 +44,7 @@ const wayTo = (p: Pt) => `https://www.google.com/maps/dir/?api=1&destination=${p
  */
 export default function MapClient({ incidents, ratings }: { incidents: MapIncident[]; ratings: AreaRating[] }) {
   const { member } = useMember();
+  const q = useSearchParams();
   const [start, setStart] = useState<Start | null>(null);
   const [on, setOn] = useState<string[]>(DEFAULT_LAYERS);
   const [view, setView] = useState<View | null>(null);
@@ -65,7 +67,6 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
   // Where to open: the link, then the last look, then the member's own area.
   useEffect(() => {
     if (start || member === undefined) return;
-    const q = new URLSearchParams(location.search);
     let saved: { on?: string[]; at?: Start } = {};
     try {
       saved = JSON.parse(localStorage.getItem(SAVED) || '{}');
@@ -83,7 +84,7 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
     const h = member?.home;
     if (h?.upazila_id || h?.district_id) return void where(h).then((p) => setStart(p ?? HOME));
     setStart(HOME);
-  }, [member, start]);
+  }, [member, start, q]);
 
   useEffect(() => {
     if (!view) return;

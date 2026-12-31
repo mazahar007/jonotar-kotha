@@ -94,7 +94,7 @@ export default function LeafletMap({ points, start, selected, onSelect, onStack,
             const bb = L.latLngBounds(g.map((p) => [p.lat, p.lng] as [number, number]));
             if (z >= 17 || bb.getNorthEast().distanceTo(bb.getSouthWest()) < 15) cb.current.onStack(g);
             else map.flyToBounds(bb, { padding: [50, 50], maxZoom: Math.max(z + 2, 15), duration: 0.5 });
-          });
+          }, 500);
         }
         if (keep) put(`s${keep.id}`, keep.lat, keep.lng, keep.name, () => pin(keep, true), () => {}, 1000);
         for (const [k, m] of shown)
