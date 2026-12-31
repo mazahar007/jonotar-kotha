@@ -5,7 +5,7 @@ import AreaFilter, { NO_AREA, type AreaValue } from './listings/AreaFilter';
 import ListingForm from './listings/ListingForm';
 import { ListingDetail, catEmoji } from './listings/ListingCard';
 import { bnNum, timeAgoBn } from '@/lib/time';
-import { KINDS, type Listing, type ListingKind, type ListingStatus } from '@/lib/listings-types';
+import { KINDS, isDone, type Listing, type ListingKind, type ListingStatus } from '@/lib/listings-types';
 
 type StatusTab = ListingStatus | 'all';
 const STATUS: { key: StatusTab; label: string }[] = [
@@ -106,6 +106,16 @@ export default function AdminListings({ kind }: { kind: ListingKind }) {
     }
   }
 
+  /** found / rented / hired, or back again */
+  async function finish(l: Listing) {
+    setBusy(l.id);
+    const res = await fetch(`/api/listings/${l.id}/done`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-as-admin': '1' }, body: JSON.stringify({ done: !isDone(l) }) }).catch(() => null);
+    setBusy(null);
+    const d = await res?.json().catch(() => null);
+    if (!res?.ok) return setMsg(d?.error || 'কাজটা হয়নি');
+    setRows((c) => (c ?? []).map((x) => (x.id === l.id ? (d as Listing) : x)));
+  }
+
   return (
     <div className="space-y-4" data-testid={`admin-listings-${kind}`}>
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4">
@@ -113,7 +123,7 @@ export default function AdminListings({ kind }: { kind: ListingKind }) {
           <h2 className="text-lg font-extrabold text-ink">
             {cfg.emoji} {cfg.title}
           </h2>
-          <p className="text-xs text-ink-soft">সদস্যদের পোস্ট এখানে অনুমোদনের জন্য আসে। আপনার যোগ করা পোস্ট সাথে সাথে প্রকাশ হয়।</p>
+          <p className="text-xs text-ink-soft">সদস্যদের পোস্ট এখানে অনুমোদনের জন্য আসে। আপনার যোগ করা পোস্ট সাথে সাথে প্রকাশ হয়।{kind === 'lost' ? ' অনুমোদনের আগে ছবিতে এনআইডি বা কার্ডের পুরো নম্বর আছে কিনা দেখুন।' : ''}</p>
         </div>
         <button onClick={() => setEditing('new')} className="btn-gradient min-h-11 rounded-xl px-5 text-sm font-bold text-white" data-testid="admin-listing-new">
           ＋ নতুন যোগ করুন
@@ -176,6 +186,8 @@ export default function AdminListings({ kind }: { kind: ListingKind }) {
                   <span className="block truncate font-bold text-ink">{l.title}</span>
                   <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-soft">
                     <span className={`rounded-full px-2 py-0.5 font-bold ${CHIP[l.status]}`}>{STATUS.find((s) => s.key === l.status)?.label}</span>
+                    {l.extra?.side && <span className="font-bold text-ink">{String(l.extra.side)}</span>}
+                    {isDone(l) && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-bold text-emerald-500">✓ {cfg.done?.label}</span>}
                     <span>{l.category}</span>
                     <span>📍 {l.area_label}</span>
                     <span>{l.by_admin ? 'এডমিন' : `সদস্য #${l.member_id ?? '—'}`}</span>
@@ -192,6 +204,11 @@ export default function AdminListings({ kind }: { kind: ListingKind }) {
                 {l.status !== 'rejected' && (
                   <button disabled={busy === l.id} onClick={() => act(l, { status: 'rejected' })} className="rounded-lg bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-500 disabled:opacity-50">
                     বাতিল
+                  </button>
+                )}
+                {cfg.done && l.status === 'approved' && (
+                  <button disabled={busy === l.id} onClick={() => finish(l)} className="rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-ink disabled:opacity-50" data-testid="admin-listing-done">
+                    {isDone(l) ? cfg.done.undo : `✓ ${cfg.done.label}`}
                   </button>
                 )}
                 <button onClick={() => setEditing(l)} className="rounded-lg border border-line px-3 py-1.5 text-xs font-bold text-ink">

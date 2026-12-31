@@ -13,6 +13,8 @@ import type { ServiceIcon, Tone } from '@/lib/services-catalog';
 import AgroHubTop, { AgroTiles } from '../agro/AgroHubTop';
 import TravelDoor from '../travel/TravelDoor';
 import TravelTabs from '../travel/TravelTabs';
+import MyPosts from './MyPosts';
+import { SourceNote } from '../ui/kit';
 import { bnNum } from '@/lib/time';
 import { useMember } from '@/lib/member';
 import { KINDS, type Listing, type ListingKind, type ListingPage } from '@/lib/listings-types';
@@ -20,7 +22,7 @@ import { KINDS, type Listing, type ListingKind, type ListingPage } from '@/lib/l
 const PAGE_SIZE = 15;
 
 /** the section's icon, as in the home grid */
-const MARK: Partial<Record<ListingKind, [ServiceIcon, Tone]>> = { job: ['job', 'violet'], agro: ['agro', 'green'], travel: ['travel', 'teal'] };
+const MARK: Partial<Record<ListingKind, [ServiceIcon, Tone]>> = { job: ['job', 'violet'], agro: ['agro', 'green'], travel: ['travel', 'teal'], lost: ['lost', 'amber'], rent: ['rent', 'blue'], tuition: ['rent', 'violet'] };
 const TILE: Record<ListingKind, string> = {
   job: 'bg-sky-500/15 text-sky-300',
   agro: 'bg-emerald-500/15 text-emerald-300',
@@ -28,6 +30,9 @@ const TILE: Record<ListingKind, string> = {
   coop: 'bg-teal-500/15 text-teal-300',
   agrosvc: 'bg-blue-500/15 text-blue-300',
   tour: 'bg-sky-500/15 text-sky-300',
+  lost: 'bg-amber-500/15 text-amber-300',
+  rent: 'bg-blue-500/15 text-blue-300',
+  tuition: 'bg-violet-500/15 text-violet-300',
 };
 
 /**
@@ -57,6 +62,9 @@ export default function ListingsClient({
   const { member } = useMember();
   const [cat, setCat] = useState(lockCategory ?? '');
   const [q, setQ] = useState('');
+  /** sections that end: what is still open first; 'done' = the ones that worked out */
+  const [st, setSt] = useState<'open' | 'done' | 'হারিয়েছে' | 'পাওয়া গেছে'>('open');
+  const [mineKey, setMineKey] = useState(0);
   const [rows, setRows] = useState<Listing[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [more, setMore] = useState(false);
@@ -69,6 +77,13 @@ export default function ListingsClient({
     const v = new URLSearchParams(window.location.search).get('q');
     if (v) setQ(v);
   }, []);
+  // "＋ খবর দিন" on the home page opens the form for a member
+  useEffect(() => {
+    if (member && cfg.chatOnly && new URLSearchParams(window.location.search).get('post')) {
+      setPosting(true);
+      history.replaceState(history.state, '', cfg.path);
+    }
+  }, [member, cfg]);
   const reqId = useRef(0);
   // ভ্রমণ গাইড / ট্যুর সেবা: numbered-style pages of PAGE_SIZE instead of "আরও দেখুন"
   const paged = kind === 'travel' || kind === 'tour';
@@ -94,11 +109,15 @@ export default function ListingsClient({
       else if (area.division) u.set('division', String(area.division));
       if (cat) u.set('category', cat);
       if (q.trim()) u.set('q', q.trim());
+      if (cfg.done) {
+        u.set('state', st === 'done' ? 'done' : 'open');
+        if (st !== 'done' && st !== 'open') u.set('side', st);
+      }
       if (cursor) u.set('cursor', cursor);
       if (paged) u.set('limit', String(PAGE_SIZE));
       return `/api/listings?${u}`;
     },
-    [kind, area, cat, q, paged]
+    [kind, area, cat, q, paged, st, cfg.done]
   );
 
   useEffect(() => {
@@ -195,6 +214,22 @@ export default function ListingsClient({
         <div className="min-w-0">
         {(kind === 'travel' || kind === 'tour') && <TravelTabs active={kind} />}
         {kind === 'travel' && <TravelDoor />}
+        {(kind === 'rent' || kind === 'tuition') && (
+          <nav className="mt-4 grid grid-cols-2 gap-2 sm:max-w-md" aria-label="বাসা না টিউশন" data-testid="rent-tabs">
+            {(['rent', 'tuition'] as const).map((k) => (
+              <Link key={k} href={KINDS[k].path} aria-current={kind === k ? 'page' : undefined} className="jk-pick" data-on={kind === k ? '' : undefined}>
+                <span className="text-2xl" aria-hidden>{KINDS[k].emoji}</span>
+                <span className="block font-bold">{KINDS[k].title}</span>
+              </Link>
+            ))}
+          </nav>
+        )}
+        {cfg.warn && (
+          <div className="mt-4">
+            <SourceNote title={cfg.warn.title} testId="listing-warn">{cfg.warn.text}</SourceNote>
+          </div>
+        )}
+        {cfg.done && member && <MyPosts kinds={kind === 'lost' ? ['lost'] : ['rent', 'tuition']} refresh={mineKey} onOpen={setOpen} />}
 
         {/* search + area on one line where there is room, then the kinds */}
         <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">
@@ -202,13 +237,29 @@ export default function ListingsClient({
             value={q}
             onChange={setQ}
             testId="listing-search"
-            placeholder={kind === 'job' ? 'পদের নাম লিখে খুঁজুন' : kind === 'agro' ? 'পণ্যের নাম লিখে খুঁজুন' : kind === 'tour' ? 'প্রতিষ্ঠানের নাম লিখে খুঁজুন' : 'জায়গার নাম লিখে খুঁজুন'}
+            placeholder={cfg.search ? cfg.search : kind === 'job' ? 'পদের নাম লিখে খুঁজুন' : kind === 'agro' ? 'পণ্যের নাম লিখে খুঁজুন' : kind === 'tour' ? 'প্রতিষ্ঠানের নাম লিখে খুঁজুন' : 'জায়গার নাম লিখে খুঁজুন'}
           />
           <AreaFilter value={area} onChange={pickArea} depth={cfg.depth} testId="listing-area" onLabel={setAreaName} onReset={ad.changed ? ad.reset : undefined} />
         </div>
         {!lockCategory && (
           <div className="mt-2.5">
             <FilterChips value={cat} onChange={setCat} testId="listing-cats" options={[{ value: '', label: 'সব' }, ...cfg.categories.map((c) => ({ value: c.key, label: c.key, emoji: c.emoji }))]} />
+          </div>
+        )}
+
+        {cfg.done && (
+          <div className="mt-2">
+            <FilterChips
+              value={st}
+              onChange={(v) => setSt(v as typeof st)}
+              label="অবস্থা"
+              testId="listing-state"
+              options={
+                kind === 'lost'
+                  ? [{ value: 'open', label: 'এখনো খোঁজা হচ্ছে' }, { value: 'হারিয়েছে', label: 'হারিয়েছে', dot: 'bg-red-500' }, { value: 'পাওয়া গেছে', label: 'পাওয়া গেছে', dot: 'bg-emerald-500' }, { value: 'done', label: '✓ মিলেছে' }]
+                  : [{ value: 'open', label: kind === 'rent' ? 'এখন খালি' : 'এখন খুঁজছেন' }, { value: 'done', label: `✓ ${cfg.done.label}` }]
+              }
+            />
           </div>
         )}
 
@@ -305,6 +356,7 @@ export default function ListingsClient({
           onClose={() => setPosting(false)}
           onSaved={() => {
             setPosting(false);
+            setMineKey((n) => n + 1);
             setToast('✅ পাঠানো হয়েছে — এডমিন দেখে প্রকাশ করবেন।');
             setTimeout(() => setToast(''), 5000);
           }}

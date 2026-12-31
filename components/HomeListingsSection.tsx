@@ -86,7 +86,7 @@ export default function HomeListingsSection({ kind }: { kind: ListingKind }) {
         </Link>
       ) : (
         <div
-          className={`no-scrollbar -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 ${cols}`}
+          className={`no-scrollbar -mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-4 sm:overflow-visible sm:px-0 ${cols}`}
           data-testid={`home-${kind}-cards`}
         >
           {rows.map((l) => (

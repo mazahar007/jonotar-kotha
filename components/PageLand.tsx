@@ -6,7 +6,7 @@ import type { ReactNode } from 'react';
 /** Which scene of the home river stands beside a page's name. */
 const SCENE: [string, string][] = [
   ['/health', 'services'], ['/bazar', 'bazar'], ['/roads', 'roads'], ['/reports', 'reports'], ['/report', 'reports'], ['/jobs', 'jobs'], ['/agro', 'agro'],
-  ['/travel', 'travel'], ['/weather', 'weather'], ['/map', 'map'], ['/blood', 'services'], ['/surveys', 'survey'], ['/social', 'social'], ['/broadcasts', 'emergency'], ['/notifications', 'social'],
+  ['/travel', 'travel'], ['/weather', 'weather'], ['/map', 'map'], ['/guide', 'guide'], ['/lost-found', 'lost'], ['/rent', 'rent'], ['/tuition', 'rent'], ['/blood', 'services'], ['/surveys', 'survey'], ['/social', 'social'], ['/broadcasts', 'emergency'], ['/notifications', 'social'],
   ['/locker', 'safety'], ['/family', 'people'], ['/amar-elaka', 'people'], ['/m', 'people'], ['/dashboard', 'custom'], ['/profile', 'custom'], ['/signin', 'hero'], ['/register', 'hero'],
 ];
 const sceneOf = (p: string) => SCENE.find(([k]) => p === k || p.startsWith(k + '/'))?.[1];

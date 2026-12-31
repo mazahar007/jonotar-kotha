@@ -26,6 +26,8 @@ const load = {
   travel: () => import('./HomeTravelSection'),
   weather: () => import('./HomeWeatherSection'),
   roads: () => import('./RoadsExplorer'),
+  guide: () => import('./HomeGuideSection'),
+  finds: () => import('./HomeFindsSection'),
   map: () => import('./HomeMapSection'),
   safety: () => import('./SafetyScoreSection'),
 };
@@ -98,7 +100,7 @@ export default function HomeFeed({
 }
 
 /** sections whose heading stands alone on the left, so the scene can stand beside it on wide screens */
-const BESIDE = new Set<string>(['survey', 'reports', 'weather', 'map', 'services', 'social', 'bazar', 'jobs', 'agro', 'travel']);
+const BESIDE = new Set<string>(['survey', 'reports', 'weather', 'map', 'services', 'guide', 'lost', 'rent', 'social', 'bazar', 'jobs', 'agro', 'travel']);
 
 function renderSection(
   sec: HomeSectionConfig,
@@ -117,6 +119,12 @@ function renderSection(
       return <Near h={[820, 520]} load={load.map} />;
     case 'services':
       return <Near h={[974, 552]} load={load.services} />;
+    case 'guide':
+      return <Near h={[900, 420]} load={load.guide} />;
+    case 'lost':
+      return <Near h={[480, 420]} load={load.finds} with={{ sec: 'lost' }} />;
+    case 'rent':
+      return <Near h={[480, 420]} load={load.finds} with={{ sec: 'rent' }} />;
     case 'roads':
       return <Near h={[1100, 689]} load={load.roads} with={{ variant: 'home' }} />;
     case 'social':

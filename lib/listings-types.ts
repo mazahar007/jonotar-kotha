@@ -4,9 +4,9 @@
  * One table (`listings`, schema-v32) holds all three; `kind` tells them apart.
  */
 
-export type ListingKind = 'job' | 'agro' | 'travel' | 'coop' | 'agrosvc' | 'tour';
+export type ListingKind = 'job' | 'agro' | 'travel' | 'coop' | 'agrosvc' | 'tour' | 'lost' | 'rent' | 'tuition';
 export type ListingStatus = 'pending' | 'approved' | 'rejected';
-export const LISTING_KINDS: ListingKind[] = ['job', 'agro', 'travel', 'coop', 'agrosvc', 'tour'];
+export const LISTING_KINDS: ListingKind[] = ['job', 'agro', 'travel', 'coop', 'agrosvc', 'tour', 'lost', 'rent', 'tuition'];
 
 export interface ExtraField {
   key: string;
@@ -44,7 +44,18 @@ export interface KindConfig {
   emptyText: string;
   /** gradient for cards without a photo */
   tone: string;
+  /** what the poster presses when it is over ("মিলেছে"); its presence turns the finished state on */
+  done?: { cta: string; label: string; undo: string };
+  /** said on the page, in the detail view and in the post form */
+  warn?: { title: string; text: string };
+  /** placeholder of the search box */
+  search?: string;
+  /** contact is the site's own chat: no link field in the form */
+  chatOnly?: boolean;
 }
+
+/** Sections whose posts end: found, rented, tutor hired. `extra.done` = the day it ended. */
+export const isDone = (l: Pick<Listing, 'extra'>) => !!l.extra?.done;
 
 export const KINDS: Record<ListingKind, KindConfig> = {
   job: {
@@ -195,6 +206,110 @@ export const KINDS: Record<ListingKind, KindConfig> = {
     postCta: '',
     emptyText: 'এই এলাকার ট্যুর সেবার তালিকা এখনো যোগ হয়নি।',
     tone: 'from-sky-500 to-indigo-600',
+  },
+  lost: {
+    kind: 'lost',
+    path: '/lost-found',
+    title: 'হারানো-প্রাপ্তি',
+    emoji: '🔎',
+    subtitle: 'কিছু হারালে জানান, কুড়িয়ে পেলেও জানান। এলাকার মানুষ মিলিয়ে দেবে।',
+    depth: 'union',
+    categories: [
+      { key: 'মানুষ', emoji: '🧒' },
+      { key: 'কাগজপত্র', emoji: '📄' },
+      { key: 'জিনিস', emoji: '👜' },
+    ],
+    extra: [
+      { key: 'side', label: 'কী হয়েছে', type: 'select', options: ['হারিয়েছে', 'পাওয়া গেছে'], onCard: true },
+      { key: 'place', label: 'কোথায়', placeholder: 'যেমন: টাউন হল মোড়, বাসে', onCard: true },
+      { key: 'when', label: 'কবে, কখন', placeholder: 'যেমন: ২৯ ডিসেম্বর, বিকেল ৪টা', onCard: true },
+      { key: 'mark', label: 'চেনার চিহ্ন', placeholder: 'যেমন: নীল কভার, কোণে ফাটা' },
+    ],
+    dateLabel: null,
+    titleLabel: 'কী হারিয়েছে বা পেয়েছেন',
+    titlePlaceholder: 'যেমন: কালো মানিব্যাগ, ভেতরে কাগজপত্র',
+    bodyLabel: 'আর যা জানা দরকার',
+    linkLabel: '',
+    linkCta: 'বার্তা পাঠান',
+    memberCanPost: true,
+    postCta: '＋ খবর দিন',
+    emptyText: 'এই এলাকায় এখন কোনো হারানো-প্রাপ্তির খবর নেই।',
+    tone: 'from-amber-500 to-orange-600',
+    done: { cta: 'মিলেছে, জানিয়ে দিন', label: 'মিলেছে', undo: 'এখনো মেলেনি' },
+    warn: { title: 'এনআইডি বা কার্ডের পুরো নম্বর দেবেন না', text: 'কাগজের ছবি দিলে নম্বর, ছবি আর ঠিকানা ঢেকে তুলুন। কিছু পেলে একটা চিহ্ন গোপন রাখুন, যিনি চাইবেন তাঁর কাছে সেটা জেনে তবে ফেরত দিন। কেউ নিখোঁজ হলে সাথে সাথে থানায় জিডি করুন, ৯৯৯ নম্বরে জানান।' },
+    search: 'কী খুঁজছেন লিখুন',
+    chatOnly: true,
+  },
+  rent: {
+    kind: 'rent',
+    path: '/rent',
+    title: 'বাসা ভাড়া',
+    emoji: '🏠',
+    subtitle: 'এলাকার বাসা, মেস, সাবলেট আর দোকান। মালিকের সাথে সাইটেই কথা বলুন।',
+    depth: 'union',
+    categories: [
+      { key: 'ফ্যামিলি বাসা', emoji: '🏠' },
+      { key: 'মেস ও সিট', emoji: '🛏️' },
+      { key: 'সাবলেট ও রুম', emoji: '🚪' },
+      { key: 'দোকান ও অফিস', emoji: '🏪' },
+      { key: 'ভাড়া চাই', emoji: '🙋' },
+    ],
+    extra: [
+      { key: 'price', label: 'মাসে ভাড়া (৳)', type: 'number', placeholder: '৮০০০', onCard: true },
+      { key: 'rooms', label: 'কয় রুম / কয় সিট', placeholder: 'যেমন: ২ বেড, ১ বাথ', onCard: true },
+      { key: 'forwhom', label: 'কার জন্য', type: 'select', options: ['ফ্যামিলি', 'ছাত্র', 'ছাত্রী', 'চাকরিজীবী পুরুষ', 'চাকরিজীবী নারী', 'সবাই'], onCard: true },
+      { key: 'from', label: 'কবে থেকে', placeholder: 'যেমন: ফেব্রুয়ারি থেকে' },
+      { key: 'place', label: 'কোথায়', placeholder: 'যেমন: কলেজ রোড, মসজিদের পাশে' },
+      { key: 'bills', label: 'বিল', placeholder: 'যেমন: বিদ্যুৎ আলাদা, পানি ভাড়ার মধ্যে' },
+    ],
+    dateLabel: 'কত দিন দেখাবে',
+    titleLabel: 'শিরোনাম',
+    titlePlaceholder: 'যেমন: ২ রুমের বাসা ভাড়া হবে',
+    bodyLabel: 'বিস্তারিত (তলা, গ্যাস, পানি, নিয়ম)',
+    linkLabel: '',
+    linkCta: 'মালিককে বার্তা পাঠান',
+    memberCanPost: true,
+    postCta: '＋ ভাড়ার খবর দিন',
+    emptyText: 'এই এলাকায় এখন কোনো ভাড়ার খবর নেই।',
+    tone: 'from-blue-500 to-indigo-600',
+    done: { cta: 'ভাড়া হয়ে গেছে', label: 'ভাড়া হয়ে গেছে', undo: 'আবার খালি' },
+    warn: { title: 'না দেখে অগ্রিম টাকা দেবেন না', text: 'বাসা নিজে দেখুন, মালিকের পরিচয় মিলিয়ে নিন, তারপর লিখিত রসিদ নিয়ে টাকা দিন। “বুকিং না দিলে চলে যাবে” বলে আগে টাকা চাইলে সাবধান।' },
+    search: 'বাসা, মেস বা এলাকার নাম লিখুন',
+    chatOnly: true,
+  },
+  tuition: {
+    kind: 'tuition',
+    path: '/tuition',
+    title: 'টিউশন',
+    emoji: '📚',
+    subtitle: 'শিক্ষক খুঁজুন, বা কোন বিষয় পড়ান জানিয়ে ছাত্র খুঁজুন।',
+    depth: 'union',
+    categories: [
+      { key: 'শিক্ষক চাই', emoji: '🙋' },
+      { key: 'পড়াতে চাই', emoji: '👩‍🏫' },
+    ],
+    extra: [
+      { key: 'class', label: 'কোন শ্রেণি', placeholder: 'যেমন: অষ্টম শ্রেণি', onCard: true },
+      { key: 'subject', label: 'কী বিষয়', placeholder: 'যেমন: গণিত, ইংরেজি', onCard: true },
+      { key: 'days', label: 'সপ্তাহে কয় দিন', placeholder: 'যেমন: ৩ দিন' },
+      { key: 'price', label: 'মাসে বেতন (৳)', type: 'number', placeholder: '৩০০০', onCard: true },
+      { key: 'where', label: 'কোথায় পড়ানো হবে', type: 'select', options: ['ছাত্রের বাসায়', 'শিক্ষকের বাসায়', 'অনলাইনে', 'আলোচনা করে'] },
+      { key: 'teacher', label: 'শিক্ষক', type: 'select', options: ['যেকোনো', 'শিক্ষক (পুরুষ)', 'শিক্ষিকা (নারী)'] },
+    ],
+    dateLabel: 'কত দিন দেখাবে',
+    titleLabel: 'শিরোনাম',
+    titlePlaceholder: 'যেমন: অষ্টম শ্রেণির গণিতের শিক্ষক চাই',
+    bodyLabel: 'বিস্তারিত (সময়, কোথায়, অভিজ্ঞতা)',
+    linkLabel: '',
+    linkCta: 'বার্তা পাঠান',
+    memberCanPost: true,
+    postCta: '＋ টিউশনের খবর দিন',
+    emptyText: 'এই এলাকায় এখন কোনো টিউশনের খবর নেই।',
+    tone: 'from-violet-500 to-fuchsia-600',
+    done: { cta: 'টিউশন ঠিক হয়ে গেছে', label: 'ঠিক হয়ে গেছে', undo: 'আবার খুঁজছি' },
+    warn: { title: 'আগে টাকা দেবেন না', text: 'টিউশন পাইয়ে দেওয়ার নামে আগাম টাকা চাইলে দেবেন না। প্রথম দিন অভিভাবকের সামনে কথা বলে নিন।' },
+    search: 'শ্রেণি বা বিষয় লিখুন',
+    chatOnly: true,
   },
   coop: {
     kind: 'coop',

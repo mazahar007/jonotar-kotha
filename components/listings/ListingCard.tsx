@@ -2,10 +2,11 @@
 
 import { IconChevronRight, IconClock, IconPin, IconX } from '../icons';
 import { bnNum, timeAgoBn } from '@/lib/time';
-import { KINDS, type Listing } from '@/lib/listings-types';
+import { KINDS, isDone, type Listing } from '@/lib/listings-types';
 import MessageButton from '@/components/dm/MessageButton';
 import AgroDetailPanel from '../agro/AgroDetailPanel';
 import JobDetailPanel from '../jobs/JobDetailPanel';
+import DoneButton from './DoneButton';
 import TourPanel, { TourMeta } from '../travel/TourPanel';
 
 export const catEmoji = (l: Pick<Listing, 'kind' | 'category'>) => KINDS[l.kind].categories.find((c) => c.key === l.category)?.emoji ?? KINDS[l.kind].emoji;
@@ -41,7 +42,9 @@ export default function ListingCard({ l, onOpen }: { l: Listing; onOpen: (l: Lis
   const e = l.extra ?? {};
   const job = l.kind === 'job';
   const dl = job ? deadline(l.expires_at) : null;
-  const price = l.kind === 'agro' ? money(e.price) : null;
+  const monthly = l.kind === 'rent' || l.kind === 'tuition';
+  const price = l.kind === 'agro' || monthly ? money(e.price) : null;
+  const over = isDone(l);
   const pay = job && e.salary ? String(e.salary) : '';
   const sub = job
     ? [e.org, e.job_type].filter(Boolean).join(', ')
@@ -51,12 +54,18 @@ export default function ListingCard({ l, onOpen }: { l: Listing; onOpen: (l: Lis
         ? [e.product, e.target ? `লক্ষ্য ${bnNum(Number(e.target))} ${e.unit ?? ''}`.trim() : ''].filter(Boolean).join(', ')
         : l.kind === 'agrosvc'
           ? String(e.office ?? '')
-          : '';
+          : l.kind === 'lost'
+            ? [e.place, e.when].filter(Boolean).join(', ')
+            : l.kind === 'rent'
+              ? [e.rooms, e.forwhom].filter(Boolean).join(', ')
+              : l.kind === 'tuition'
+                ? [e.class, e.subject].filter(Boolean).join(', ')
+                : '';
   const text = l.kind === 'travel' ? l.body : l.kind === 'tour' ? String(e.services ?? '') : '';
   // a real picture gets the whole width; without one the card stays short, with the kind's icon
   const photo = !job && l.image;
   return (
-    <button type="button" onClick={() => onOpen(l)} className="jk-card group flex h-full min-w-0 flex-col overflow-hidden text-left" data-testid="listing-card">
+    <button type="button" onClick={() => onOpen(l)} className="jk-card group flex h-full min-w-0 flex-col overflow-hidden text-left" data-testid="listing-card" data-over={over ? '' : undefined}>
       {photo && (
         <span className="relative block w-full overflow-hidden">
           <Cover l={l} className="aspect-[16/10] w-full transition duration-500 group-hover:scale-[1.03]" />
@@ -77,7 +86,10 @@ export default function ListingCard({ l, onOpen }: { l: Listing; onOpen: (l: Lis
               </span>
             ))}
           <span className="min-w-0 flex-1">
-            {!photo && <span className="block text-[13px] font-semibold text-[color:var(--chip-blue-tx)]">{l.category}</span>}
+            {e.side && (
+              <span className={`mb-1 mr-1.5 inline-block rounded-full px-2.5 py-0.5 text-[13px] font-bold ${e.side === 'হারিয়েছে' ? 'chip-red' : 'chip-green'}`}>{String(e.side)}</span>
+            )}
+            {!photo && <span className={`${e.side ? '' : 'block '}text-[13px] font-semibold text-[color:var(--chip-blue-tx)]`}>{l.category}</span>}
             <span className="line-clamp-2 break-words text-[17px] font-bold leading-snug text-ink">{l.title}</span>
             {sub && <span className="mt-0.5 line-clamp-1 text-[15px] text-ink-soft">{sub}</span>}
           </span>
@@ -86,6 +98,7 @@ export default function ListingCard({ l, onOpen }: { l: Listing; onOpen: (l: Lis
           <span className="mt-2.5 block text-xl font-bold leading-tight text-[color:var(--chip-green-tx)]">
             {price ?? pay}
             {price && e.unit && <span className="text-[15px] font-semibold text-ink-soft"> প্রতি {String(e.unit)}</span>}
+            {price && monthly && <span className="text-[15px] font-semibold text-ink-soft"> মাসে</span>}
           </span>
         )}
         {text && <span className="mt-2 line-clamp-2 text-[15px] leading-relaxed text-ink-soft">{text}</span>}
@@ -116,7 +129,7 @@ export default function ListingCard({ l, onOpen }: { l: Listing; onOpen: (l: Lis
             <IconPin className="h-4 w-4 shrink-0" />
             <span className="truncate">{l.area_label}</span>
           </span>
-          {dl ? <span className={`shrink-0 rounded-full px-2.5 py-1 text-[13px] font-bold ${dl.tone}`}>{dl.text}</span> : l.kind !== 'travel' && l.kind !== 'tour' && <span className="shrink-0">{timeAgoBn(l.created_at)}</span>}
+          {over ? <span className="chip-green shrink-0 rounded-full px-2.5 py-1 text-[13px] font-bold" data-testid="card-done">✓ {cfg.done?.label}</span> : dl ? <span className={`shrink-0 rounded-full px-2.5 py-1 text-[13px] font-bold ${dl.tone}`}>{dl.text}</span> : l.kind !== 'travel' && l.kind !== 'tour' && <span className="shrink-0">{timeAgoBn(l.created_at)}</span>}
         </span>
       </span>
       {l.sample && <span className="sr-only">নমুনা</span>}
@@ -151,13 +164,14 @@ function Where({ l }: { l: Listing }) {
   );
 }
 
-const CONTACT_KINDS = new Set<Listing['kind']>(['agro', 'tour']);
+const CONTACT_KINDS = new Set<Listing['kind']>(['agro', 'tour', 'lost', 'rent', 'tuition']);
 
 /** Full view in a sheet (phones) / dialog (wide screens). */
 export function ListingDetail({ l, onClose }: { l: Listing; onClose: () => void }) {
   const cfg = KINDS[l.kind];
   const e = l.extra ?? {};
-  const dl = l.kind !== 'travel' ? deadline(l.expires_at) : null;
+  const dl = l.kind !== 'travel' && !cfg.chatOnly ? deadline(l.expires_at) : null;
+  const over = isDone(l);
   const facts = cfg.extra
     .filter((f) => f.type !== 'url' && !f.key.startsWith('google_') && f.key !== 'map' && f.key !== 'source' && e[f.key] !== undefined && e[f.key] !== '')
     .map((f) => ({ label: f.label, value: f.type === 'number' ? (f.key === 'price' ? money(e[f.key]) : bnNum(Number(e[f.key]))) : String(e[f.key]) }));
@@ -176,7 +190,7 @@ export function ListingDetail({ l, onClose }: { l: Listing; onClose: () => void 
         <button type="button" onClick={onClose} aria-label="বন্ধ করুন" className="absolute right-3 top-3 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-black/50 text-white">
           <IconX className="h-4 w-4" />
         </button>
-        {(l.image || l.kind !== 'job') && <Cover l={l} className="aspect-[16/9] w-full" />}
+        {(l.image || (l.kind !== 'job' && !cfg.chatOnly)) && <Cover l={l} className="aspect-[16/9] w-full" />}
         <div className="space-y-4 p-5 sm:p-6">
           <div>
             <p className="text-[13px] font-bold text-brand">
@@ -205,6 +219,11 @@ export function ListingDetail({ l, onClose }: { l: Listing; onClose: () => void 
               ))}
             </dl>
           )}
+          {over && (
+            <p className="chip-green rounded-2xl px-4 py-3 text-base font-bold" data-testid="detail-done">
+              ✓ {cfg.done?.label}
+            </p>
+          )}
           {l.body && <p className="whitespace-pre-line break-words leading-relaxed text-ink">{l.body}</p>}
           {(l.kind === 'agro' || l.kind === 'coop') && <AgroDetailPanel l={l} />}
           {l.kind === 'job' && <JobDetailPanel l={l} />}
@@ -214,10 +233,17 @@ export function ListingDetail({ l, onClose }: { l: Listing; onClose: () => void 
               📄 তথ্যের উৎস: {String(e.source)}
             </a>
           )}
+          {cfg.done && <DoneButton l={l} />}
+          {cfg.warn && !over && (
+            <div className="rounded-2xl border-2 border-amber-500/40 p-3.5" data-testid="detail-warn">
+              <p className="font-bold text-ink">⚠️ {cfg.warn.title}</p>
+              <p className="mt-0.5 text-[15px] leading-relaxed text-ink-soft">{cfg.warn.text}</p>
+            </div>
+          )}
           <div className="flex flex-col gap-2 sm:flex-row">
             {/* in-site chat with the poster (agro / group-sale also have it in the seller box) */}
             {chatable && !contactIsChat && l.kind !== 'agro' && l.kind !== 'coop' && <MessageButton listingId={l.id} ownerId={l.member_id} wide />}
-            {contactIsChat ? (
+            {over && contactIsChat ? null : contactIsChat ? (
               // "যোগাযোগ" = chat with the poster; logged out → login, then straight into that chat
               <MessageButton listingId={l.id} ownerId={l.member_id} cta={cfg.linkCta} ownerFallback={linkBtn} />
             ) : (
@@ -239,7 +265,9 @@ export function ListingDetail({ l, onClose }: { l: Listing; onClose: () => void 
               ? 'এটি নমুনা — ডাটাবেস যুক্ত হলে আসল তথ্য দেখাবে।'
               : l.by_admin
                 ? 'জনতার কথা এডমিনের যোগ করা তথ্য।'
-                : 'সদস্যের দেওয়া তথ্য, এডমিন দেখে প্রকাশ করেছেন। লেনদেন বা আবেদনের আগে নিজে যাচাই করে নিন — অগ্রিম টাকা চাইলে সতর্ক থাকুন।'}
+                : cfg.chatOnly
+                  ? 'সদস্যের দেওয়া খবর, এডমিন দেখে প্রকাশ করেছেন। সত্যি কিনা নিজে মিলিয়ে নিন।'
+                  : 'সদস্যের দেওয়া তথ্য, এডমিন দেখে প্রকাশ করেছেন। লেনদেন বা আবেদনের আগে নিজে যাচাই করে নিন — অগ্রিম টাকা চাইলে সতর্ক থাকুন।'}
           </p>
         </div>
       </div>

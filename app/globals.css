@@ -1369,3 +1369,35 @@ html.dark:has(.jk-land),
 .jk-mini-ring { fill: none; stroke: var(--ink); stroke-width: 2.5; }
 .jk-mini-name { font-size: 15px; font-weight: 800; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
 .jk-gtile .jk-tile { background: linear-gradient(150deg, var(--g1), var(--g2)); }
+
+/* ---- government guide, lost and found, rent ---- */
+/* guide: a paper with a seal */
+.jk-sign[data-sec='guide'] .jk-band { background: radial-gradient(circle at calc(100% - 118px) 50%, transparent 15px, rgba(255, 255, 255, 0.16) 16px 18px, transparent 19px 23px, rgba(255, 255, 255, 0.16) 24px 26px, transparent 27px), #14532d; }
+.jk-sign[data-sec='guide'] .jk-band::after { height: 4px; background: #dc2626; }
+/* lost: notes stuck on a wall */
+.jk-sign[data-sec='lost'] .jk-band { background: radial-gradient(circle, rgba(255, 255, 255, 0.2) 2.5px, transparent 3px) 0 0/22px 22px, #a16207; }
+.jk-sign[data-sec='lost'] .jk-band::after { height: 10px; background: linear-gradient(135deg, #a16207 50%, transparent 50%) 0 0/20px 10px repeat-x, linear-gradient(-135deg, #a16207 50%, transparent 50%) 0 0/20px 10px repeat-x; }
+.jk-sign[data-sec='lost'] .jk-signbody { padding-top: 20px; }
+/* rent: a row of roofs */
+.jk-sign[data-sec='rent'] .jk-band { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='30'%3E%3Cpath d='M4 30V16L16 6l12 10v14M30 30V20l8-7 8 7v10' fill='none' stroke='%23fff' stroke-opacity='.17' stroke-width='2'/%3E%3C/svg%3E") 0 100%/48px 30px repeat-x, #1e40af; }
+
+.jk-folder { position: relative; margin-top: 12px; border-radius: 0 20px 20px 20px; border: 2px solid var(--gc); background: var(--surface); box-shadow: 0 6px 0 color-mix(in srgb, var(--gc) 45%, transparent); }
+.jk-foldertab { position: relative; display: inline-flex; max-width: 88%; min-height: 48px; align-items: center; gap: 9px; margin: -14px 0 0 -2px; border-radius: 14px 14px 14px 0; background: var(--gc); padding: 6px 18px 6px 12px; color: #fff; font-size: 1.1rem; font-weight: 800; }
+.jk-folderrow { display: flex; min-height: 52px; align-items: center; gap: 8px; padding: 8px 14px; font-size: 16px; font-weight: 600; line-height: 1.35; color: var(--ink); }
+.jk-folder li + li .jk-folderrow { border-top: 1px solid var(--line); }
+.jk-folderrow:hover { background: var(--overlay); }
+.jk-folder li:last-child .jk-folderrow { border-radius: 0 0 18px 18px; }
+
+.jk-steps { display: grid; gap: 14px; }
+.jk-steps li { position: relative; display: flex; gap: 12px; font-size: 16px; line-height: 1.6; color: var(--ink); }
+.jk-steps li > b { display: flex; width: 34px; height: 34px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 999px; background: var(--gc); color: #fff; font-size: 16px; }
+.jk-steps li:not(:last-child)::before { content: ''; position: absolute; left: 16px; top: 38px; bottom: -10px; width: 2px; background: color-mix(in srgb, var(--gc) 35%, transparent); }
+.jk-steps li > span { padding-top: 4px; }
+
+.jk-paper { display: flex; width: 100%; min-height: 48px; align-items: center; gap: 12px; border-radius: 14px; border: 1px solid var(--line-strong); background: var(--surface); padding: 9px 12px; text-align: left; font-size: 16px; line-height: 1.4; color: var(--ink); }
+.jk-tick { display: flex; width: 26px; height: 26px; flex-shrink: 0; align-items: center; justify-content: center; border-radius: 8px; border: 2px solid var(--line-strong); color: #fff; }
+.jk-paper[aria-checked='true'] .jk-tick { border-color: #16a34a; background: #16a34a; }
+
+.jk-pick { display: block; min-height: 52px; border-radius: 14px; border: 2px solid var(--line-strong); background: var(--surface); padding: 8px 6px; text-align: center; font-size: 15px; line-height: 1.35; color: var(--ink); }
+.jk-pick[aria-pressed='true'], .jk-pick[data-on] { border-color: #1d4ed8; background: #1d4ed8; color: #fff; }
+[data-testid='listing-card'][data-over] { opacity: 0.86; }

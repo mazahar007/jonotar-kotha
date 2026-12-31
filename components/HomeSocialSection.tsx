@@ -102,7 +102,7 @@ export default function HomeSocialSection() {
       ) : (
         /* Phones: one swipeable row (the stacked list made this section very
            long); sm+: the grid. */
-        <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3" data-testid="home-social-row">
+        <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3" data-testid="home-social-row">
           {top.map((p) => (
             <div key={p.id} className="w-[85%] shrink-0 snap-start sm:w-auto">
               <SocialPostCard post={p} onOpen={setOpen} compact />

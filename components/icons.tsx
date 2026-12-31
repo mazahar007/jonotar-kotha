@@ -162,3 +162,14 @@ export const IconCloud = ({ className }: P) => (
 export const IconLink = ({ className }: P) => (
   <svg {...base(className)}><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" /></svg>
 );
+/** a paper with a seal: government services */
+export const IconDoc = ({ className }: P) => (
+  <svg {...base(className)}><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M13 3l5 5v2.5M13 3v5h5M8.5 12.5h4M8.5 16H11" /><circle cx="17" cy="16" r="3" /><path d="m15.4 18.6-.7 3.4 2.3-1.3 2.3 1.3-.7-3.4" /></svg>
+);
+/** a lens over a question mark: lost and found */
+export const IconLost = ({ className }: P) => (
+  <svg {...base(className)}><circle cx="10.5" cy="10.5" r="7.5" /><path d="m21 21-5.2-5.2M8.3 8.6a2.3 2.3 0 0 1 4.5.7c0 1.5-2.3 1.7-2.3 3M10.5 14.6v.1" /></svg>
+);
+export const IconKey = ({ className }: P) => (
+  <svg {...base(className)}><circle cx="8" cy="15" r="4.5" /><path d="m11.3 11.7 8.7-8.7M16 7l3 3M13.5 9.5l2 2" /></svg>
+);

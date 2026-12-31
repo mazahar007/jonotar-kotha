@@ -12,10 +12,13 @@ export type BuiltinSectionKey =
   | 'map'
   | 'emergency'
   | 'services'
+  | 'guide'
   | 'roads'
   | 'social'
+  | 'lost'
   | 'bazar'
   | 'jobs'
+  | 'rent'
   | 'agro'
   | 'travel'
   | 'community'
@@ -56,10 +59,13 @@ export const SECTION_NAMES: Record<BuiltinSectionKey, string> = {
   map: 'কাছের ম্যাপ',
   emergency: 'জরুরি সাহায্য ব্যানার',
   services: 'সেবা ডিরেক্টরি',
+  guide: 'সরকারি সেবার গাইড',
   roads: 'রাস্তার অবস্থা',
   social: 'সোশ্যাল লাইভ',
+  lost: 'হারানো-প্রাপ্তি',
   bazar: 'বাজারদর',
   jobs: 'চাকরির বাজার',
+  rent: 'বাসা ভাড়া ও টিউশন',
   agro: 'এগ্রো বিজনেস হাব',
   travel: 'ভ্রমণ গাইড',
   community: 'কমিউনিটি',
@@ -129,10 +135,13 @@ export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
   { key: 'map', visible: true, badge: 'ম্যাপ', title: 'কাছের সবকিছু', gradient: 'ম্যাপে', subtext: 'হাসপাতাল, ফার্মেসি, টেস্ট সেন্টার আর বেড়ানোর জায়গা কোথায়, কত দূরে, কোন পথে।', stacked: false },
   { key: 'emergency', visible: true, badge: '', title: 'জরুরি সাহায্য দরকার?', gradient: '', subtext: 'পুলিশ, ফায়ার সার্ভিস, অ্যাম্বুলেন্স — ২৪/৭ এক ট্যাপে কল করুন। বিপদে পড়লে SOS চাপুন, বিশ্বস্তরা সাথে সাথে জানবে।', stacked: false, button_text: '🆘 জরুরি SOS খুলুন', button_link: '/sos' },
   { key: 'services', visible: true, badge: 'সেবা ডিরেক্টরি', title: 'জরুরি সেবা,', gradient: 'এক ট্যাপে কল', subtext: 'জেলা বেছে হাসপাতাল, থানা, ফায়ার সার্ভিস আর অ্যাম্বুলেন্সে ফোন করুন।', stacked: false },
+  { key: 'guide', visible: true, badge: 'সরকারি সেবা', title: 'কাগজ, ফি আর ধাপ', gradient: 'এক জায়গায়', subtext: 'এনআইডি, জন্ম নিবন্ধন আর পাসপোর্ট: কী লাগবে, কত টাকা, কোথায় যাবেন।', stacked: false },
   { key: 'roads', visible: true, badge: 'রাস্তা', title: 'এই মুহূর্তে', gradient: 'রাস্তায়', subtext: 'কোথায় জ্যাম, কোথায় পানি, বিদ্যুৎ আছে কি নেই। দেখুন, এক চাপে জানান।', stacked: true },
   { key: 'social', visible: true, badge: 'সোশ্যাল লাইভ', title: 'সোশ্যাল মিডিয়া', gradient: 'থেকে', subtext: 'এলাকার গ্রুপ আর পেজের দরকারি পোস্ট: ট্রেন, রক্ত, হারানো জিনিস।', stacked: true },
+  { key: 'lost', visible: true, badge: 'হারানো-প্রাপ্তি', title: 'হারিয়েছে, না', gradient: 'পাওয়া গেছে?', subtext: 'হারানো মানুষ, কাগজ বা জিনিসের খবর দিন, কুড়িয়ে পেলে জানান।', stacked: false },
   { key: 'bazar', visible: true, badge: 'বাজারদর', title: 'আজকের', gradient: 'বাজারদর', subtext: 'চাল, ডাল, তেল, পেঁয়াজ, মাছের আজকের দাম, গতকালের সাথে মিলিয়ে।', stacked: false },
   { key: 'jobs', visible: true, badge: 'চাকরি', title: 'এলাকার', gradient: 'চাকরির বাজার', subtext: 'নিজের এলাকার কাজ খুঁজুন: বেতন, পদ আর শেষ তারিখসহ।', stacked: false },
+  { key: 'rent', visible: true, badge: 'বাসা ও টিউশন', title: 'এলাকায়', gradient: 'বাসা আর শিক্ষক', subtext: 'বাসা, মেস বা টিউশন খুঁজুন। মালিক বা শিক্ষকের সাথে সাইটেই কথা বলুন।', stacked: false },
   { key: 'agro', visible: true, badge: 'কৃষি', title: 'এগ্রো', gradient: 'বিজনেস হাব', subtext: 'আজকের ফসলের দাম, কেনাবেচা, যন্ত্র ভাড়া আর কৃষি পরামর্শ।', stacked: false },
   { key: 'travel', visible: true, badge: 'ভ্রমণ', title: 'ঘুরে আসুন,', gradient: 'ভ্রমণ গাইড', subtext: 'কাছে কোথায় ঘুরতে যাবেন, কীভাবে যাবেন, কখন ভালো লাগবে।', stacked: false },
   { key: 'community', visible: true, badge: 'কমিউনিটি', title: 'এলাকার জন্য যারা', gradient: 'এগিয়ে আসছেন', subtext: 'সবচেয়ে সক্রিয় মানুষেরা আর তাঁদের কাজের ফল।', stacked: true },

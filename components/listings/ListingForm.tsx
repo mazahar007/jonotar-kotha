@@ -31,6 +31,7 @@ export default function ListingForm({
   onSaved: (l: Listing) => void;
 }) {
   const cfg = KINDS[kind];
+  const side = cfg.extra.find((f) => f.key === 'side');
   const [category, setCategory] = useState(initial?.category ?? lockCategory ?? '');
   const [title, setTitle] = useState(initial?.title ?? '');
   const [body, setBody] = useState(initial?.body ?? '');
@@ -45,6 +46,8 @@ export default function ListingForm({
       ? { division: initial.division_id, district: initial.district_id, upazila: initial.upazila_id, union: initial.union_id }
       : defaultArea ?? NO_AREA
   );
+  /** the picture of a paper hides its number */
+  const [covered, setCovered] = useState(admin);
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [msg, setMsg] = useState('');
@@ -64,7 +67,9 @@ export default function ListingForm({
 
   async function save() {
     setMsg('');
+    if (side && !extra.side) return setMsg('হারিয়েছে, না পেয়েছেন, বেছে দিন');
     if (!category) return setMsg('একটা ধরন বাছুন');
+    if (kind === 'lost' && image && category === 'কাগজপত্র' && !covered) return setMsg('ছবিতে কাগজের নম্বর ঢাকা আছে কিনা দেখে টিক দিন');
     if (title.trim().length < 3) return setMsg(`${cfg.titleLabel} লিখুন`);
     if (!area.district) return setMsg('এলাকা বাছুন (অন্তত জেলা)');
     setBusy(true);
@@ -108,7 +113,7 @@ export default function ListingForm({
             <h2 className="text-lg font-extrabold text-ink">
               {cfg.emoji} {initial ? 'সম্পাদনা' : admin ? `${cfg.title} — নতুন যোগ` : cfg.postCta.replace('＋ ', '')}
             </h2>
-            {!admin && <p className="mt-0.5 text-[13px] text-ink-soft">এডমিন দেখে প্রকাশ করবেন। ফোন নম্বর বা ইমেইল লিখবেন না — যোগাযোগের জন্য লিংক বা ঠিকানা দিন।</p>}
+            {!admin && <p className="mt-0.5 text-[13px] text-ink-soft">{cfg.chatOnly ? 'এডমিন দেখে প্রকাশ করবেন। আগ্রহীরা এই সাইটের বার্তায় যোগাযোগ করবেন, তাই ফোন নম্বর বা ইমেইল লিখবেন না।' : 'এডমিন দেখে প্রকাশ করবেন। ফোন নম্বর বা ইমেইল লিখবেন না — যোগাযোগের জন্য লিংক বা ঠিকানা দিন।'}</p>}
           </div>
           <button type="button" onClick={onClose} aria-label="বন্ধ করুন" className="rounded-full p-2 text-ink-soft hover:bg-overlay">
             <IconX className="h-5 w-5" />
@@ -116,6 +121,21 @@ export default function ListingForm({
         </div>
 
         <div className="space-y-4">
+          {cfg.warn && !admin && (
+            <p className="rounded-2xl border-2 border-amber-500/40 px-3.5 py-2.5 text-[15px] leading-relaxed text-ink" data-testid="form-warn">
+              ⚠️ <b>{cfg.warn.title}।</b> {kind === 'lost' ? 'ছবি দিলে কাগজের নম্বর আর ঠিকানা ঢেকে তুলুন।' : ''}
+            </p>
+          )}
+          {side && (
+            <div className="grid grid-cols-2 gap-2" role="group" aria-label={side.label}>
+              {side.options!.map((o) => (
+                <button key={o} type="button" onClick={() => setExtra({ ...extra, side: o })} aria-pressed={extra.side === o} className="jk-pick" data-testid={`side-${o}`}>
+                  <span className="text-2xl" aria-hidden>{o === 'হারিয়েছে' ? '🔎' : '🤲'}</span>
+                  <span className="block font-bold">{o === 'হারিয়েছে' ? 'আমার হারিয়েছে' : 'আমি পেয়েছি'}</span>
+                </button>
+              ))}
+            </div>
+          )}
           <div>
             <span className="mb-1.5 block text-[13px] font-bold text-ink-soft">ধরন</span>
             <div className="flex flex-wrap gap-1.5">
@@ -139,7 +159,7 @@ export default function ListingForm({
           </label>
 
           <div className="grid gap-3 sm:grid-cols-2">
-            {cfg.extra.map((f) => (
+            {cfg.extra.filter((f) => f !== side).map((f) => (
               <label key={f.key} className={`block ${f.key === 'how_to_go' || f.key === 'map' ? 'sm:col-span-2' : ''}`}>
                 <span className="mb-1 block text-[13px] font-bold text-ink-soft">{f.label}</span>
                 {f.type === 'select' ? (
@@ -200,10 +220,19 @@ export default function ListingForm({
             </div>
           </div>
 
-          <label className="block">
-            <span className="mb-1 block text-[13px] font-bold text-ink-soft">{cfg.linkLabel}</span>
-            <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" className={inputCls} />
-          </label>
+          {kind === 'lost' && image && category === 'কাগজপত্র' && (
+            <label className="flex min-h-11 items-center gap-3 text-[15px] font-semibold text-ink">
+              <input type="checkbox" checked={covered} onChange={(e) => setCovered(e.target.checked)} className="h-6 w-6 shrink-0" data-testid="covered" />
+              ছবিতে এনআইডি বা কার্ডের পুরো নম্বর দেখা যায় না
+            </label>
+          )}
+
+          {!cfg.chatOnly && (
+            <label className="block">
+              <span className="mb-1 block text-[13px] font-bold text-ink-soft">{cfg.linkLabel}</span>
+              <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="https://" className={inputCls} />
+            </label>
+          )}
 
           {msg && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-[color:var(--chip-red-tx)]">{msg}</p>}
 

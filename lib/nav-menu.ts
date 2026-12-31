@@ -41,6 +41,9 @@ export const DEFAULT_NAV: NavItem[] = [
   item('জরিপ', '/surveys', 'main'),
   item('SOS', '/sos', 'main', { phone: false }),
   item('আবহাওয়া', '/weather', 'more'),
+  item('সরকারি সেবার গাইড', '/guide', 'more'),
+  item('হারানো-প্রাপ্তি', '/lost-found', 'more'),
+  item('বাসা ভাড়া ও টিউশন', '/rent', 'more'),
   item('চাকরির বাজার', '/jobs', 'more'),
   item('এগ্রো বিজনেস হাব', '/agro', 'more'),
   item('ভ্রমণ গাইড', '/travel', 'more'),
@@ -95,7 +98,7 @@ export function cleanNav(raw: unknown): NavItem[] {
  * A menu saved since then is kept as { v, items } and left exactly as the admin made it.
  */
 export const NAV_V = 2;
-const SINCE: Record<number, string[]> = { 2: ['/map', '/weather'] };
+const SINCE: Record<number, string[]> = { 2: ['/map', '/weather', '/guide', '/lost-found', '/rent'] };
 export function storedNav(raw: unknown): NavItem[] {
   let d: unknown = raw;
   if (typeof raw === 'string') {
