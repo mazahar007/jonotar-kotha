@@ -1273,3 +1273,99 @@ html.dark:has(.jk-land),
 .jk-land .jk-solid { background-color: var(--surface); }
 .jk-land .jk-head h2 { text-wrap: balance; }
 .jk-land .jk-head .jk-headsub { -webkit-line-clamp: unset; line-clamp: unset; }
+
+/* ---- home: every section has a signboard of its own (colour, icon, edge), so it is known at a glance ---- */
+.jk-land .jk-sign { padding: 0; }
+@media (min-width: 640px) { .jk-land .jk-sign { padding: 0; min-width: min(100%, 27rem); } }
+.jk-band {
+  position: relative;
+  display: flex;
+  min-height: 58px;
+  align-items: center;
+  gap: 11px;
+  padding: 7px 14px 7px 10px;
+  border-radius: 23px 23px 0 0;
+  background: var(--sc);
+  color: #fff;
+  font-size: 1.15rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+.jk-band .jk-tile { width: 42px; height: 42px; border-radius: 14px; background: #fff; color: var(--sc); box-shadow: 0 4px 0 rgba(0, 0, 0, 0.22); }
+.jk-land .jk-sign .jk-headact { position: static; }
+.jk-land .jk-sign .jk-headact .jk-more, .jk-land .jk-sign .jk-headact a { color: #fff; }
+.jk-signbody { padding: 12px 16px 15px; }
+.jk-signhi { color: color-mix(in srgb, var(--sc) 82%, var(--ink)); }
+.dark .jk-signhi { color: color-mix(in srgb, var(--sc) 42%, #fff); }
+/* the edge under the band */
+.jk-band::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 0; pointer-events: none; }
+/* bazar: a shop awning */
+.jk-sign[data-sec='bazar'] .jk-band { background: repeating-linear-gradient(90deg, #c2410c 0 26px, #a83507 26px 52px); }
+.jk-sign[data-sec='bazar'] .jk-band::after { height: 13px; background: radial-gradient(circle at 13px 0, #c2410c 12.5px, transparent 13px) 0 0/52px 13px repeat-x, radial-gradient(circle at 13px 0, #a83507 12.5px, transparent 13px) 26px 0/52px 13px repeat-x; }
+.jk-sign[data-sec='bazar'] .jk-signbody { padding-top: 22px; }
+/* roads: the lane line */
+.jk-sign[data-sec='roads'] .jk-band { padding-bottom: 13px; background: repeating-linear-gradient(90deg, #facc15 0 22px, transparent 22px 40px) 12px calc(100% - 5px)/100% 4px no-repeat, #334155; }
+/* reports: warning tape */
+.jk-sign[data-sec='reports'] .jk-band::after { height: 8px; background: repeating-linear-gradient(-45deg, #facc15 0 10px, #1e293b 10px 20px); }
+.jk-sign[data-sec='reports'] .jk-signbody { padding-top: 18px; }
+/* survey: the slip torn off along the dots */
+.jk-sign[data-sec='survey'] .jk-band::after { height: 0; margin-top: -3px; border-top: 5px dotted var(--surface); }
+/* travel: a ticket, with a bite on each side */
+.jk-sign[data-sec='travel'] .jk-band::after { height: 20px; margin-top: -10px; background: radial-gradient(circle at 0 10px, var(--land-hole, #dcecd6) 9.5px, transparent 10px), radial-gradient(circle at 100% 10px, var(--land-hole, #dcecd6) 9.5px, transparent 10px), linear-gradient(90deg, transparent 16px, transparent 16px); }
+.dark .jk-sign[data-sec='travel'] .jk-band::after { --land-hole: #12302f; }
+.jk-sign[data-sec='travel'] .jk-band { border-bottom: 2px dashed rgba(255, 255, 255, 0.6); }
+/* agro: furrows */
+.jk-sign[data-sec='agro'] .jk-band { background: repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.09) 0 7px, transparent 7px 17px), #3f6212; }
+/* weather: clouds on the sky */
+.jk-sign[data-sec='weather'] .jk-band { background: radial-gradient(circle at 62% 118%, rgba(255, 255, 255, 0.2) 25px, transparent 26px), radial-gradient(circle at 72% 112%, rgba(255, 255, 255, 0.2) 33px, transparent 34px), radial-gradient(circle at 84% 120%, rgba(255, 255, 255, 0.2) 27px, transparent 28px), linear-gradient(90deg, #0369a1, #0b77b5); }
+/* safety: reflective bands of a vest */
+.jk-sign[data-sec='safety'] .jk-band { background: repeating-linear-gradient(-60deg, transparent 0 24px, rgba(255, 255, 255, 0.1) 24px 34px), #047857; }
+/* services: small crosses */
+.jk-sign[data-sec='services'] .jk-band { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='29'%3E%3Cpath d='M15 9h4v4h4v4h-4v4h-4v-4h-4v-4h4z' fill='%23fff' fill-opacity='.13'/%3E%3C/svg%3E"), #be123c; }
+/* map: folded paper */
+.jk-sign[data-sec='map'] .jk-band { background: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.13) 0 46px, transparent 46px 92px), linear-gradient(transparent 50%, rgba(0, 0, 0, 0.1) 50%), #155e75; }
+/* social: a speech bubble */
+.jk-sign[data-sec='social'] .jk-band::after { height: 12px; margin-left: 24px; width: 24px; right: auto; background: #4338ca; clip-path: polygon(0 0, 100% 0, 12% 100%); }
+.jk-sign[data-sec='social'] .jk-signbody { padding-top: 18px; }
+/* jobs: a notice pinned to the board */
+.jk-sign[data-sec='jobs'] .jk-band { background: repeating-linear-gradient(0deg, transparent 0 11px, rgba(255, 255, 255, 0.12) 11px 12px), #a21caf; }
+/* community: bunting */
+.jk-sign[data-sec='community'] .jk-band::after { height: 12px; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='66' height='12'%3E%3Cpath d='M1 0h20L11 12z' fill='%23f59e0b'/%3E%3Cpath d='M23 0h20L33 12z' fill='%2316a34a'/%3E%3Cpath d='M45 0h20L55 12z' fill='%23dc2626'/%3E%3C/svg%3E") 8px 0 repeat-x; }
+.jk-sign[data-sec='community'] .jk-signbody { padding-top: 20px; }
+
+/* "where am I" button of the home page */
+.jk-guide { position: fixed; left: 12px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 38; display: flex; max-width: calc(50vw - 46px); min-height: 46px; align-items: center; gap: 8px; border-radius: 999px; border: 2px solid #fff; background: var(--sc); padding: 4px 13px 4px 6px; color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.6); transition: opacity 0.2s, transform 0.2s, background-color 0.25s; }
+.jk-guide[data-off] { opacity: 0; transform: translateY(12px); pointer-events: none; visibility: hidden; }
+.jk-guide .jk-tile { width: 32px; height: 32px; border-radius: 999px; background: #fff; color: var(--sc); box-shadow: none; }
+.jk-guide .jk-tile svg { width: 18px; height: 18px; }
+@media (min-width: 1024px) { .jk-guide { left: 20px; bottom: 20px; max-width: 260px; font-size: 15px; } }
+@media (max-height: 480px) and (orientation: landscape) { .jk-guide { bottom: 10px; } }
+
+/* ---- the map ---- */
+.jk-layer { display: inline-flex; min-height: 46px; flex-shrink: 0; align-items: center; gap: 7px; border-radius: 999px; border: 2px solid var(--line-strong); background: var(--surface); padding: 0 15px 0 11px; font-size: 15px; font-weight: 700; color: var(--ink); transition: background-color 0.15s; }
+.jk-layer[aria-pressed='true'] { border-color: transparent; background: color-mix(in srgb, var(--c) 74%, #000); color: #fff; }
+.dark .jk-map .leaflet-bar a { background: var(--surface); color: var(--ink); border-color: var(--line); }
+.jk-mk { background: none; border: 0; display: flex; align-items: center; justify-content: center; }
+.jk-pin { position: relative; display: flex; height: 38px; width: 38px; align-items: center; justify-content: center; border-radius: 50% 50% 50% 6px; transform: rotate(-45deg); background: linear-gradient(135deg, color-mix(in srgb, var(--c) 72%, #fff), var(--c)); border: 2.5px solid #fff; box-shadow: -3px 5px 7px rgba(0, 0, 0, 0.38); }
+.jk-pin i { transform: rotate(45deg); font-style: normal; font-size: 17px; line-height: 1; }
+.jk-pin.on { height: 48px; width: 48px; outline: 5px solid color-mix(in srgb, var(--c) 40%, transparent); }
+.jk-pin.on i { font-size: 22px; }
+.jk-clu { display: flex; height: 100%; width: 100%; align-items: center; justify-content: center; border-radius: 50%; border: 3px solid #fff; background: radial-gradient(circle at 34% 28%, color-mix(in srgb, var(--c) 62%, #fff), var(--c) 62%); color: #fff; font-size: 15px; box-shadow: 0 5px 0 color-mix(in srgb, var(--c) 60%, #000), 0 10px 14px rgba(0, 0, 0, 0.35); }
+.jk-clu b { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+.jk-me { display: block; box-sizing: border-box; flex: none; height: 24px; width: 24px; border-radius: 50%; border: 4px solid #fff; background: #2563eb; box-shadow: 0 0 0 7px rgba(37, 99, 235, 0.28), 0 2px 6px rgba(0, 0, 0, 0.4); }
+.jk-border { fill: #e3f0dc; fill-opacity: 1; stroke: #7fa58a; }
+.dark .jk-border { fill: #17323a; stroke: #4e7f84; }
+.jk-map.leaflet-container { background: #b9dcec; font-family: inherit; }
+.dark .jk-map.leaflet-container { background: #0d1f2f; }
+.jk-name { display: flex; align-items: center; justify-content: center; white-space: nowrap; font-size: 13px; font-weight: 600; color: #334155; text-shadow: 0 0 3px #fff, 0 0 3px #fff; }
+.jk-name.big { font-size: 15px; font-weight: 700; }
+.dark .jk-name { color: #cbd5e1; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+.jk-mini { background: linear-gradient(180deg, #cdeaf6, #a9d6ea); }
+.dark .jk-mini { background: linear-gradient(180deg, #10263a, #0d1f2f); }
+.jk-mini-side { fill: #6d9a72; }
+.jk-mini-top { fill: #e6f3df; stroke: #8fb996; stroke-width: 1.5; stroke-linejoin: round; }
+.dark .jk-mini-side { fill: #0a1a20; }
+.dark .jk-mini-top { fill: #1d3f42; stroke: #4e7f84; }
+.jk-mini-ring { fill: none; stroke: var(--ink); stroke-width: 2.5; }
+.jk-mini-name { font-size: 15px; font-weight: 800; fill: var(--ink); paint-order: stroke; stroke: var(--surface); stroke-width: 4px; stroke-linejoin: round; }
+.jk-gtile .jk-tile { background: linear-gradient(150deg, var(--g1), var(--g2)); }

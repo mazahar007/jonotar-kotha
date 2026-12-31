@@ -1,13 +1,13 @@
 import { NextRequest } from 'next/server';
-import { ok, okCached } from '@/lib/api';
+import { okCached } from '@/lib/api';
 import { getDistricts, getDivisions, getReports, getThanas, getUnions, getUpazilas } from '@/lib/store';
 import { getRoads } from '@/lib/roads-store';
 import { getReportStats } from '@/lib/report-comments';
 import {
-  GRADE_META,
   SCORE_DISCLAIMER,
   computeSafetyScore,
   lookbackStart,
+  worryOf,
   type SafetyScore,
 } from '@/lib/safety-score';
 import type { LocationIds, Report, RoadKind } from '@/lib/types';
@@ -72,22 +72,25 @@ async function areaLabel(f: Partial<LocationIds>): Promise<string> {
   return name ? `${name} ${LEVEL_WORD[level]}` : LEVEL_WORD[level];
 }
 
+/** An unsolved problem worth knowing about before going out. */
+export interface SafetyWatch {
+  id: number;
+  title: string;
+  category: string;
+  created_at: string;
+  confirmed: number;
+}
+
 export interface SafetyScoreResponse extends SafetyScore {
-  grade_label: string;
-  area: Partial<LocationIds>;
   /** e.g. "ময়মনসিংহ জেলা" / "সব এলাকা". */
   area_label: string;
-  /** Possessive heading, e.g. "ময়মনসিংহ জেলার সেফটি স্কোর". */
-  area_heading: string;
-  /** No reports and no roads in this area → the score is only a starting value. */
-  no_data: boolean;
+  /** Possessive, e.g. "ময়মনসিংহ জেলার". */
+  area_of: string;
+  watch: SafetyWatch[];
   disclaimer: string;
 }
 
-/** GET /api/safety-score?thana_id=…&union_id=… — public.
-    0–100 area safety score from the last 90 days of reports + current
-    road/spot statuses + verifications. Works fully in demo mode (Supabase
-    optional, seed data is used when it's absent). */
+/** GET /api/safety-score?upazila_id=… : see lib/safety-score.ts for how it is worked out. */
 export async function GET(req: NextRequest): Promise<Response> {
   const area: Partial<LocationIds> = {
     division_id: numParam(req, 'division_id'),
@@ -96,41 +99,29 @@ export async function GET(req: NextRequest): Promise<Response> {
     thana_id: numParam(req, 'thana_id'),
     union_id: numParam(req, 'union_id'),
   };
-
-  const [reports, roads, label] = await Promise.all([
-    getReports(),
-    getRoads({ ...area } as Partial<LocationIds> & { kind?: RoadKind }),
-    areaLabel(area),
-  ]);
+  const [reports, roads, label] = await Promise.all([getReports(), getRoads({ ...area } as Partial<LocationIds> & { kind?: RoadKind }), areaLabel(area)]);
 
   const now = Date.now();
   const windowStart = lookbackStart(now);
-  const prevStart = windowStart - 90 * 24 * 60 * 60 * 1000;
-
+  const prevStart = lookbackStart(windowStart);
   const inWindow: Report[] = [];
   const older: Report[] = [];
   for (const r of reports) {
     if (!inArea(r, area)) continue;
     const t = new Date(r.created_at).getTime();
-    if (Number.isNaN(t)) continue;
     if (t >= windowStart) inWindow.push(r);
     else if (t >= prevStart) older.push(r);
   }
+  const stats = await getReportStats([...inWindow, ...older].map((r) => r.id));
+  const seen: Record<number, number> = {};
+  for (const r of [...inWindow, ...older]) seen[r.id] = stats[r.id]?.verify_count ?? 0;
 
-  const verifyCounts: Record<number, number> = {};
-  const stats = await getReportStats(inWindow.map((r) => r.id));
-  for (const r of inWindow) verifyCounts[r.id] = stats[r.id]?.verify_count ?? 0;
+  const watch = inWindow
+    .filter((r) => r.status !== 'resolved' && worryOf(r, 99) >= 0.5)
+    .sort((a, b) => worryOf(b, seen[b.id]) - worryOf(a, seen[a.id]) || (a.created_at < b.created_at ? 1 : -1))
+    .slice(0, 3)
+    .map((r) => ({ id: r.id, title: r.title, category: r.category, created_at: r.created_at, confirmed: seen[r.id] }));
 
-  const result = computeSafetyScore(inWindow, roads, verifyCounts, older);
-
-  const body: SafetyScoreResponse = {
-    ...result,
-    grade_label: GRADE_META[result.grade].label,
-    area,
-    area_label: label,
-    area_heading: label === 'সব এলাকা' ? 'সব এলাকার সেফটি স্কোর' : `${genitive(label)} সেফটি স্কোর`,
-    no_data: inWindow.length === 0 && older.length === 0 && roads.length === 0,
-    disclaimer: SCORE_DISCLAIMER,
-  };
-  return okCached(body, 60);
+  const payload: SafetyScoreResponse = { ...computeSafetyScore(inWindow, roads, seen, older, now), area_label: label, area_of: genitive(label), watch, disclaimer: SCORE_DISCLAIMER };
+  return okCached(payload, 60);
 }

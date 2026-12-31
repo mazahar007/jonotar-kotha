@@ -9,7 +9,7 @@ import { makeMatcher } from './search-match';
 export type Tone = 'blue' | 'violet' | 'teal' | 'green' | 'amber' | 'red' | 'slate';
 export type ServiceIcon =
   | 'report' | 'road' | 'blood' | 'health' | 'bazar' | 'poll' | 'sos' | 'job' | 'agro' | 'travel' | 'social' | 'map'
-  | 'family' | 'people' | 'lock' | 'alert' | 'user' | 'weather' | 'doctor' | 'test' | 'pharmacy' | 'ambulance' | 'link' | 'bell';
+  | 'family' | 'people' | 'lock' | 'alert' | 'user' | 'weather' | 'doctor' | 'test' | 'pharmacy' | 'ambulance' | 'link' | 'bell' | 'shield';
 
 export interface Service {
   href: string;
@@ -32,7 +32,7 @@ const M: Meta[] = [
   { href: '/blood', hint: 'গ্রুপ মিলিয়ে দাতা খুঁজুন', icon: 'blood', tone: 'red', words: 'রক্ত রক্তদাতা দাতা blood donor' },
   { href: '/surveys', hint: 'এলাকার প্রশ্নে মত দিন', icon: 'poll', tone: 'violet', words: 'জরিপ ভোট মতামত survey vote poll' },
   { href: '/social', hint: 'গ্রুপ ও পেজের জরুরি পোস্ট', icon: 'social', tone: 'blue', words: 'সোশ্যাল ফেসবুক ট্রেন হারানো social facebook train' },
-  { href: '/map', hint: 'কাছের সবকিছু ম্যাপে', icon: 'map', tone: 'teal', words: 'ম্যাপ মানচিত্র কাছে map' },
+  { href: '/map', hint: 'কাছের হাসপাতাল, ফার্মেসি, আশ্রয়', icon: 'map', tone: 'teal', words: 'ম্যাপ মানচিত্র কাছে পথ ঠিকানা আশ্রয় map nearby' },
   { href: '/weather', hint: 'বৃষ্টি, তাপ আর সতর্কতা', icon: 'weather', tone: 'blue', words: 'আবহাওয়া বৃষ্টি ঝড় তাপমাত্রা weather rain' },
   { href: '/family', hint: 'পরিবারের সদস্যদের খবর', icon: 'family', tone: 'amber', words: 'পরিবার family' },
   { href: '/amar-elaka', hint: 'কে এলাকায়, কে বাইরে', icon: 'people', tone: 'teal', words: 'এলাকার মানুষ প্রতিবেশী সদস্য people' },
@@ -59,7 +59,7 @@ export function servicesFrom(nav: NavItem[]): Service[] {
 }
 
 /** The most used first on the home page; anything the admin adds keeps its own place after them. */
-const FIRST = ['/health', '/bazar', '/roads', '/reports', '/jobs', '/agro', '/travel', '/blood'];
+const FIRST = ['/health', '/bazar', '/roads', '/reports', '/map', '/jobs', '/agro', '/travel', '/surveys', '/blood'];
 export function homeOrder(list: Service[]): Service[] {
   const rank = (s: Service) => {
     const i = FIRST.indexOf(s.href);

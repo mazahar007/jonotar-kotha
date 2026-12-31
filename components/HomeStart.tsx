@@ -11,7 +11,7 @@ import { useNav } from '@/lib/use-nav';
 
 const ServicesSheet = dynamic(() => import('./ServicesSheet'), { ssr: false });
 
-/** Every service as an icon, in reach of a thumb: 7 on phones, 11 on tablets, all on wide screens. */
+/** Every service as an icon, in reach of a thumb: 11 on phones and tablets, all on wide screens. */
 export default function HomeStart() {
   const nav = useNav();
   const list = useMemo(() => homeOrder(servicesFrom(nav)).filter((s) => s.href !== '/sos'), [nav]);
@@ -20,7 +20,7 @@ export default function HomeStart() {
     <>
       <nav aria-label="সেবা" className="jk-card order-2 grid grid-cols-4 gap-x-1 gap-y-1.5 p-2.5 sm:grid-cols-6 sm:p-4 lg:order-3 lg:col-span-2 lg:grid-cols-8" data-testid="home-services">
         {list.slice(0, 15).map((s, i) => (
-          <div key={s.href} className={i < 7 ? '' : i < 11 ? 'hidden sm:block' : 'hidden lg:block'}>
+          <div key={s.href} className={i < 11 ? '' : 'hidden lg:block'}>
             <ServiceTile s={s} />
           </div>
         ))}

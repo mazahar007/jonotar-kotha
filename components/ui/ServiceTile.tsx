@@ -7,7 +7,7 @@ const ICON: Record<ServiceIcon, (p: { className?: string }) => ReactNode> = {
   report: I.IconFlag, road: I.IconRoute, blood: I.IconDroplet, health: I.IconHospital, bazar: I.IconBasket, poll: I.IconPoll, sos: I.IconSiren,
   job: I.IconBriefcase, agro: I.IconSprout, travel: I.IconCompass, social: I.IconChat, map: I.IconMap, family: I.IconFamily, people: I.IconUsers,
   lock: I.IconLock, alert: I.IconMegaphone, user: I.IconUser, weather: I.IconCloud, doctor: I.IconDoctor, test: I.IconFlask, pharmacy: I.IconPill,
-  ambulance: I.IconAmbulance, link: I.IconLink, bell: I.IconBell,
+  ambulance: I.IconAmbulance, link: I.IconLink, bell: I.IconBell, shield: I.IconShield,
 };
 
 /** The coloured rounded square every card and menu row starts with. */

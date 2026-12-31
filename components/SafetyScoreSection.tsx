@@ -1,365 +1,198 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState } from 'react';
-import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from './LocationPicker';
+import type { ReactNode } from 'react';
+import { useAreaScope } from './AreaScope';
+import AreaPill from './AreaPill';
 import SampleSectionHead from './SampleSectionHead';
-import { IconAlert, IconChevronDown, IconLock, IconNav, IconPin, IconRoute, IconX } from './icons';
-import {
-  BAD_ROAD_PENALTY,
-  GRADE_META,
-  RESOLVED_BONUS,
-  SCORE_DISCLAIMER,
-  WEIGHT_MEDIUM,
-  WEIGHT_MINOR,
-  WEIGHT_SERIOUS,
-  type Grade,
-} from '@/lib/safety-score';
-import { bnNum } from '@/lib/time';
-import type { SafetyScoreResponse } from '@/app/api/safety-score/route';
+import { Tile } from './ui/ServiceTile';
+import { IconChevronDown, IconChevronRight } from './icons';
+import type { ServiceIcon, Tone } from '@/lib/services-catalog';
+import { GRADE_META, MIN_REPORTS, MIN_ROADS, SCORE_DISCLAIMER, type Grade } from '@/lib/safety-score';
+import { bnNum, timeAgoBn } from '@/lib/time';
+import { useSafety } from '@/lib/use-safety';
 
-function queryOf(sel: LocationSelection): string {
-  const p = new URLSearchParams();
-  if (sel.division_id) p.set('division_id', String(sel.division_id));
-  if (sel.district_id) p.set('district_id', String(sel.district_id));
-  if (sel.upazila_id) p.set('upazila_id', String(sel.upazila_id));
-  if (sel.thana_id) p.set('thana_id', String(sel.thana_id));
-  if (sel.union_id) p.set('union_id', String(sel.union_id));
-  const q = p.toString();
-  return q ? `?${q}` : '';
-}
-
-/** Colored SVG score ring. */
-function ScoreRing({ score, grade }: { score: number; grade: Grade }) {
-  const r = 52;
-  const c = 2 * Math.PI * r;
-  const meta = GRADE_META[grade];
+/** Half a dial in three plain zones, with a needle at the score. */
+function Dial({ score, grade }: { score: number | null; grade: Grade | null }) {
+  const at = (v: number, r: number): [number, number] => {
+    const a = Math.PI * (1 - v / 100);
+    return [100 + Math.cos(a) * r, 100 - Math.sin(a) * r];
+  };
+  const arc = (a: number, b: number) => {
+    const [x1, y1] = at(a, 80);
+    const [x2, y2] = at(b, 80);
+    return `M${x1.toFixed(1)} ${y1.toFixed(1)}A80 80 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+  };
+  const zones: [Grade, number, number][] = [['risk', 2, 43], ['caution', 47, 68], ['safe', 72, 98]];
   return (
-    <div className="relative h-32 w-32 shrink-0">
-      <svg viewBox="0 0 120 120" className="h-32 w-32 -rotate-90">
-        <circle cx="60" cy="60" r={r} fill="none" stroke="var(--line)" strokeWidth="12" />
-        <circle
-          cx="60"
-          cy="60"
-          r={r}
-          fill="none"
-          stroke={meta.ring}
-          strokeWidth="12"
-          strokeLinecap="round"
-          strokeDasharray={c}
-          strokeDashoffset={c - (c * score) / 100}
-          className="transition-all duration-700"
-        />
+    <div className="relative mx-auto w-[210px]" role="img" aria-label={score == null ? 'স্কোর দেওয়ার মতো রিপোর্ট নেই' : `সেফটি স্কোর ১০০-তে ${bnNum(score)}`}>
+      <svg viewBox="0 0 200 112" className="w-full" aria-hidden>
+        {zones.map(([g, a, b]) => (
+          <path key={g} d={arc(a, b)} fill="none" stroke={score == null ? 'var(--line-strong)' : GRADE_META[g].ring} strokeWidth={18} strokeLinecap="round" opacity={score == null || g === grade ? 1 : 0.28} />
+        ))}
+        {score != null && (
+          <g className="transition-transform duration-700" style={{ transform: `rotate(${score * 1.8 - 90}deg)`, transformOrigin: '100px 100px' }}>
+            <path d="M96 100L100 32L104 100Z" style={{ fill: 'var(--ink)' }} />
+          </g>
+        )}
+        <circle cx="100" cy="100" r="9" style={{ fill: 'var(--ink)' }} />
       </svg>
-      <div className="absolute inset-0 flex flex-col items-center justify-center">
-        <span className={`text-3xl font-black ${meta.color}`}>{bnNum(score)}</span>
-        <span className="text-xs font-bold text-ink-soft">/ ১০০</span>
-      </div>
+      <p className="-mt-1 text-center font-bold leading-tight text-ink">
+        {score == null ? (
+          <span className="text-xl text-ink-soft">স্কোর নেই</span>
+        ) : (
+          <>
+            <span className="text-4xl">{bnNum(score)}</span>
+            <span className="text-base text-ink-soft"> / ১০০</span>
+          </>
+        )}
+      </p>
     </div>
   );
 }
 
-function TrendLine({ trend }: { trend: SafetyScoreResponse['breakdown']['trend'] }) {
-  const map = {
-    up: { icon: '▲', text: 'আগের ৯০ দিনের চেয়ে উন্নতি', cls: 'text-emerald-300 bg-emerald-500/10' },
-    down: { icon: '▼', text: 'আগের ৯০ দিনের চেয়ে অবনতি', cls: 'text-red-700 bg-red-50' },
-    same: { icon: '●', text: 'আগের ৯০ দিনের মতোই', cls: 'text-amber-300 bg-amber-500/10' },
-    none: { icon: '—', text: 'তুলনার জন্য পুরনো তথ্য নেই', cls: 'text-ink-soft bg-cream-dark' },
-  } as const;
-  const m = map[trend];
+function Share({ label, n, of, good, unit = 'টি' }: { label: string; n: number; of: number; good: boolean; unit?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[13px] font-bold ${m.cls}`}>
-      <span aria-hidden>{m.icon}</span> {m.text}
-    </span>
-  );
-}
-
-function BreakdownRow({
-  label,
-  detail,
-  points,
-  bonus,
-  max,
-}: {
-  label: string;
-  detail: string;
-  points: number;
-  bonus?: boolean;
-  max: number;
-}) {
-  const width = max > 0 ? Math.round((Math.abs(points) / max) * 100) : 0;
-  return (
-    <div>
-      <div className="flex items-baseline justify-between gap-2 text-sm">
-        <span className="font-bold text-ink">{label}</span>
-        <span className={`font-black ${bonus ? 'text-emerald-300' : 'text-red-700'}`}>
-          {points > 0 ? '+' : ''}
-          {bnNum(points)}
+    <li>
+      <p className="flex items-baseline justify-between gap-3 text-[15px]">
+        <span className="font-semibold text-ink">{label}</span>
+        <span className="shrink-0 font-bold text-ink">
+          {bnNum(of)}
+          {unit}র মধ্যে {bnNum(n)}
+          {unit}
         </span>
-      </div>
-      <div className="mt-1 flex items-center gap-2">
-        <div className="h-2 flex-1 overflow-hidden rounded-full bg-cream-dark">
-          <div
-            className={`h-full rounded-full ${bonus ? 'bg-emerald-500' : 'bg-red-400'}`}
-            style={{ width: `${width}%` }}
-          />
-        </div>
-        <span className="shrink-0 text-[13px] text-ink-soft">{detail}</span>
-      </div>
-    </div>
+      </p>
+      <span className="mt-1.5 block h-2.5 overflow-hidden rounded-full bg-overlay-strong" aria-hidden>
+        <span className={`block h-full rounded-full transition-[width] duration-700 ${good ? 'bg-emerald-500' : 'bg-red-500'}`} style={{ width: `${of ? (n / of) * 100 : 0}%` }} />
+      </span>
+    </li>
   );
 }
 
-/** Phase 22 — the reference's 2×2 feature cards, pointing at real safety tools. */
-const SAFETY_TOOLS = [
-  { href: '/sos', title: 'জরুরি SOS', text: 'এক ট্যাপে বিশ্বস্ত মানুষদের কাছে সতর্কবার্তা পাঠান।', Icon: IconAlert, tile: 'bg-red-500/10 text-red-400' },
-  { href: '/sos', title: 'লাইভ লোকেশন শেয়ার', text: 'পরিবার রিয়েল-টাইমে আপনার অবস্থান দেখতে পাবে।', Icon: IconNav, tile: 'bg-emerald-500/10 text-emerald-400' },
-  { href: '/travel', title: 'ভ্রমণ গাইড', text: 'এলাকার দর্শনীয় স্থান — কীভাবে যাবেন, কখন যাবেন।', Icon: IconRoute, tile: 'bg-blue-500/10 text-blue-400' },
-  { href: '/locker', title: 'প্রমাণ লকার', text: 'ছবি-ভিডিও প্রমাণ নিরাপদে সংরক্ষণ করুন।', Icon: IconLock, tile: 'bg-amber-500/10 text-amber-400' },
-] as const;
+const TOOLS: { href: string; title: string; text: string; icon: ServiceIcon; tone: Tone }[] = [
+  { href: '/sos', title: 'জরুরি SOS', text: 'বিশ্বস্তদের সতর্কবার্তা আর লাইভ অবস্থান পাঠান', icon: 'sos', tone: 'red' },
+  { href: '/map?l=shelter,women_safety,flood,hospital', title: 'কাছের আশ্রয় ও হাসপাতাল', text: 'ম্যাপে দেখে পথ জেনে নিন', icon: 'map', tone: 'teal' },
+  { href: '/report', title: 'সমস্যা জানান', text: 'রিপোর্ট করলে অন্যরাও সাবধান হয়', icon: 'report', tone: 'blue' },
+  { href: '/locker', title: 'প্রমাণ লকার', text: 'ছবি আর ভিডিও নিরাপদে রাখুন', icon: 'lock', tone: 'amber' },
+];
+
+const TREND: Record<string, ReactNode> = {
+  up: <span className="text-[color:var(--chip-green-tx)]">▲ আগের ৯০ দিনের চেয়ে ভালো</span>,
+  down: <span className="text-[color:var(--chip-red-tx)]">▼ আগের ৯০ দিনের চেয়ে খারাপ</span>,
+  same: <span className="text-ink-soft">আগের ৯০ দিনের মতোই</span>,
+};
+const BASIS = { low: 'কম তথ্যের ওপর', medium: 'মাঝারি তথ্যের ওপর', good: 'যথেষ্ট তথ্যের ওপর' } as const;
 
 /**
- * Phase 10 — home section "এলাকার সেফটি স্কোর": score ring for the selected
- * area (compact LocationPicker), color-coded grade badge, tap → detail modal
- * with breakdown bars, 90-day trend hint, and the required honest disclaimer.
+ * How safe is my area: the member's own area first, a dial, what it rests on in plain counts,
+ * the unsolved problems to know about, and the tools for a bad moment.
  */
 export default function SafetyScoreSection() {
-  const [area, setArea] = useState<LocationSelection>(EMPTY_LOCATION);
-  const [data, setData] = useState<SafetyScoreResponse | null>(null);
-  const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    let alive = true;
-    (async () => {
-      try {
-        const res = await fetch(`/api/safety-score${queryOf(area)}`, { cache: 'no-store' });
-        const json = (await res.json()) as SafetyScoreResponse;
-        if (alive && typeof json.score === 'number') setData(json);
-      } catch {
-        /* keep previous */
-      }
-    })();
-    return () => {
-      alive = false;
-    };
-  }, [area]);
-
-  const rows = useMemo(() => {
-    if (!data) return [];
-    const b = data.breakdown;
-    const list = [
-      {
-        label: 'গুরুতর রিপোর্ট (অপরাধ/দুর্ঘটনা জাতীয়)',
-        detail: `${bnNum(b.serious_reports)}টি × −${bnNum(WEIGHT_SERIOUS)}`,
-        points: -WEIGHT_SERIOUS * b.serious_reports,
-      },
-      {
-        label: 'মাঝারি রিপোর্ট',
-        detail: `${bnNum(b.medium_reports)}টি × −${bnNum(WEIGHT_MEDIUM)}`,
-        points: -WEIGHT_MEDIUM * b.medium_reports,
-      },
-      {
-        label: 'সাধারণ রিপোর্ট',
-        detail: `${bnNum(b.minor_reports)}টি × −${bnNum(WEIGHT_MINOR)}`,
-        points: -WEIGHT_MINOR * b.minor_reports,
-      },
-      {
-        label: 'খারাপ/বন্ধ রোড',
-        detail: `${bnNum(b.bad_roads)}টি × −${bnNum(BAD_ROAD_PENALTY)}`,
-        points: -BAD_ROAD_PENALTY * b.bad_roads,
-      },
-      {
-        label: 'সমাধান হওয়া যাচাইকৃত রিপোর্ট',
-        detail: `${bnNum(b.resolved_verified)}টি × +${bnNum(RESOLVED_BONUS)}`,
-        points: RESOLVED_BONUS * b.resolved_verified,
-        bonus: true,
-      },
-    ];
-    const max = Math.max(1, ...list.map((r) => Math.abs(r.points)));
-    return list.map((r) => ({ ...r, max }));
-  }, [data]);
-
-  const grade = data?.grade ?? 'caution';
-  const meta = GRADE_META[grade];
+  const scope = useAreaScope('jk_safety_area');
+  const { data, failed, busy, retry } = useSafety(scope.sel, scope.loading);
+  const b = data?.breakdown;
+  const meta = data?.grade ? GRADE_META[data.grade] : null;
+  const small = scope.sel && (scope.sel.upazila_id || scope.sel.thana_id || scope.sel.union_id) && scope.sel.district_id;
 
   return (
-    /* Desktop: heading + 2×2 tool cards on the left, score panel on the right.
-       Phones (user: tools go below the score): heading → score → tools. */
-    <section className="grid gap-5 lg:grid-cols-2 lg:gap-x-12 lg:gap-y-6">
-      {/* reference "নিরাপত্তা" copy block */}
-      <div className="lg:col-start-1 lg:row-start-1 lg:self-end">
-        <SampleSectionHead
-          badge="নিরাপত্তা"
-          color="emerald"
-          title="আপনার এলাকা"
-          gradient="কতটা নিরাপদ?"
-          subtext="গত ৯০ দিনের রিপোর্ট ও রোডের অবস্থা থেকে আনুমানিক সেফটি স্কোর — সাথে বিপদের মুহূর্তের সব টুল এক জায়গায়।"
-          size="page"
-          stacked
-        />
+    <section className="grid gap-4 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-x-8" data-testid="home-safety">
+      <div className="lg:self-end">
+        <SampleSectionHead badge="নিরাপত্তা" title="আপনার এলাকা" gradient="কতটা নিরাপদ?" size="page" />
       </div>
 
-      {/* 2×2 tool cards — after the score panel on phones */}
-      <div className="order-last lg:order-none lg:col-start-1 lg:row-start-2 lg:self-start">
-        <div className="grid grid-cols-2 gap-3 sm:gap-4">
-          {SAFETY_TOOLS.map(({ href, title, text, Icon, tile }) => (
-            <Link
-              key={title}
-              href={href}
-              className="jk-card group flex items-center gap-2.5 p-3 sm:block sm:p-4"
-            >
-              <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl sm:mb-2.5 ${tile}`}>
-                <Icon className="h-[18px] w-[18px]" />
-              </span>
-              <span className="min-w-0 text-[15px] font-bold leading-snug text-ink sm:mb-0.5 sm:block sm:text-base">{title}</span>
-              <span className="hidden text-sm leading-snug text-ink-soft sm:block">{text}</span>
-            </Link>
-          ))}
-        </div>
-      </div>
-
-      {/* gradient + noise panel holding the live score (right column on lg) */}
-      <div className="relative overflow-hidden jk-solid rounded-3xl border border-line lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
-        <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-brand/10 via-brand-dark/5 to-emerald-500/10" />
-        <div aria-hidden className="noise absolute inset-0" />
-        <div className="relative p-4 sm:p-8">
-          <details className="group rounded-2xl bg-overlay">
-            <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 px-3.5 text-[15px] font-bold text-ink [&::-webkit-details-marker]:hidden">
-              <IconPin className="h-5 w-5 shrink-0 text-brand" />
-              <span className="min-w-0 flex-1">এলাকা বদলান</span>
-              <IconChevronDown className="h-5 w-5 shrink-0 text-ink-soft transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="p-3 pt-1">
-              <LocationPicker compact value={area} onChange={setArea} />
-            </div>
-          </details>
-
-          <p className="mt-4 text-center text-[15px] font-semibold text-ink-soft" aria-live="polite">
-            <span className="text-ink">{data ? data.area_heading : '…'}</span>
-          </p>
-
-          {data?.no_data ? (
-            <div className="mt-5 flex flex-col items-center text-center" data-testid="safety-no-data">
-              <div className="flex h-32 w-32 items-center justify-center rounded-full border-[10px] border-overlay-strong text-3xl font-bold text-ink-soft">—</div>
-              <span className="mt-5 inline-flex items-center rounded-full bg-overlay-strong px-3 py-1 text-sm font-bold text-ink-soft">তথ্য নেই</span>
-              <p className="mx-auto mt-4 max-w-sm text-sm leading-relaxed text-ink-soft">
-                এই এলাকা থেকে এখনো কোনো রিপোর্ট বা রোডের আপডেট আসেনি, তাই স্কোর হিসাব করা যায়নি।
-              </p>
-              <Link href="/report" className="mt-6 inline-flex min-h-11 items-center rounded-xl bg-ink px-6 text-sm font-semibold text-[var(--bg)] shadow-lg transition-all hover:-translate-y-0.5">
-                এই এলাকার প্রথম রিপোর্ট দিন
-              </Link>
-            </div>
-          ) : (
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="mt-3 grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 text-left sm:flex sm:flex-col sm:text-center"
-            aria-label="সেফটি স্কোরের বিস্তারিত দেখুন"
-          >
-            {data ? (
-              <ScoreRing score={data.score} grade={data.grade} />
-            ) : (
-              <div className="flex h-32 w-32 items-center justify-center rounded-full bg-overlay-strong text-sm font-bold text-ink-soft">
-                লোড হচ্ছে…
-              </div>
-            )}
-            <span className="min-w-0 sm:flex sm:flex-col sm:items-center">
-            <span
-              className={`inline-flex sm:mt-5 items-center rounded-full px-3 py-1 text-sm font-bold ring-1 ring-inset ${
-                grade === 'safe'
-                  ? 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/25'
-                  : grade === 'caution'
-                    ? 'bg-amber-500/15 text-amber-300 ring-amber-500/25'
-                    : 'bg-red-500/15 text-red-300 ring-red-500/25'
-              }`}
-            >
-              {meta.label}
-            </span>
-            {data && (
-              <>
-                <span className="mt-1.5 block max-w-sm text-sm leading-relaxed text-ink-soft sm:mt-3">
-                  গত ৯০ দিনে {bnNum(data.breakdown.total_reports)}টি রিপোর্ট ও{' '}
-                  {bnNum(data.breakdown.roads_checked)}টি রোড/মোড়ের অবস্থা হিসাব করা হয়েছে।
-                </span>
-                <span className="mt-3 hidden sm:block">
-                  <TrendLine trend={data.breakdown.trend} />
-                </span>
-              </>
-            )}
-            </span>
-            <span className="col-span-2 mt-4 inline-flex min-h-11 items-center justify-center rounded-xl bg-ink px-6 sm:mt-5 text-sm font-semibold text-[var(--bg)] shadow-lg transition-all hover:-translate-y-0.5 hover:shadow-xl">
-              স্কোরের হিসাব দেখুন
-            </span>
-          </button>
+      <div className="jk-card jk-solid min-w-0 p-4 sm:p-6 lg:row-span-2" aria-busy={busy}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <AreaPill scope={scope} />
+          {scope.active && small && data && data.score == null && (
+            <button type="button" className="jk-more" onClick={() => scope.pick({ ...scope.sel!, upazila_id: null, thana_id: null, union_id: null })}>
+              পুরো জেলা দেখুন <IconChevronRight className="h-4 w-4" />
+            </button>
           )}
-          {/* Always-visible honest disclaimer (also repeated inside the detail modal) */}
-          <p className="mt-6 text-center text-xs leading-snug text-ink-soft">{SCORE_DISCLAIMER}</p>
         </div>
+        {failed && !data ? (
+          <button type="button" onClick={retry} className="mt-5 min-h-32 w-full rounded-2xl bg-overlay px-4 text-[15px] font-bold text-ink">
+            আনা যায়নি, আবার চেষ্টা করুন
+          </button>
+        ) : !data || !b ? (
+          <div className="mt-5 h-72 animate-pulse rounded-2xl bg-overlay" />
+        ) : (
+          <div className={`transition-opacity ${busy ? 'opacity-60' : ''}`}>
+            <div className="mt-4 grid items-center gap-x-6 gap-y-4 sm:grid-cols-[210px_minmax(0,1fr)]">
+              <Dial score={data.score} grade={data.grade} />
+              <div className="text-center sm:text-left" aria-live="polite">
+                {meta ? (
+                  <>
+                    <p className={`text-xl font-bold ${meta.color}`}>{meta.label}</p>
+                    <p className="mt-0.5 text-[15px] leading-relaxed text-ink">{meta.advice}</p>
+                    {b.trend !== 'none' && <p className="mt-1 text-sm font-bold">{TREND[b.trend]}</p>}
+                    <p className="mt-1 text-sm text-ink-soft">{BASIS[data.basis!]} হিসাব</p>
+                  </>
+                ) : (
+                  <div data-testid="safety-no-data">
+                    <p className="text-lg font-bold leading-snug text-ink">বলার মতো তথ্য এখনো আসেনি</p>
+                    <p className="mt-1 text-[15px] leading-relaxed text-ink-soft">
+                      {data.area_of} গত ৯০ দিনে {b.total_reports ? `মাত্র ${bnNum(b.total_reports)}টি` : 'কোনো'} রিপোর্ট {b.total_reports ? 'এসেছে' : 'আসেনি'}। স্কোর দিতে অন্তত {bnNum(MIN_REPORTS)}টি লাগে। রিপোর্ট নেই মানেই নিরাপদ, তা নয়।
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {(b.total_reports > 0 || b.roads_known > 0) && (
+              <ul className="mt-5 space-y-3.5 border-t border-line pt-4">
+                {b.total_reports > 0 && <Share label="গুরুতর সমস্যার রিপোর্ট" n={b.serious_reports} of={b.total_reports} good={false} />}
+                {b.total_reports > 0 && <Share label="সমাধান হয়েছে" n={b.resolved_reports} of={b.total_reports} good />}
+                {b.roads_known > 0 && <Share label="রাস্তা চলাচলের মতো" n={b.roads_ok} of={b.roads_known} good />}
+              </ul>
+            )}
+
+            {data.watch.length > 0 && (
+              <div className="mt-5 border-t border-line pt-4">
+                <h3 className="text-base font-bold text-ink">বের হওয়ার আগে জেনে নিন</h3>
+                <ul className="mt-1 divide-y divide-[color:var(--line)]">
+                  {data.watch.map((w) => (
+                    <li key={w.id}>
+                      <Link href={`/reports/${w.id}`} className="group flex min-h-14 items-center gap-3 py-2">
+                        <span className="min-w-0 flex-1">
+                          <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink group-hover:underline">{w.title}</span>
+                          <span className="mt-0.5 block text-[13px] text-ink-soft">
+                            {w.category}, {timeAgoBn(w.created_at)}
+                            {w.confirmed > 0 && `, ${bnNum(w.confirmed)} জন দেখেছেন`}
+                          </span>
+                        </span>
+                        <IconChevronRight className="h-4 w-4 shrink-0 text-ink-soft" />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            <details className="group mt-4 rounded-2xl bg-overlay">
+              <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-[15px] font-bold text-ink [&::-webkit-details-marker]:hidden">
+                <span className="flex-1">স্কোরটা কীভাবে হয়?</span>
+                <IconChevronDown className="h-5 w-5 text-ink-soft transition-transform group-open:rotate-180" />
+              </summary>
+              <ul className="list-disc space-y-1.5 px-4 pb-4 pl-8 text-[15px] leading-relaxed text-ink-soft">
+                <li>রিপোর্টের সংখ্যা নয়, রিপোর্টগুলো গড়ে কতটা গুরুতর সেটা দেখা হয়। তাই বেশি মানুষ রিপোর্ট করলে স্কোর কমে না।</li>
+                <li>সমাধান হওয়া, পুরোনো আর কেউ নিশ্চিত করেনি এমন রিপোর্ট কম গোনা হয়।</li>
+                <li>অন্তত {bnNum(MIN_ROADS)}টি রাস্তার খবর থাকলে চার ভাগের এক ভাগ আসে রাস্তা থেকে।</li>
+              </ul>
+            </details>
+          </div>
+        )}
+        <p className="mt-4 text-[13px] leading-relaxed text-ink-soft">{SCORE_DISCLAIMER}, পুলিশ বা প্রশাসনের রেটিং নয়।</p>
       </div>
 
-      {/* Detail modal */}
-      {open && data && !data.no_data && (
-        <div
-          className="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-0 sm:items-center sm:p-4"
-          onClick={() => setOpen(false)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="সেফটি স্কোরের বিস্তারিত"
-        >
-          <div
-            className="max-h-[90vh] w-full max-w-lg space-y-5 overflow-y-auto rounded-t-3xl bg-surface p-5 sm:rounded-3xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div>
-                <h3 className="text-lg font-black text-ink">স্কোরের হিসাব</h3>
-                <p className="text-[13px] text-ink-soft">
-                  ১০০ থেকে শুরু করে রিপোর্ট ও রোডের অবস্থা অনুযায়ী যোগ-বিয়োগ
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label="বন্ধ করুন"
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-cream-dark text-ink"
-              >
-                <IconX className="h-5 w-5" />
-              </button>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <ScoreRing score={data.score} grade={data.grade} />
-              <div className="space-y-2">
-                <span
-                  className={`inline-flex items-center rounded-full px-3 py-1 text-sm font-black ${
-                    grade === 'safe'
-                      ? 'bg-emerald-500/15 text-emerald-300'
-                      : grade === 'caution'
-                        ? 'bg-amber-500/15 text-amber-300'
-                        : 'bg-red-100 text-red-800'
-                  }`}
-                >
-                  {meta.label}
-                </span>
-                <TrendLine trend={data.breakdown.trend} />
-              </div>
-            </div>
-
-            <div className="space-y-4">
-              {rows.map((r) => (
-                <BreakdownRow key={r.label} {...r} />
-              ))}
-            </div>
-
-            {/* Required honest disclaimer */}
-            <p className="rounded-2xl bg-cream p-4 text-sm leading-relaxed text-ink-soft">
-              ⚠️ {SCORE_DISCLAIMER} — এটি প্রশাসনিক বা অফিসিয়াল নিরাপত্তা রেটিং
-              নয়। বেশি রিপোর্ট মানেই বেশি সমস্যা হতে পারে, আবার সক্রিয়
-              রিপোর্টিং-এর ফলাফলও হতে পারে।
-            </p>
-          </div>
-        </div>
-      )}
+      <div className="grid grid-cols-2 gap-3 lg:self-start">
+        {TOOLS.map((t) => (
+          <Link key={t.title} href={t.href} className="jk-card flex min-w-0 flex-col items-start gap-2 p-3 sm:p-4">
+            <Tile icon={t.icon} tone={t.tone} size="sm" />
+            <span className="text-[15px] font-bold leading-snug text-ink sm:text-base">{t.title}</span>
+            <span className="hidden text-sm leading-snug text-ink-soft sm:block">{t.text}</span>
+          </Link>
+        ))}
+      </div>
     </section>
   );
 }

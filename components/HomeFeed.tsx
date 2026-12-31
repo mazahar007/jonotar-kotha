@@ -9,6 +9,7 @@ import EmergencyBanner from './EmergencyBanner';
 import HomeSection, { Ghat } from './HomeSection';
 import HomeStatsStrip from './HomeStatsStrip';
 import SampleSectionHead from './SampleSectionHead';
+import SectionGuide from './SectionGuide';
 import SiteFooter from './SiteFooter';
 import Near from './Near';
 
@@ -25,6 +26,7 @@ const load = {
   travel: () => import('./HomeTravelSection'),
   weather: () => import('./HomeWeatherSection'),
   roads: () => import('./RoadsExplorer'),
+  map: () => import('./HomeMapSection'),
   safety: () => import('./SafetyScoreSection'),
 };
 
@@ -69,7 +71,7 @@ export default function HomeFeed({
       }
       const i = position++;
       const look = sectionLook(i);
-      const head = { badge: sec.badge, title: sec.title, gradient: sec.gradient, subtext: sec.subtext, stacked: sec.stacked, color: look.badge };
+      const head = { badge: sec.badge, title: sec.title, gradient: sec.gradient, subtext: sec.subtext, stacked: sec.stacked, color: look.badge, sec: sec.key };
       const body = renderSection(sec, { reports, volunteers, categories, look });
       if (!body) return null;
       return (
@@ -88,6 +90,7 @@ export default function HomeFeed({
   return (
     <>
       {blocks}
+      <SectionGuide keys={sections.filter((s) => s.visible).map((s) => s.key)} />
       <Ghat stop="sea" className="h-[190px] sm:h-[230px]" />
       <SiteFooter siteName={siteName} numbers={emergencyNumbers} footerText={footerText} blurb={footerBlurb} />
     </>
@@ -95,7 +98,7 @@ export default function HomeFeed({
 }
 
 /** sections whose heading stands alone on the left, so the scene can stand beside it on wide screens */
-const BESIDE = new Set<string>(['survey', 'reports', 'weather', 'services', 'social', 'bazar', 'jobs', 'agro', 'travel']);
+const BESIDE = new Set<string>(['survey', 'reports', 'weather', 'map', 'services', 'social', 'bazar', 'jobs', 'agro', 'travel']);
 
 function renderSection(
   sec: HomeSectionConfig,
@@ -109,7 +112,9 @@ function renderSection(
     case 'weather':
       return <Near h={[420, 330]} load={load.weather} />;
     case 'safety':
-      return <Near h={[768, 546]} load={load.safety} />;
+      return <Near h={[900, 620]} load={load.safety} />;
+    case 'map':
+      return <Near h={[820, 520]} load={load.map} />;
     case 'services':
       return <Near h={[974, 552]} load={load.services} />;
     case 'roads':

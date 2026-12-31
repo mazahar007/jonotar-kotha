@@ -75,7 +75,7 @@ export class Shape {
       for (let i = 0; i < n; i++) {
         const o = j % 2;
         if (j) this.poly([q(i + 1, j), q(i, j), q(i + o, j + 1)], col);
-        if (j < m - 1) this.poly([q(i + 1, j), q(i + o, j + 1), q(i + 1 + o, j + 1)].reverse(), col);
+        if (j < m - 1) this.poly([q(i + 1, j), q(i + o, j + 1), q(i + 1 + o, j + 1)], col);
       }
     return this;
   }

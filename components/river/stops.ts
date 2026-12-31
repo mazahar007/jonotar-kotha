@@ -182,6 +182,69 @@ const S: Record<string, (s: Shape) => Mover[] | void> = {
     man(s, 2.2, 1.1, C.red);
     return [{ mesh: 'beam', path: (t) => [0, 3.08, 0, t * 0.9] }];
   },
+  // an open map on a table, with pins standing on it
+  map: (s) => {
+    s.isle(0, 0.3, 3.9, 2.5, 0xa9d993);
+    s.order = 0.1;
+    for (const [i, c] of [0xf7f1dd, 0xeadfbf, 0xf7f1dd, 0xeadfbf].entries()) s.box(-1.95 + i * 1.3, 0.12, 0.1, 1.28, 0.1, 2.5, c);
+    s.box(-0.9, 0.22, 0.2, 0.34, 0.02, 2.2, 0x7cc4ee).box(0.4, 0.22, -0.35, 2.3, 0.02, 0.3, 0x7cc4ee);
+    s.box(1.2, 0.22, 0.65, 2.1, 0.02, 0.14, C.road).box(-1.9, 0.22, -0.2, 0.9, 0.02, 0.14, C.road).box(-1.85, 0.22, 0.75, 0.8, 0.03, 0.6, C.leaf2);
+    for (const [i, [x, z, k, c]] of ([[-1.75, -0.35, 1, C.teal], [0.2, 0.55, 1.45, C.red], [1.55, -0.1, 1.1, C.violet], [2.05, 0.9, 0.85, C.amber]] as const).entries()) {
+      s.order = 0.3 + i * 0.12;
+      s.tube(x, 0.2, z, 0.03, 0.34 * k, 0.95 * k, c, 8).ball(x, 0.2 + 1.15 * k, z, 0.44 * k, c, 0.95).box(x, 0.2 + 1.1 * k, z + 0.46 * k, 0.26 * k, 0.26 * k, 0.03, C.white);
+    }
+    s.order = 0.7;
+    tree(s, -3.3, -0.9, 1.1);
+    tree(s, 3.4, -1, 0.9);
+    man(s, -2.9, 1.5, C.blue);
+    man(s, 3, 1.5, C.red);
+  },
+  // a government office: pillars, a flag, people in a queue with papers
+  guide: (s) => {
+    s.isle(0, 0.3, 3.9, 2.4, 0xa9d993);
+    s.order = 0.1;
+    s.box(0, 0, -0.5, 4.3, 0.24, 1.9, 0xcdbb95).box(0, 0.24, -0.8, 3.9, 1.5, 1.2, C.wall);
+    for (let i = 0; i < 6; i++) s.tube(-1.75 + i * 0.7, 0.24, 0.05, 0.12, 0.11, 1.5, C.white, 7);
+    s.box(0, 1.74, -0.5, 4.3, 0.22, 1.9, C.green).box(0, 1.96, -0.5, 2.2, 0.42, 1.5, C.wall).box(0, 2.38, -0.5, 2.4, 0.12, 1.7, C.green).box(0, 0.24, -0.18, 0.7, 1.05, 0.04, C.dark);
+    s.lit(() => s.box(-1.2, 0.75, -0.18, 0.5, 0.5, 0.04, C.glass).box(1.2, 0.75, -0.18, 0.5, 0.5, 0.04, C.glass));
+    s.order = 0.5;
+    flag(s, 2.9, 0.5, 2.6);
+    tree(s, -3.1, -0.8, 1.2);
+    s.order = 0.7;
+    for (const [i, c] of [C.red, C.blue, C.amber, C.teal].entries()) {
+      man(s, -1.5 + i * 0.6, 1.2 + i * 0.12, c);
+      s.box(-1.3 + i * 0.6, 0.34, 1.34 + i * 0.12, 0.16, 0.22, 0.03, C.white);
+    }
+  },
+  // a notice board with papers, a lost bag and an umbrella under it
+  lost: (s) => {
+    s.isle(0, 0.3, 3.7, 2.3, 0xa9d993);
+    s.order = 0.1;
+    s.box(-1.5, 0, -0.4, 0.14, 2.2, 0.14, C.dark).box(1.5, 0, -0.4, 0.14, 2.2, 0.14, C.dark).box(0, 0.75, -0.36, 3.3, 1.5, 0.12, C.wood).roof(0, 2.25, -0.36, 3.7, 0.45, 0.8, C.red);
+    for (const [i, [x, y, c]] of ([[-1.05, 1.5, C.white], [-0.3, 1.55, 0xfde68a], [0.45, 1.48, C.white], [1.1, 1.55, 0xbfdbfe], [-0.95, 0.88, 0xbbf7d0], [-0.1, 0.9, C.white], [0.75, 0.86, 0xfecaca]] as const).entries()) s.box(x, y, -0.28, 0.5, 0.52 - (i % 3) * 0.05, 0.03, c);
+    s.order = 0.5;
+    s.box(-2.3, 0, 0.9, 0.7, 0.55, 0.36, C.amber).box(-2.3, 0.55, 0.9, 0.34, 0.12, 0.08, C.dark);
+    s.tube(2.3, 0, 0.9, 0.03, 0.03, 0.8, C.dark, 5).tube(2.3, 0.6, 0.9, 0.62, 0, 0.42, C.violet, 8);
+    s.order = 0.7;
+    man(s, -0.6, 1.1, C.blue);
+    man(s, 0.5, 1.2, C.red);
+    tree(s, 3.2, -0.7, 1);
+    tree(s, -3.1, -0.6, 1.1);
+  },
+  // a house to let with its sign, and a table with books outside
+  rent: (s) => {
+    s.isle(0, 0.3, 3.8, 2.4, 0xa9d993);
+    s.order = 0.1;
+    block(s, -1.2, -0.7, 2, 2.6, 1.4, 0xf6dfc4, C.brick, 3, 3);
+    hut(s, 1.5, -1, -0.2, C.teal);
+    s.order = 0.45;
+    s.box(0.35, 0, 0.55, 0.09, 1.5, 0.09, C.dark).box(0.35, 0.95, 0.6, 1.25, 0.72, 0.08, C.amber).box(0.35, 1.36, 0.65, 0.95, 0.1, 0.02, C.white).box(0.35, 1.14, 0.65, 0.7, 0.1, 0.02, C.white);
+    s.box(2.2, 0.42, 0.9, 1.1, 0.08, 0.7, C.wood).box(1.8, 0, 0.9, 0.08, 0.42, 0.5, C.dark).box(2.6, 0, 0.9, 0.08, 0.42, 0.5, C.dark).box(2, 0.5, 0.85, 0.36, 0.09, 0.28, C.red).box(2.02, 0.59, 0.85, 0.32, 0.08, 0.26, C.blue).box(2.45, 0.5, 0.95, 0.34, 0.03, 0.26, C.white);
+    s.order = 0.7;
+    man(s, 1.6, 1.4, C.violet);
+    man(s, 2.9, 1.3, C.green);
+    tree(s, -3, 0.3, 1);
+  },
   emergency: (s) => {
     s.flat(0, 1.1, 8.5, 1.3, C.road);
     s.order = 0.1;

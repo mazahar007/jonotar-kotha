@@ -223,3 +223,12 @@ export async function getPharmacyPage(o: {
     collected: D.collected,
   };
 }
+
+/** The listed pharmacies inside a box, for the map. */
+export async function pharmaciesIn(b: { s: number; w: number; n: number; e: number }): Promise<{ i: number; name: string; place: string; lat: number; lng: number }[]> {
+  const g = await geo();
+  const [ov, dup] = await Promise.all([getHealthOverrides().catch(() => null), curatedKeys()]);
+  return liveRows(ov?.pharmacy ?? {})
+    .filter((r) => r.lat >= b.s && r.lat < b.n && r.lng >= b.w && r.lng < b.e && !dup.has(dupKeyNk(g.district[r.d], r.nk)))
+    .map((r) => ({ i: r.i, name: r.name, place: r.address || r.union || r.upazila || g.districtBn[r.d] || '', lat: r.lat, lng: r.lng }));
+}

@@ -1,7 +1,9 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { useSectionHead } from './SectionHeadContext';
+import { Tile } from './ui/ServiceTile';
+import { SECTION_ID } from '@/lib/section-id';
 
 /**
  * Phase 21ai — section header in the zilaseba-redesign sample's exact
@@ -70,11 +72,30 @@ export default function SampleSectionHead({
     // a subtext with a {placeholder} is filled in by the section itself (e.g. the member's area)
     if ((typeof subtext === 'string' || subtext == null) && !o.subtext.includes('{')) subtext = o.subtext || undefined;
   }
+  if (o) {
+    // on the home page every section has its own signboard: icon and name on its colour, then what it is for
+    const id = SECTION_ID[o.sec ?? ''];
+    return (
+      <div className="jk-head jk-sign" data-sec={id ? o.sec : 'custom'} style={{ '--sc': id?.color ?? '#1e40af' } as CSSProperties}>
+        <div className="jk-band">
+          {id && <Tile icon={id.icon} tone="slate" size="sm" />}
+          <p className="min-w-0 flex-1 truncate">{badge || id?.name}</p>
+          {action ? <div className="jk-headact shrink-0">{action}</div> : null}
+        </div>
+        <div className="jk-signbody">
+          <h2 className={`text-ink ${HEAD_CLS.feed}`}>
+            {title} <span className="jk-signhi">{gradient}</span>
+          </h2>
+          {subtext ? <p className="mt-1 text-[15px] leading-relaxed text-ink-soft sm:text-base">{subtext}</p> : null}
+        </div>
+      </div>
+    );
+  }
   const centered = align === 'center';
   // two lines only where there is room for it; phones run the title on
   const br = stacked && !split ? <br className="hidden lg:block" /> : null;
   return (
-    <div className={`${o ? 'jk-head' : ''} ${centered ? 'text-center' : ''}`}>
+    <div className={centered ? 'text-center' : undefined}>
       <div className={`jk-headrow flex gap-x-6 gap-y-1 ${centered ? 'flex-col items-center' : split ? 'items-end justify-between' : 'flex-wrap items-end justify-between'}`}>
         <div className="min-w-0">
           {badge && <p className={`jk-badge text-[13px] font-bold ${BADGE_TEXT[color]}`}>{badge}</p>}
