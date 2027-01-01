@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { DEFAULT_SETTINGS, type EmergencyNumber } from '@/lib/settings';
 import { bnNum } from '@/lib/time';
-import { IconPhone } from './icons';
+import { IconPhone, IconVan } from './icons';
 import BrandLogo, { BrandName } from './BrandLogo';
 import FooterColumns from './FooterColumns';
 
@@ -60,6 +60,11 @@ export default function SiteFooter({ siteName, numbers, footerText, blurb, short
           <p className="text-[13px] text-ink-soft">
             {line}
           </p>
+          {/* a plain link: next/link would fetch the page ahead of time */}
+          <a href="/intro?again=1" className="inline-flex min-h-11 items-center gap-1.5 rounded-xl px-2 text-[13px] font-semibold text-ink hover:text-brand" data-testid="intro-again">
+            <IconVan className="h-4 w-4" />
+            শুরুর থ্রিডি গাড়িটা আবার দেখুন
+          </a>
           <p className="text-[13px] text-ink-soft">
             জরুরি প্রয়োজনে <a href="tel:999" className="font-semibold text-ink hover:text-red-400">৯৯৯</a> নম্বরে কল করুন
           </p>
