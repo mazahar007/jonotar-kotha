@@ -1,3 +1,4 @@
+import { after } from 'next/server';
 import { getSupabase } from './supabase';
 import { getDistricts, getDivisions, getUnions, getUpazilas } from './store';
 import { KINDS, LISTING_PAGE, type Listing, type ListingKind, type ListingPage, type ListingStatus } from './listings-types';
@@ -341,7 +342,7 @@ export async function createListing(b: ListingInput, who: { member_id: number | 
     if (missingTable(error)) throw NEED_SQL;
     throw new ListingError('সংরক্ষণ করা যায়নি', 500);
   }
-  if (row.kind === 'job' && row.status === 'approved') void import('./jobs').then((m) => m.notifyMatchingAlerts(data as Listing)).catch(() => null);
+  if (row.kind === 'job' && row.status === 'approved') after(() => import('./jobs').then((m) => m.notifyMatchingAlerts(data as Listing)).catch(() => null));
   return data as Listing;
 }
 
@@ -367,7 +368,7 @@ export async function updateListing(id: number, b: ListingInput & { status?: unk
   }
   // a job just went live → tell the members whose job alert matches
   if (saved.kind === 'job' && saved.status === 'approved' && cur.status !== 'approved') {
-    void import('./jobs').then((m) => m.notifyMatchingAlerts(saved)).catch(() => null);
+    after(() => import('./jobs').then((m) => m.notifyMatchingAlerts(saved)).catch(() => null));
   }
   return saved;
 }

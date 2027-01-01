@@ -360,7 +360,7 @@ export async function touchActivity(memberId: number): Promise<{ deducted: numbe
  * Daily sweep (Vercel cron): charge members who have NOT come back, so the
  * leaderboard and public profiles stay honest. Does not mark them active.
  */
-export async function sweepInactivity(): Promise<{ checked: number; charged: number }> {
+export async function sweepInactivity(limit = 5000): Promise<{ checked: number; charged: number }> {
   const now = Date.now();
   let ids: number[] = [];
   const supa = getSupabase();
@@ -369,7 +369,7 @@ export async function sweepInactivity(): Promise<{ checked: number; charged: num
       const cutoff = new Date(now - INACTIVITY_WINDOW_MS).toISOString();
       // selecting the v24 column doubles as a check that schema-v24 has run —
       // without it the sweep could not remember what it already charged.
-      const { data, error } = await supa.from('members').select('id,inactivity_charged_at').gt('points', 0).or(`last_active_at.lt.${cutoff},last_active_at.is.null`).limit(5000);
+      const { data, error } = await supa.from('members').select('id,inactivity_charged_at').gt('points', 0).or(`last_active_at.lt.${cutoff},last_active_at.is.null`).or(`inactivity_charged_at.lt.${cutoff},inactivity_charged_at.is.null`).order('id').limit(limit);
       if (error) return { checked: 0, charged: 0 };
       if (data) ids = data.map((r: { id: number }) => r.id);
     } catch {

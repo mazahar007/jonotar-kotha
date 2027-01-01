@@ -1,0 +1,17 @@
+{
+  // Cloudflare Workers setup. Vercel never reads this file (it uses vercel.json).
+  // How to put the site live: docs/cloudflare-bn.md
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jonotar-kotha",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "jonotar-kotha" }],
+  // Settings typed in the dashboard stay there when a new version goes up.
+  "keep_vars": true,
+  // The daily inactivity sweep, in small batches: one free-plan run may make only 50 database calls.
+  // 21:07–23:57 UTC = 3:07–5:57 AM in Bangladesh.
+  "triggers": { "crons": ["7,17,27,37,47,57 21-23 * * *"] },
+  "observability": { "enabled": true }
+}
