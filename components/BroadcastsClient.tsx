@@ -78,6 +78,7 @@ export default function BroadcastsClient() {
             <Link
               key={b.id}
               href={`/broadcasts/${b.id}`}
+              prefetch={false}
               className="flex items-center gap-3 rounded-2xl bg-gradient-to-l from-red-600 to-red-700 p-4 text-white shadow-lg"
             >
               <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-overlay-strong">
@@ -108,6 +109,7 @@ export default function BroadcastsClient() {
               <Link
                 key={b.id}
                 href={`/broadcasts/${b.id}`}
+              prefetch={false}
                 className="jk-card block p-4 opacity-75"
               >
                 <p className="text-sm font-bold text-ink">{b.title}</p>

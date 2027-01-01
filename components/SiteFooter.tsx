@@ -24,7 +24,7 @@ export default function SiteFooter({ siteName, numbers, footerText, blurb, short
       <div className="relative mx-auto max-w-7xl px-4 pb-8 pt-12 sm:pt-16">
         <div className="xl:grid xl:grid-cols-3 xl:gap-8">
           <div className="space-y-5">
-            <Link href="/" className="flex items-center gap-x-2.5">
+            <Link href="/" prefetch={false} className="flex items-center gap-x-2.5">
               <BrandLogo className="h-12 w-12" />
               <BrandName name={siteName} className="text-2xl font-extrabold text-ink" />
             </Link>

@@ -986,7 +986,7 @@ function MyReports({ reports, compact = false, onNew }: { reports: Report[] | nu
             </>
           );
           return mod === 'approved' ? (
-            <Link key={r.id} href={`/reports/${r.id}`} className="flex items-center gap-3 rounded-2xl border border-line p-3.5 transition hover:bg-overlay">
+            <Link key={r.id} href={`/reports/${r.id}`} prefetch={false} className="flex items-center gap-3 rounded-2xl border border-line p-3.5 transition hover:bg-overlay">
               {inner}
             </Link>
           ) : (

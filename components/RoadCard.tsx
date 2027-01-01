@@ -58,7 +58,7 @@ export default function RoadCard({
     <div className="jk-card jk-card-tap flex h-full min-w-0 flex-col overflow-hidden">
       {/* the state of the road is the first thing the eye meets */}
       <span aria-hidden className={`h-1.5 shrink-0 ${road.current_status ? ROAD_STATUS_META[road.current_status].dot : 'bg-overlay-strong'}`} />
-      <Link href={`/roads/${road.id}`} className="block">
+      <Link href={`/roads/${road.id}`} prefetch={false} className="block">
         {cover && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={cover} alt="" className="h-36 w-full object-cover" loading="lazy" />

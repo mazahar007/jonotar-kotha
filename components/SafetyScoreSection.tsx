@@ -152,7 +152,7 @@ export default function SafetyScoreSection() {
                 <ul className="mt-1 divide-y divide-[color:var(--line)]">
                   {data.watch.map((w) => (
                     <li key={w.id}>
-                      <Link href={`/reports/${w.id}`} className="group flex min-h-14 items-center gap-3 py-2">
+                      <Link href={`/reports/${w.id}`} prefetch={false} className="group flex min-h-14 items-center gap-3 py-2">
                         <span className="min-w-0 flex-1">
                           <span className="line-clamp-2 text-[15px] font-semibold leading-snug text-ink group-hover:underline">{w.title}</span>
                           <span className="mt-0.5 block text-[13px] text-ink-soft">

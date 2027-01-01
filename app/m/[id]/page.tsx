@@ -160,7 +160,7 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
           ) : (
             <div className="mt-3 space-y-2">
               {reports.slice(0, 20).map((r) => (
-                <Link key={r.id} href={`/reports/${r.id}`} className="flex items-center gap-3 rounded-2xl border border-line p-3.5 transition hover:bg-overlay">
+                <Link key={r.id} href={`/reports/${r.id}`} prefetch={false} className="flex items-center gap-3 rounded-2xl border border-line p-3.5 transition hover:bg-overlay">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold text-ink">{r.title}</p>
                     <p className="mt-0.5 truncate text-[13px] text-ink-soft">

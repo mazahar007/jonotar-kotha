@@ -63,7 +63,7 @@ export default function BroadcastBanner() {
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-overlay-strong">
           <IconAlert className="h-6 w-6" />
         </span>
-        <Link href={`/broadcasts/${b.id}`} className="flex min-h-11 flex-1 items-center gap-2">
+        <Link href={`/broadcasts/${b.id}`} prefetch={false} className="flex min-h-11 flex-1 items-center gap-2">
           <span className="min-w-0 flex-1">
             <span className="block truncate text-sm font-bold">📢 {b.title}</span>
             <span className="block truncate text-[13px] text-white/85">{b.body}</span>
