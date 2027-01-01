@@ -114,7 +114,7 @@ export default function Dropdown({
               onChange={(e) => setQ(e.target.value)}
               placeholder="খুঁজুন…"
               aria-label={`${label} খুঁজুন`}
-              className="mb-1.5 min-h-10 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand"
+              className="mb-1.5 min-h-11 w-full rounded-xl border border-line bg-surface px-3 text-sm text-ink outline-none focus:border-brand"
             />
           )}
           <ul ref={listRef} role="listbox" aria-label={label}>
@@ -123,7 +123,7 @@ export default function Dropdown({
               const head = o.group && o.group !== shown[i - 1]?.group ? o.group : null;
               return (
                 <li key={`${o.group ?? ''}|${o.value}`} role="presentation">
-                  {head && <p className="px-3.5 pb-1 pt-2.5 text-[11px] font-bold uppercase tracking-wide text-ink-soft">{head}</p>}
+                  {head && <p className="px-3.5 pb-1 pt-2.5 text-xs font-bold uppercase tracking-wide text-ink-soft">{head}</p>}
                   <div
                     role="option"
                     aria-selected={selected}

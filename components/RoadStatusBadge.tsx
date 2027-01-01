@@ -19,7 +19,7 @@ export default function RoadStatusBadge({
   status: RoadStatus | null;
   size?: 'sm' | 'lg';
 }) {
-  const cls = size === 'lg' ? 'px-4 py-1.5 text-sm' : 'px-2.5 py-1 text-xs';
+  const cls = size === 'lg' ? 'px-4 py-1.5 text-sm' : 'px-2.5 py-1 text-[13px]';
   if (!status) {
     return (
       <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-overlay font-bold text-ink-soft ${cls}`}>

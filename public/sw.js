@@ -94,8 +94,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // The travel library works offline once saved; a ?book= or ?view= link opens the same page.
+  const travel = request.mode === 'navigate' && url.pathname === '/travel/explore';
   // Navigations / pages: network-first, offline → /offline page.
-  event.respondWith(networkFirst(request, RUNTIME_CACHE, '/offline'));
+  event.respondWith(networkFirst(request, RUNTIME_CACHE, travel ? '/travel/explore' : '/offline').catch(async (e) => (await caches.match('/offline')) || Promise.reject(e)));
 });
 
 // ---- Phase 8 push + notification handlers (keep working) ----

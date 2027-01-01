@@ -388,15 +388,15 @@ export async function setHomeSections(value: unknown): Promise<HomeSectionConfig
 
 /* ---------------- হেডারের মেনু ---------------- */
 
-import { cleanNav, type NavItem } from './nav-menu';
+import { cleanNav, packNav, storedNav, type NavItem } from './nav-menu';
 
 export async function getNavMenu(): Promise<NavItem[]> {
-  return cleanNav((await loadRaw()).nav_menu ?? null);
+  return storedNav((await loadRaw()).nav_menu ?? null);
 }
 
 export async function setNavMenu(value: unknown): Promise<NavItem[]> {
   const clean = cleanNav(value);
-  await writeRows([{ key: 'nav_menu', value: JSON.stringify(clean) }]);
+  await writeRows([{ key: 'nav_menu', value: packNav(clean) }]);
   return clean;
 }
 

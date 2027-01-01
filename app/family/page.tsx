@@ -14,8 +14,7 @@ export default async function FamilyPage() {
         <SectionHeader
           gradient
           as="h1"
-          icon={<IconUsers className="h-6 w-6" />}
-          tileClassName="bg-amber-500/15 text-amber-300"
+          mark={['family', 'amber']}
           title="পরিবার ট্র্যাকিং"
           subtitle="আপনার প্রিয়জনরা এখন কোথায়"
         />
@@ -31,7 +30,7 @@ export default async function FamilyPage() {
           {members.map((m) => (
             <div
               key={m.id}
-              className="flex items-center gap-3 rounded-2xl bg-surface border border-line p-4 shadow-[0_2px_12px_rgba(0,0,0,0.05)]"
+              className="jk-card flex items-center gap-3 p-4"
             >
               <span className="flex h-12 w-12 items-center justify-center rounded-full bg-cream-dark text-lg font-bold text-ink">
                 {m.name.charAt(0)}
@@ -39,20 +38,20 @@ export default async function FamilyPage() {
               <div className="flex-1">
                 <p className="text-sm font-bold text-ink">
                   {m.name}
-                  <span className="ml-2 text-xs font-normal text-ink-soft">{m.relation}</span>
+                  <span className="ml-2 text-[13px] font-normal text-ink-soft">{m.relation}</span>
                 </p>
-                <p className="flex items-center gap-1 text-xs text-ink-soft">
+                <p className="flex items-center gap-1 text-[13px] text-ink-soft">
                   <IconPin className="h-3.5 w-3.5" />
                   {m.status} · {m.location_name}
                 </p>
               </div>
               {m.is_live ? (
-                <span className="flex items-center gap-1 rounded-full bg-red-500/15 px-2.5 py-1 text-xs font-bold text-red-300">
+                <span className="flex items-center gap-1 rounded-full bg-red-500/15 px-2.5 py-1 text-[13px] font-bold text-red-300">
                   <span className="blink-dot inline-block h-1.5 w-1.5 rounded-full bg-red-600" />
                   লাইভ
                 </span>
               ) : (
-                <span className="rounded-full bg-overlay px-2.5 py-1 text-xs font-semibold text-ink-soft">
+                <span className="rounded-full bg-overlay px-2.5 py-1 text-[13px] font-semibold text-ink-soft">
                   {m.status}
                 </span>
               )}

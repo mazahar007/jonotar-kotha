@@ -30,14 +30,14 @@ export default function LeaderboardCard({
   rows: LeaderRow[];
 }) {
   return (
-    <div className="flex h-full flex-col rounded-2xl border border-line bg-overlay p-6 transition-all duration-300 hover:border-line-strong">
+    <div className="flex h-full flex-col jk-card p-5 sm:p-6 transition-all duration-300 hover:border-line-strong">
       <div className="mb-5 flex items-center gap-3">
         <span className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${tile}`}>
           <Icon className="h-5 w-5" />
         </span>
         <div className="min-w-0">
           <h3 className="text-lg font-bold text-ink">{title}</h3>
-          <p className="text-xs text-ink-soft">{subtitle}</p>
+          <p className="text-[13px] text-ink-soft">{subtitle}</p>
         </div>
       </div>
       <ol>
@@ -52,9 +52,9 @@ export default function LeaderboardCard({
             </span>
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-semibold text-ink">{r.name}</p>
-              {r.sub ? <p className="truncate text-xs text-ink-soft">{r.sub}</p> : null}
+              {r.sub ? <p className="truncate text-[13px] text-ink-soft">{r.sub}</p> : null}
             </div>
-            <span className="inline-flex shrink-0 items-center rounded-full bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300 ring-1 ring-inset ring-amber-500/20">
+            <span className="inline-flex shrink-0 items-center rounded-full bg-amber-500/10 px-3 py-1 text-[13px] font-semibold text-amber-300 ring-1 ring-inset ring-amber-500/20">
               {bnNum(r.points)} পয়েন্ট
             </span>
           </li>

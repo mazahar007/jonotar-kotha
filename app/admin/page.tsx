@@ -36,7 +36,7 @@ import AdminVoice from '@/components/AdminVoice';
 import { ConfirmProvider, useConfirm } from '@/components/ConfirmProvider';
 import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from '@/components/adminStyles';
 
-type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'admins' | 'services' | 'health' | 'bazar' | 'jobs' | 'agro' | 'coop' | 'agrosvc' | 'travelguide' | 'map' | 'messages' | 'homesections' | 'navmenu' | 'settings';
+type Tab = 'dashboard' | 'reports' | 'categories' | 'volunteers' | 'donors' | 'sos' | 'evidence' | 'shelters' | 'locations' | 'surveys' | 'members' | 'roads' | 'comments' | 'push' | 'broadcasts' | 'social' | 'welcome' | 'admins' | 'services' | 'health' | 'bazar' | 'jobs' | 'agro' | 'coop' | 'agrosvc' | 'travelguide' | 'lostfound' | 'renttuition' | 'map' | 'messages' | 'homesections' | 'navmenu' | 'settings';
 
 const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'dashboard', label: 'ড্যাশবোর্ড', endpoint: '' },
@@ -66,6 +66,8 @@ const TABS: { id: Tab; label: string; endpoint: string }[] = [
   { id: 'coop', label: 'যৌথ বিক্রি', endpoint: '' },
   { id: 'agrosvc', label: 'সরকারি কৃষি সেবা', endpoint: '' },
   { id: 'travelguide', label: 'ভ্রমণ গাইড', endpoint: '' },
+  { id: 'lostfound', label: 'হারানো-প্রাপ্তি', endpoint: '' },
+  { id: 'renttuition', label: 'বাসা ভাড়া ও টিউশন', endpoint: '' },
   { id: 'map', label: 'লাইভ ম্যাপ', endpoint: '' },
   { id: 'homesections', label: 'হোম সেকশন', endpoint: '' },
   { id: 'navmenu', label: 'মেনু (হেডার ও ফুটার)', endpoint: '' },
@@ -134,6 +136,8 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
   coop: [],
   agrosvc: [],
   travelguide: [],
+  lostfound: [],
+  renttuition: [],
   map: [],
   messages: [],
   dashboard: [],
@@ -147,7 +151,7 @@ const FIELDS: Record<Tab, { key: string; label: string; type?: 'text' | 'number'
 const NAV_GROUPS: { title: string; tabs: Tab[] }[] = [
   { title: 'অনুমোদন', tabs: ['reports', 'social', 'comments', 'members', 'messages', 'sos'] },
   { title: 'প্রকাশ করুন', tabs: ['broadcasts', 'push', 'surveys', 'roads', 'welcome'] },
-  { title: 'তথ্য ব্যবস্থাপনা', tabs: ['services', 'health', 'bazar', 'jobs', 'agro', 'travelguide', 'map', 'categories', 'volunteers', 'donors', 'evidence', 'shelters'] },
+  { title: 'তথ্য ব্যবস্থাপনা', tabs: ['services', 'health', 'bazar', 'jobs', 'agro', 'travelguide', 'lostfound', 'renttuition', 'map', 'categories', 'volunteers', 'donors', 'evidence', 'shelters'] },
   { title: 'এলাকা ও সেটিংস', tabs: ['locations', 'admins', 'homesections', 'navmenu', 'settings'] },
 ];
 
@@ -218,6 +222,13 @@ function AdminPageInner() {
     coop: <AdminListings key="coop" kind="coop" />,
     agrosvc: <AdminListings key="agrosvc" kind="agrosvc" />,
     travelguide: <AdminTravel />,
+    lostfound: <AdminListings key="lost" kind="lost" />,
+    renttuition: (
+      <div className="space-y-10">
+        <AdminListings key="rent" kind="rent" />
+        <AdminListings key="tuition" kind="tuition" />
+      </div>
+    ),
     map: <AdminMap />,
     admins: <AdminUsers />,
     homesections: <AdminHomeSections />,

@@ -35,7 +35,7 @@ export default function BroadcastDetail({ id }: { id: number }) {
 
   if (missing)
     return (
-      <p className="rounded-2xl bg-surface border border-line p-8 text-center text-sm text-ink-soft">
+      <p className="jk-card p-8 text-center text-sm text-ink-soft">
         ঘোষণাটি পাওয়া যায়নি। <Link href="/broadcasts" className="font-bold text-brand">সব ঘোষণা দেখুন</Link>
       </p>
     );
@@ -50,14 +50,14 @@ export default function BroadcastDetail({ id }: { id: number }) {
             <IconAlert className="h-6 w-6" />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-wide text-white/75">
+            <p className="text-xs font-bold uppercase tracking-wide text-white/75">
               {active ? '📢 সক্রিয় ঘোষণা' : 'মেয়াদ শেষ'}
             </p>
             <h1 className="text-lg font-bold leading-snug">{b.title}</h1>
           </div>
         </div>
         <p className="mt-4 whitespace-pre-line text-sm leading-relaxed text-white/95">{b.body}</p>
-        <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-semibold">
+        <div className="mt-4 flex flex-wrap gap-2 text-xs font-semibold">
           <span className="rounded-full bg-overlay-strong px-3 py-1.5">
             প্রকাশ: {new Date(b.created_at).toLocaleString('bn-BD')}
           </span>

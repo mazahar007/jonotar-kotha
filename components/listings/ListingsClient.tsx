@@ -4,19 +4,25 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import BottomNav from '../BottomNav';
 import SectionHeader from '../SectionHeader';
-import ScrollRow from '../ScrollRow';
+import { CardSkeletons, EmptyBox, FilterChips, SearchBox } from '../ui/kit';
 import AreaFilter, { NO_AREA } from './AreaFilter';
 import { useAreaDefault } from './useAreaDefault';
 import ListingCard, { ListingDetail } from './ListingCard';
 import ListingForm from './ListingForm';
+import type { ServiceIcon, Tone } from '@/lib/services-catalog';
 import AgroHubTop, { AgroTiles } from '../agro/AgroHubTop';
+import TravelDoor from '../travel/TravelDoor';
 import TravelTabs from '../travel/TravelTabs';
+import MyPosts from './MyPosts';
+import { SourceNote } from '../ui/kit';
 import { bnNum } from '@/lib/time';
 import { useMember } from '@/lib/member';
 import { KINDS, type Listing, type ListingKind, type ListingPage } from '@/lib/listings-types';
 
 const PAGE_SIZE = 15;
 
+/** the section's icon, as in the home grid */
+const MARK: Partial<Record<ListingKind, [ServiceIcon, Tone]>> = { job: ['job', 'violet'], agro: ['agro', 'green'], travel: ['travel', 'teal'], lost: ['lost', 'amber'], rent: ['rent', 'blue'], tuition: ['rent', 'violet'] };
 const TILE: Record<ListingKind, string> = {
   job: 'bg-sky-500/15 text-sky-300',
   agro: 'bg-emerald-500/15 text-emerald-300',
@@ -24,6 +30,9 @@ const TILE: Record<ListingKind, string> = {
   coop: 'bg-teal-500/15 text-teal-300',
   agrosvc: 'bg-blue-500/15 text-blue-300',
   tour: 'bg-sky-500/15 text-sky-300',
+  lost: 'bg-amber-500/15 text-amber-300',
+  rent: 'bg-blue-500/15 text-blue-300',
+  tuition: 'bg-violet-500/15 text-violet-300',
 };
 
 /**
@@ -53,6 +62,9 @@ export default function ListingsClient({
   const { member } = useMember();
   const [cat, setCat] = useState(lockCategory ?? '');
   const [q, setQ] = useState('');
+  /** sections that end: what is still open first; 'done' = the ones that worked out */
+  const [st, setSt] = useState<'open' | 'done' | 'হারিয়েছে' | 'পাওয়া গেছে'>('open');
+  const [mineKey, setMineKey] = useState(0);
   const [rows, setRows] = useState<Listing[] | null>(null);
   const [next, setNext] = useState<string | null>(null);
   const [more, setMore] = useState(false);
@@ -60,6 +72,18 @@ export default function ListingsClient({
   const [posting, setPosting] = useState(false);
   const [toast, setToast] = useState('');
   const [areaName, setAreaName] = useState('');
+  // a search from the home page arrives as ?q=
+  useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get('q');
+    if (v) setQ(v);
+  }, []);
+  // "＋ খবর দিন" on the home page opens the form for a member
+  useEffect(() => {
+    if (member && cfg.chatOnly && new URLSearchParams(window.location.search).get('post')) {
+      setPosting(true);
+      history.replaceState(history.state, '', cfg.path);
+    }
+  }, [member, cfg]);
   const reqId = useRef(0);
   // ভ্রমণ গাইড / ট্যুর সেবা: numbered-style pages of PAGE_SIZE instead of "আরও দেখুন"
   const paged = kind === 'travel' || kind === 'tour';
@@ -85,11 +109,15 @@ export default function ListingsClient({
       else if (area.division) u.set('division', String(area.division));
       if (cat) u.set('category', cat);
       if (q.trim()) u.set('q', q.trim());
+      if (cfg.done) {
+        u.set('state', st === 'done' ? 'done' : 'open');
+        if (st !== 'done' && st !== 'open') u.set('side', st);
+      }
       if (cursor) u.set('cursor', cursor);
       if (paged) u.set('limit', String(PAGE_SIZE));
       return `/api/listings?${u}`;
     },
-    [kind, area, cat, q, paged]
+    [kind, area, cat, q, paged, st, cfg.done]
   );
 
   useEffect(() => {
@@ -152,13 +180,14 @@ export default function ListingsClient({
     <>
       <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4" data-testid={`listings-${kind}`}>
         {backTo && (
-          <Link href={backTo.href} className="mb-2 inline-flex items-center gap-1 text-sm font-bold text-brand">
+          <Link href={backTo.href} className="mb-1 inline-flex min-h-11 items-center gap-1 text-sm font-bold text-brand">
             ← {backTo.label}
           </Link>
         )}
         <SectionHeader
           as="h1"
           gradient
+          mark={emoji ? undefined : MARK[kind]}
           icon={
             <span className="text-2xl" aria-hidden>
               {emoji ?? cfg.emoji}
@@ -184,64 +213,73 @@ export default function ListingsClient({
         <div className={hub ? 'lg:grid lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-6' : ''}>
         <div className="min-w-0">
         {(kind === 'travel' || kind === 'tour') && <TravelTabs active={kind} />}
-
-        <div className="mt-6 space-y-3 rounded-3xl border border-line bg-surface/70 p-3 sm:p-4">
-          <label className="relative block">
-            <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-soft" aria-hidden>
-              🔍
-            </span>
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder={kind === 'job' ? 'পদের নাম লিখে খুঁজুন' : kind === 'agro' ? 'পণ্যের নাম লিখে খুঁজুন' : kind === 'tour' ? 'প্রতিষ্ঠানের নাম লিখে খুঁজুন' : 'জায়গার নাম লিখে খুঁজুন'}
-              className="min-h-12 w-full rounded-2xl border border-line bg-surface pl-11 pr-4 text-[15px] text-ink outline-none focus:border-brand"
-              data-testid="listing-search"
-            />
-          </label>
-          {!lockCategory && <ScrollRow className="no-scrollbar -mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 [@media(pointer:fine)]:mx-0 [@media(pointer:fine)]:px-0" testId="listing-cats">
-            {[{ key: '', emoji: '✨' }, ...cfg.categories].map((c) => (
-              <button
-                key={c.key || 'all'}
-                onClick={() => setCat(c.key)}
-                aria-pressed={cat === c.key}
-                className={`shrink-0 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold transition ${cat === c.key ? 'bg-brand text-white shadow' : 'bg-overlay text-ink-soft hover:text-ink'}`}
-              >
-                {c.emoji} {c.key || 'সব'}
-              </button>
+        {kind === 'travel' && <TravelDoor />}
+        {(kind === 'rent' || kind === 'tuition') && (
+          <nav className="mt-4 grid grid-cols-2 gap-2 sm:max-w-md" aria-label="বাসা না টিউশন" data-testid="rent-tabs">
+            {(['rent', 'tuition'] as const).map((k) => (
+              <Link key={k} href={KINDS[k].path} aria-current={kind === k ? 'page' : undefined} className="jk-pick" data-on={kind === k ? '' : undefined}>
+                <span className="text-2xl" aria-hidden>{KINDS[k].emoji}</span>
+                <span className="block font-bold">{KINDS[k].title}</span>
+              </Link>
             ))}
-          </ScrollRow>}
-          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-            <AreaFilter value={area} onChange={pickArea} depth={cfg.depth} testId="listing-area" onLabel={setAreaName} />
-            {areaActive && (
-              <button onClick={() => pickArea(NO_AREA)} className="min-h-10 self-start rounded-xl px-3 text-sm font-bold text-brand underline underline-offset-2">
-                ✕ সব এলাকা
-              </button>
-            )}
-            {ad.changed && (
-              <button onClick={ad.reset} className="min-h-10 self-start rounded-xl px-3 text-sm font-bold text-emerald-500 underline underline-offset-2" data-testid="area-reset">
-                📍 আমার এলাকা
-              </button>
-            )}
+          </nav>
+        )}
+        {cfg.warn && (
+          <div className="mt-4">
+            <SourceNote title={cfg.warn.title} testId="listing-warn">{cfg.warn.text}</SourceNote>
           </div>
+        )}
+        {cfg.done && member && <MyPosts kinds={kind === 'lost' ? ['lost'] : ['rent', 'tuition']} refresh={mineKey} onOpen={setOpen} />}
+
+        {/* search + area on one line where there is room, then the kinds */}
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,19rem)]">
+          <SearchBox
+            value={q}
+            onChange={setQ}
+            testId="listing-search"
+            placeholder={cfg.search ? cfg.search : kind === 'job' ? 'পদের নাম লিখে খুঁজুন' : kind === 'agro' ? 'পণ্যের নাম লিখে খুঁজুন' : kind === 'tour' ? 'প্রতিষ্ঠানের নাম লিখে খুঁজুন' : 'জায়গার নাম লিখে খুঁজুন'}
+          />
+          <AreaFilter value={area} onChange={pickArea} depth={cfg.depth} testId="listing-area" onLabel={setAreaName} onReset={ad.changed ? ad.reset : undefined} />
         </div>
+        {!lockCategory && (
+          <div className="mt-2.5">
+            <FilterChips value={cat} onChange={setCat} testId="listing-cats" options={[{ value: '', label: 'সব' }, ...cfg.categories.map((c) => ({ value: c.key, label: c.key, emoji: c.emoji }))]} />
+          </div>
+        )}
+
+        {cfg.done && (
+          <div className="mt-2">
+            <FilterChips
+              value={st}
+              onChange={(v) => setSt(v as typeof st)}
+              label="অবস্থা"
+              testId="listing-state"
+              options={
+                kind === 'lost'
+                  ? [{ value: 'open', label: 'এখনো খোঁজা হচ্ছে' }, { value: 'হারিয়েছে', label: 'হারিয়েছে', dot: 'bg-red-500' }, { value: 'পাওয়া গেছে', label: 'পাওয়া গেছে', dot: 'bg-emerald-500' }, { value: 'done', label: '✓ মিলেছে' }]
+                  : [{ value: 'open', label: kind === 'rent' ? 'এখন খালি' : 'এখন খুঁজছেন' }, { value: 'done', label: `✓ ${cfg.done.label}` }]
+              }
+            />
+          </div>
+        )}
 
         {hub && <AgroHubTop area={area} areaName={areaName} />}
 
         {kind === 'job' && (
-          <nav className="mt-5 grid grid-cols-2 gap-2.5 sm:grid-cols-4" aria-label="আমার চাকরির ডেস্ক" data-testid="jobs-tiles">
+          <nav className="mt-4 grid grid-cols-4 gap-2 sm:gap-2.5" aria-label="আমার চাকরির ডেস্ক" data-testid="jobs-tiles">
             {[
-              ['/jobs/me?tab=profile', '🧾', 'আমার প্রোফাইল', 'একবার বানান'],
-              ['/jobs/me?tab=applied', '📨', 'আমার আবেদন', 'অবস্থা দেখুন'],
+              ['/jobs/me?tab=profile', '🧾', 'প্রোফাইল', 'একবার বানান'],
+              ['/jobs/me?tab=applied', '📨', 'আবেদন', 'অবস্থা দেখুন'],
               ['/jobs/me?tab=saved', '🔖', 'সেভ করা', 'পরে আবেদন'],
-              ['/jobs/me?tab=alerts', '🔔', 'চাকরির অ্যালার্ট', 'নতুন এলেই জানুন'],
+              ['/jobs/me?tab=alerts', '🔔', 'অ্যালার্ট', 'নতুন এলেই জানুন'],
             ].map(([href, e, title, text]) => (
-              <Link key={href} href={href} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 transition hover:-translate-y-0.5 hover:border-sky-500/50">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-sky-500/12 text-xl" aria-hidden>
+              <Link key={href} href={href} className="jk-card flex min-w-0 flex-col items-center gap-1 px-1.5 py-3 text-center sm:flex-row sm:gap-3 sm:p-3 sm:text-left">
+                <span className="text-2xl leading-none" aria-hidden>
                   {e}
                 </span>
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-bold text-ink">{title}</span>
-                  <span className="block truncate text-[11px] text-ink-soft">{text}</span>
+                  <span className="block text-[13px] font-bold leading-tight text-ink sm:text-[15px]">{title}</span>
+                  <span className="hidden truncate text-[13px] text-ink-soft sm:block">{text}</span>
                 </span>
               </Link>
             ))}
@@ -251,22 +289,27 @@ export default function ListingsClient({
         {hub && <h2 className="mt-8 text-lg font-extrabold text-ink">📢 বেচা-কেনার বিজ্ঞাপন</h2>}
         <div ref={listTop} className={`scroll-mt-28 ${hub ? 'mt-3' : 'mt-5'}`}>
           {rows === null ? (
-            <div className={`grid gap-4 ${imageGrid ? imageCols : 'md:grid-cols-2 xl:grid-cols-3'}`}>
-              {[0, 1, 2, 3, 4, 5].map((i) => (
-                <div key={i} className={`${imageGrid ? 'h-72' : 'h-44'} animate-pulse rounded-3xl bg-overlay`} />
-              ))}
-            </div>
+            <CardSkeletons className={`grid gap-3 sm:gap-4 ${imageGrid ? imageCols : 'md:grid-cols-2 xl:grid-cols-3'}`} />
           ) : rows.length === 0 ? (
-            <div className="rounded-3xl border border-dashed border-line px-6 py-12 text-center">
-              <p className="text-4xl" aria-hidden>
-                {cfg.emoji}
-              </p>
-              <p className="mt-3 font-bold text-ink">{q || cat || areaActive ? 'মিল পাওয়া যায়নি' : cfg.emptyText}</p>
-              <p className="mt-1 text-sm text-ink-soft">{q || cat || areaActive ? 'অন্য এলাকা বা ধরন বেছে দেখুন।' : 'প্রথম পোস্টটা আপনিই দিন।'}</p>
-            </div>
+            <EmptyBox emoji={cfg.emoji} title={q || cat || areaActive ? 'মিল পাওয়া যায়নি' : cfg.emptyText} text={q || cat || areaActive ? 'অন্য এলাকা বা ধরন বেছে দেখুন।' : 'প্রথম পোস্টটা আপনিই দিন।'}>
+              {(q || (cat && !lockCategory) || areaActive) && (
+                <button
+                  type="button"
+                  className="jk-act"
+                  data-kind="main"
+                  onClick={() => {
+                    setQ('');
+                    if (!lockCategory) setCat('');
+                    pickArea(NO_AREA);
+                  }}
+                >
+                  সব ফিল্টার সরান
+                </button>
+              )}
+            </EmptyBox>
           ) : (
             <>
-              <div className={`grid gap-4 ${imageGrid ? imageCols : 'md:grid-cols-2 xl:grid-cols-3'}`}>
+              <div className={`grid gap-3 sm:gap-4 ${imageGrid ? imageCols : 'md:grid-cols-2 xl:grid-cols-3'}`}>
                 {rows.map((l) => (
                   <ListingCard key={l.id} l={l} onOpen={setOpen} />
                 ))}
@@ -297,7 +340,7 @@ export default function ListingsClient({
         </div>
         {hub && (
           <aside className="hidden lg:sticky lg:top-28 lg:mt-6 lg:block" aria-label="এগ্রো হাবের সেবা">
-            <p className="mb-2 px-1 text-xs font-bold text-ink-soft">এগ্রো সেবা</p>
+            <p className="mb-2 px-1 text-[13px] font-bold text-ink-soft">এগ্রো সেবা</p>
             <AgroTiles vertical />
           </aside>
         )}
@@ -313,6 +356,7 @@ export default function ListingsClient({
           onClose={() => setPosting(false)}
           onSaved={() => {
             setPosting(false);
+            setMineKey((n) => n + 1);
             setToast('✅ পাঠানো হয়েছে — এডমিন দেখে প্রকাশ করবেন।');
             setTimeout(() => setToast(''), 5000);
           }}

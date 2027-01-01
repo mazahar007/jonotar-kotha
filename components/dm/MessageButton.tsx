@@ -74,7 +74,7 @@ export default function MessageButton({
       <button type="button" onClick={start} disabled={busy} className={cls} data-testid={testId}>
         {label(busy ? 'খুলছে…' : (cta ?? 'বার্তা পাঠান'))}
       </button>
-      {error && <span className="mt-1 text-xs font-semibold text-red-500">{error}</span>}
+      {error && <span className="mt-1 text-[13px] font-semibold text-red-500">{error}</span>}
     </span>
   );
 }

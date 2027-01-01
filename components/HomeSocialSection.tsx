@@ -45,7 +45,7 @@ export default function HomeSocialSection() {
   const cats = SOCIAL_CATEGORIES.filter((c) => (posts ?? []).some((p) => p.category === c.key)).slice(0, 6);
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-5">
       <SampleSectionHead
         badge="সোশ্যাল লাইভ"
         color="teal"
@@ -58,7 +58,7 @@ export default function HomeSocialSection() {
         action={
           <Link
             href="/social"
-            className="group inline-flex min-h-11 items-center gap-x-1.5 rounded-xl border border-line-strong px-5 text-sm font-semibold text-ink transition-all duration-300 hover:bg-overlay"
+            className="jk-more"
           >
             সব পোস্ট দেখুন{posts && posts.length > 0 ? ` (${bnNum(posts.length)})` : ''}
             <IconChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -66,8 +66,8 @@ export default function HomeSocialSection() {
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-1 inline-flex items-center gap-2 text-sm text-ink-soft">
+      <div className="no-scrollbar -mx-4 flex items-center gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0 [&>*]:shrink-0">
+        <span className="jk-chip">
           <span className="relative flex h-2.5 w-2.5">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-70" />
             <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
@@ -78,7 +78,7 @@ export default function HomeSocialSection() {
           <Link
             key={c.key}
             href={`/social?category=${c.key}`}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-overlay px-3 text-xs font-semibold text-ink-soft transition hover:border-line-strong hover:text-ink"
+            className="jk-chip"
           >
             <span aria-hidden>{c.emoji}</span>
             {c.label}
@@ -89,11 +89,11 @@ export default function HomeSocialSection() {
       {posts === null ? (
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 6 }, (_, i) => (
-            <div key={i} className="h-72 animate-pulse rounded-3xl border border-line bg-surface" />
+            <div key={i} className="jk-card h-72 animate-pulse" />
           ))}
         </div>
       ) : top.length === 0 ? (
-        <div className="rounded-3xl border border-line bg-surface p-10 text-center">
+        <div className="jk-card p-10 text-center">
           <p className="text-lg font-semibold text-ink">গত ১২ ঘণ্টায় নতুন কোনো পোস্ট নেই</p>
           <Link href="/social" className="mt-2 inline-block text-sm font-semibold text-brand">
             আগের পোস্টগুলো দেখুন →
@@ -102,7 +102,7 @@ export default function HomeSocialSection() {
       ) : (
         /* Phones: one swipeable row (the stacked list made this section very
            long); sm+: the grid. */
-        <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3" data-testid="home-social-row">
+        <div className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3" data-testid="home-social-row">
           {top.map((p) => (
             <div key={p.id} className="w-[85%] shrink-0 snap-start sm:w-auto">
               <SocialPostCard post={p} onOpen={setOpen} compact />

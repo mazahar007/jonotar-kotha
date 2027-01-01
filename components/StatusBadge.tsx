@@ -12,7 +12,7 @@ const styles: Record<ReportStatus, string> = {
 export default function StatusBadge({ status }: { status: ReportStatus }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-bold ${styles[status]}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[13px] font-bold ${styles[status]}`}
     >
       {status === 'urgent' && <span className="blink-dot inline-block h-1.5 w-1.5 rounded-full bg-red-600" />}
       {STATUS_LABEL[status]}

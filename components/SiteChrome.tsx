@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { DEFAULT_SETTINGS, type EmergencyNumber } from '@/lib/settings';
 import Header from './Header';
 import BackBar from './BackBar';
+import { PageBank } from './PageLand';
 import SiteFooter from './SiteFooter';
 
 /**
@@ -26,10 +27,7 @@ export function SiteHeaderAuto() {
   if (!isInner(pathname)) return null;
   return (
     <>
-      <div aria-hidden className="pointer-events-none absolute left-1/2 top-0 -z-10 h-[640px] w-screen -translate-x-1/2 overflow-hidden">
-        <div className="absolute -left-40 -top-40 h-[480px] w-[480px] rounded-full bg-brand/10 blur-[120px]" />
-        <div className="absolute -right-40 top-10 h-[420px] w-[420px] rounded-full bg-brand-dark/10 blur-[120px]" />
-      </div>
+      <PageBank />
       <Header />
       <BackBar />
     </>
@@ -65,7 +63,7 @@ export function SiteFooterAuto() {
   if (!show) return null;
   return (
     <div className="mt-12">
-      <SiteFooter siteName={siteName} numbers={numbers} footerText={footerText} blurb={blurb} />
+      <SiteFooter short siteName={siteName} numbers={numbers} footerText={footerText} blurb={blurb} />
     </div>
   );
 }

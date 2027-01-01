@@ -7,7 +7,7 @@ export function ListSkeleton({ rows = 3, className = '' }: { rows?: number; clas
     <div className={`animate-pulse space-y-3 ${className}`} aria-busy="true" aria-live="polite" data-testid="list-skeleton">
       <span className="sr-only">লোড হচ্ছে…</span>
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4">
+        <div key={i} className="jk-card flex items-center gap-3 p-4">
           <div className="h-10 w-10 shrink-0 rounded-xl bg-overlay-strong" />
           <div className="min-w-0 flex-1 space-y-2">
             <div className="h-3.5 w-2/3 rounded-full bg-overlay-strong" />

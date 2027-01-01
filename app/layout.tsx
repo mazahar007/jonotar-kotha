@@ -1,3 +1,4 @@
+import { LandShell } from '@/components/PageLand';
 import HeadingSpacing from '@/components/HeadingSpacing';
 import ClockBar from '@/components/ClockBar';
 import { Suspense } from 'react';
@@ -47,7 +48,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  maximumScale: 1,
   themeColor: '#161D2E',
 };
 
@@ -81,18 +81,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ClockBar />
         <WelcomePopup />
         <BadgeToast />
-        {/* Phase 21d — desktop sidebar removed; its nav moved into the
-            floating header pill. Mobile (<lg): the original phone-width
-            column, unchanged. Desktop (lg+): wide content column. */}
-        <div className="mx-auto min-h-dvh w-full max-w-md bg-cream shadow-[0_0_40px_rgba(0,0,0,0.06)] lg:max-w-none lg:shadow-none">
+        {/* One fluid column at every width: tablets use their whole screen too. */}
+        <LandShell>
           {/* Phase 29 — inner pages get the shared header, background orbs and
               footer here (SiteChrome decides by route). */}
-          <div className="relative isolate mx-auto w-full min-w-0 max-w-md flex-1 lg:max-w-7xl">
+          <div className="relative isolate mx-auto w-full min-w-0 max-w-7xl flex-1">
             <SiteHeaderAuto />
             {children}
             <SiteFooterAuto />
           </div>
-        </div>
+        </LandShell>
       </body>
     </html>
   );

@@ -15,6 +15,8 @@ export interface SectionHeadOverride {
   subtext: string;
   stacked: boolean;
   color: BadgeColor;
+  /** which section it is: its icon, colour and sign shape (lib/section-id.ts) */
+  sec?: string;
 }
 
 export const SectionHeadContext = createContext<SectionHeadOverride | null>(null);

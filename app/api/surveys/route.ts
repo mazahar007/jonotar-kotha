@@ -12,8 +12,10 @@ import type { SurveyTargetLevel } from '@/lib/types';
 export async function GET(req: NextRequest) {
   const admin = await requireAdmin();
   const includeAll = admin && req.nextUrl.searchParams.get('all') === '1';
+  // the surveys page also shows finished ones; their results are public once closed
+  const withClosed = req.nextUrl.searchParams.get('closed') === '1';
   const [rows, member, maps] = await Promise.all([
-    getSurveyRows(!includeAll),
+    getSurveyRows(!includeAll && !withClosed),
     getSessionMember(),
     locationNameMaps(),
   ]);

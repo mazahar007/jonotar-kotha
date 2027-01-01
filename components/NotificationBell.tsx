@@ -56,7 +56,7 @@ export default function NotificationBell() {
     >
       <IconBell className="h-5 w-5" />
       {unread > 0 && (
-        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-[10px] font-bold text-white">
+        <span className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-brand px-1 text-xs font-bold text-white">
           {unread > 99 ? '৯৯+' : bnNum(unread)}
         </span>
       )}

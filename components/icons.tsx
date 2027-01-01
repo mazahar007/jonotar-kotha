@@ -100,3 +100,76 @@ export const IconLogout = ({ className }: P) => (
 export const IconWifi = ({ className }: P) => (
   <svg {...base(className)}><path d="M5 12.55a11 11 0 0 1 14.08 0" /><path d="M8.53 16.11a6 6 0 0 1 6.95 0" /><line x1="12" y1="20" x2="12.01" y2="20" /></svg>
 );
+
+/* ---- সেবার আইকন (সব এক ধাঁচের রেখা) ---- */
+export const IconSearch = ({ className }: P) => (
+  <svg {...base(className)}><circle cx="11" cy="11" r="7" /><path d="m20 20-3.6-3.6" /></svg>
+);
+export const IconGrid = ({ className }: P) => (
+  <svg {...base(className)}><rect x="3" y="3" width="7" height="7" rx="2" /><rect x="14" y="3" width="7" height="7" rx="2" /><rect x="3" y="14" width="7" height="7" rx="2" /><rect x="14" y="14" width="7" height="7" rx="2" /></svg>
+);
+export const IconHospital = ({ className }: P) => (
+  <svg {...base(className)}><path d="M5 21V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v15" /><path d="M3 21h18M12 7.5v5M9.5 10h5M10 21v-4h4v4" /></svg>
+);
+export const IconDoctor = ({ className }: P) => (
+  <svg {...base(className)}><path d="M5 3v5a4.5 4.5 0 0 0 9 0V3" /><path d="M4 3h2M13 3h2M9.5 12.5V15a5 5 0 0 0 10 0v-2" /><circle cx="19.5" cy="11" r="2" /></svg>
+);
+export const IconFlask = ({ className }: P) => (
+  <svg {...base(className)}><path d="M9 3h6M10 3v6l-5.4 9A2 2 0 0 0 6.300 21h11.400a2 2 0 0 0 1.700-3L14 9V3" /><path d="M7.500 15h9" /></svg>
+);
+export const IconPill = ({ className }: P) => (
+  <svg {...base(className)}><rect x="1.800" y="8" width="20.400" height="8" rx="4" transform="rotate(-45 12 12)" /><path d="m9.200 9.200 5.600 5.600" /></svg>
+);
+export const IconAmbulance = ({ className }: P) => (
+  <svg {...base(className)}><path d="M15 17H9M4.500 17H3a1 1 0 0 1-1-1V7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v10M15 9h3.500l3.200 4a1.500 1.500 0 0 1 .3.900V16a1 1 0 0 1-1 1h-1.500" /><circle cx="6.800" cy="17.500" r="2.200" /><circle cx="17.300" cy="17.500" r="2.200" /><path d="M8.500 8.200v5M6 10.700h5" /></svg>
+);
+export const IconBasket = ({ className }: P) => (
+  <svg {...base(className)}><path d="M3 10h18l-1.700 8.400a2 2 0 0 1-2 1.600H6.700a2 2 0 0 1-2-1.600z" /><path d="m7 10 4-7M17 10l-4-7M9 14v2.500M12 14v2.500M15 14v2.500" /></svg>
+);
+export const IconBriefcase = ({ className }: P) => (
+  <svg {...base(className)}><rect x="2.500" y="7" width="19" height="13" rx="2.500" /><path d="M8.500 7V5a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v2M2.500 12.500c6 2.700 13 2.700 19 0M12 13v2" /></svg>
+);
+export const IconSprout = ({ className }: P) => (
+  <svg {...base(className)}><path d="M12 21v-9M7 21h10" /><path d="M12 12c0-4 2.500-7 8.500-7 0 5-3 7-8.500 7ZM12 14.500c0-3-2-5.500-7.500-5.500 0 4 2.500 5.500 7.500 5.500Z" /></svg>
+);
+export const IconCompass = ({ className }: P) => (
+  <svg {...base(className)}><circle cx="12" cy="12" r="9.500" /><path d="m15.800 8.200-2 5.600-5.600 2 2-5.600z" /></svg>
+);
+export const IconPoll = ({ className }: P) => (
+  <svg {...base(className)}><path d="M5 20v-6M12 20V4M19 20v-9" /></svg>
+);
+export const IconChat = ({ className }: P) => (
+  <svg {...base(className)}><path d="M21 12a8.500 8.500 0 0 1-12.300 7.600L3 21l1.500-5.200A8.500 8.500 0 1 1 21 12Z" /><path d="M8.500 12h.01M12.500 12h.01M16.500 12h.01" /></svg>
+);
+export const IconFamily = ({ className }: P) => (
+  <svg {...base(className)}><circle cx="7.500" cy="7" r="3" /><circle cx="16.500" cy="7" r="3" /><circle cx="12" cy="14" r="2.200" /><path d="M2.500 20v-2a5 5 0 0 1 4-4.900M21.500 20v-2a5 5 0 0 0-4-4.900M8 21a4 4 0 0 1 8 0" /></svg>
+);
+export const IconSiren = ({ className }: P) => (
+  <svg {...base(className)}><path d="M7 18v-6a5 5 0 0 1 10 0v6M4 21h16v-1.500A1.500 1.500 0 0 0 18.500 18h-13A1.500 1.500 0 0 0 4 19.500zM12 2v2M4.500 5 6 6.500M19.500 5 18 6.500M2 12h2M20 12h2" /></svg>
+);
+export const IconPen = ({ className }: P) => (
+  <svg {...base(className)}><path d="M12 20h9M16.500 3.500a2.100 2.100 0 0 1 3 3L7 19l-4 1 1-4z" /></svg>
+);
+export const IconFlag = ({ className }: P) => (
+  <svg {...base(className)}><path d="M5 21V4M5 4c5-2.500 8 2.500 14 0v10c-6 2.500-9-2.500-14 0" /></svg>
+);
+export const IconChevronDown = ({ className }: P) => (
+  <svg {...base(className)}><path d="m6 9 6 6 6-6" /></svg>
+);
+export const IconCloud = ({ className }: P) => (
+  <svg {...base(className)}><path d="M17.500 19a4.500 4.500 0 0 0 .4-9 6.500 6.500 0 0 0-12.600 1.700A3.700 3.700 0 0 0 6.500 19z" /></svg>
+);
+export const IconLink = ({ className }: P) => (
+  <svg {...base(className)}><path d="M14 4h6v6M20 4l-9 9M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4" /></svg>
+);
+/** a paper with a seal: government services */
+export const IconDoc = ({ className }: P) => (
+  <svg {...base(className)}><path d="M13 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h4M13 3l5 5v2.5M13 3v5h5M8.5 12.5h4M8.5 16H11" /><circle cx="17" cy="16" r="3" /><path d="m15.4 18.6-.7 3.4 2.3-1.3 2.3 1.3-.7-3.4" /></svg>
+);
+/** a lens over a question mark: lost and found */
+export const IconLost = ({ className }: P) => (
+  <svg {...base(className)}><circle cx="10.5" cy="10.5" r="7.5" /><path d="m21 21-5.2-5.2M8.3 8.6a2.3 2.3 0 0 1 4.5.7c0 1.5-2.3 1.7-2.3 3M10.5 14.6v.1" /></svg>
+);
+export const IconKey = ({ className }: P) => (
+  <svg {...base(className)}><circle cx="8" cy="15" r="4.5" /><path d="m11.3 11.7 8.7-8.7M16 7l3 3M13.5 9.5l2 2" /></svg>
+);

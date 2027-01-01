@@ -6,6 +6,7 @@ import type { Category, Report, ReportStatus } from '@/lib/types';
 import { STATUS_LABEL } from '@/lib/types';
 import AreaScopeBar, { useAreaScope } from './AreaScope';
 import Dropdown from './Dropdown';
+import { CardSkeletons, FilterChips, SearchBox } from './ui/kit';
 import Pager, { paginate } from './Pager';
 import ReportCard from './ReportCard';
 import { makeMatcher } from '@/lib/search-match';
@@ -24,6 +25,11 @@ export default function ReportsGrid({ categories, reports }: { categories: Categ
   const [active, setActive] = useState('সব');
   const [status, setStatus] = useState<'all' | ReportStatus>('all');
   const [q, setQ] = useState('');
+  // a search from the home page arrives as ?q=
+  useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get('q');
+    if (v) setQ(v);
+  }, []);
   const [page, setPage] = useState(1);
   const top = useRef<HTMLDivElement>(null);
   const matcher = useMemo(() => makeMatcher(q), [q]);
@@ -47,62 +53,22 @@ export default function ReportsGrid({ categories, reports }: { categories: Categ
 
   return (
     <div className="space-y-3.5">
-      <AreaScopeBar scope={scope} />
-
-      {/* search + status */}
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_14rem]">
-        <div className="relative">
-          <svg className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-soft" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>
-            <circle cx="11" cy="11" r="7" />
-            <path strokeLinecap="round" d="m20 20-3.5-3.5" />
-          </svg>
-          <input
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-            type="search"
-            enterKeyHint="search"
-            aria-label="রিপোর্ট খুঁজুন"
-            placeholder="রিপোর্ট খুঁজুন — বাংলা / English"
-            className="min-h-12 w-full rounded-2xl border border-line bg-surface pl-12 pr-12 text-[15px] text-ink outline-none transition focus:border-brand [&::-webkit-search-cancel-button]:hidden"
-          />
-          {q && (
-            <button type="button" onClick={() => setQ('')} aria-label="খোঁজা মুছুন" className="absolute right-2 top-1/2 flex h-9 w-9 -translate-y-1/2 items-center justify-center rounded-full bg-overlay text-sm text-ink-soft">
-              ✕
-            </button>
-          )}
-        </div>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-[minmax(0,1fr)_13rem]">
+        <SearchBox value={q} onChange={setQ} placeholder="রিপোর্ট খুঁজুন, বাংলা বা English" label="রিপোর্ট খুঁজুন" />
         <Dropdown
           label="অবস্থা"
+          className="[&_button]:min-h-[52px]"
           value={status}
           onChange={(v) => setStatus(v as 'all' | ReportStatus)}
           options={[{ value: 'all', label: 'সব অবস্থা' }, ...(['urgent', 'pending', 'verified', 'in_progress', 'resolved'] as ReportStatus[]).map((s) => ({ value: s, label: STATUS_LABEL[s] }))]}
         />
       </div>
-
-      {/* categories with counts */}
-      <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4" role="tablist" aria-label="ক্যাটাগরি">
-        {categories.map((c) => {
-          const on = active === c.name;
-          return (
-            <button
-              key={c.id}
-              role="tab"
-              aria-selected={on}
-              onClick={() => setActive(c.name)}
-              className={`flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold transition ${
-                on ? 'btn-gradient text-white shadow-md' : 'border border-line bg-surface text-ink-soft hover:text-ink'
-              }`}
-            >
-              {c.name}
-              <span className={`rounded-full px-1.5 text-[11px] ${on ? 'bg-white/25' : 'bg-overlay'}`}>{bnNum(countOf(c.name))}</span>
-            </button>
-          );
-        })}
-      </div>
+      <AreaScopeBar scope={scope} />
+      <FilterChips value={active} onChange={setActive} label="ক্যাটাগরি" options={categories.map((c) => ({ value: c.name, label: c.name, n: countOf(c.name) }))} />
 
       <div ref={top} className="scroll-mt-28" />
       {items.length > 0 && (
-        <p className="text-xs font-semibold text-ink-soft" data-testid="reports-count">
+        <p className="text-[13px] font-semibold text-ink-soft" data-testid="reports-count">
           {scope.active ? `${scope.label} · ` : scope.isMember ? 'সব এলাকা · ' : 'সর্বশেষ · '}
           মোট {bnNum(items.length)}টি রিপোর্ট
           {items.length > PER_PAGE && ` · দেখানো হচ্ছে ${bnNum(pg.from)}–${bnNum(pg.to)}`}
@@ -110,11 +76,7 @@ export default function ReportsGrid({ categories, reports }: { categories: Categ
       )}
 
       {scope.loading ? (
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {[0, 1, 2].map((i) => (
-            <div key={i} className="h-56 animate-pulse rounded-2xl bg-overlay" />
-          ))}
-        </div>
+        <CardSkeletons n={3} className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" />
       ) : items.length === 0 ? (
         <div className="rounded-3xl border border-dashed border-line bg-surface p-8 text-center" data-testid="reports-empty">
           <p className="text-3xl" aria-hidden>🗒️</p>

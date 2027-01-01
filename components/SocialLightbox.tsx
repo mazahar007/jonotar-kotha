@@ -31,14 +31,14 @@ export default function SocialLightbox({ post, onClose }: { post: SocialPost | n
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl border border-line bg-surface sm:rounded-3xl"
+        className="jk-card flex max-h-[92vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 border-b border-line p-4">
           <PlatformMark platform={post.platform} size="h-10 w-10" />
           <div className="min-w-0 flex-1">
             <p className="truncate font-semibold text-ink">{post.source_name}</p>
-            <p className="truncate text-xs text-ink-soft">
+            <p className="truncate text-[13px] text-ink-soft">
               {platformOf(post.platform).label} · {timeAgoBn(post.posted_at)}
               {post.district_name ? ` · ${post.district_name}` : ''}
             </p>
@@ -53,7 +53,7 @@ export default function SocialLightbox({ post, onClose }: { post: SocialPost | n
           </button>
         </div>
         <div className="overflow-y-auto p-4 sm:p-5">
-          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ring-1 ring-inset ${cat.tone}`}>
+          <span className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[13px] font-semibold ring-1 ring-inset ${cat.tone}`}>
             {cat.emoji} {cat.label}
           </span>
           {post.screenshot_url && (
@@ -62,7 +62,7 @@ export default function SocialLightbox({ post, onClose }: { post: SocialPost | n
           )}
           {post.excerpt && <p className="mt-4 whitespace-pre-line text-[15px] leading-relaxed text-ink">{post.excerpt}</p>}
           {post.is_demo && (
-            <p className="mt-4 rounded-2xl bg-overlay p-3 text-xs text-ink-soft">
+            <p className="mt-4 rounded-2xl bg-overlay p-3 text-[13px] text-ink-soft">
               এটি নমুনা পোস্ট — ডাটাবেস যুক্ত হলে আসল পোস্ট দেখাবে।
             </p>
           )}

@@ -81,13 +81,13 @@ export function InstallAppButton() {
 
   if (installed) {
     return (
-      <div className="flex items-center gap-3 rounded-2xl bg-surface border border-line p-4 shadow-sm">
+      <div className="jk-card flex items-center gap-3 p-4 shadow-sm">
         <span className="flex h-11 w-11 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-300">
           <IconCheck className="h-6 w-6" />
         </span>
         <span className="flex-1">
           <span className="block text-sm font-bold text-ink">অ্যাপ ইনস্টল আছে</span>
-          <span className="block text-xs text-ink-soft">হোম স্ক্রিন থেকে সরাসরি খুলুন</span>
+          <span className="block text-[13px] text-ink-soft">হোম স্ক্রিন থেকে সরাসরি খুলুন</span>
         </span>
       </div>
     );
@@ -96,7 +96,7 @@ export function InstallAppButton() {
   if (!deferred) return null; // graceful hide: browser doesn't offer install
 
   return (
-    <div className="rounded-2xl bg-surface border border-line p-4 shadow-sm">
+    <div className="jk-card p-4 shadow-sm">
       <button
         onClick={install}
         disabled={busy}
@@ -107,10 +107,10 @@ export function InstallAppButton() {
         </span>
         <span className="flex-1">
           <span className="block text-sm font-bold">অ্যাপ ইনস্টল করো</span>
-          <span className="block text-xs text-ink-soft">হোম স্ক্রিনে রাখুন — অফলাইনেও কিছু তথ্য দেখুন</span>
+          <span className="block text-[13px] text-ink-soft">হোম স্ক্রিনে রাখুন — অফলাইনেও কিছু তথ্য দেখুন</span>
         </span>
       </button>
-      {msg && <p className="mt-2 text-xs font-semibold text-ink-soft">{msg}</p>}
+      {msg && <p className="mt-2 text-[13px] font-semibold text-ink-soft">{msg}</p>}
     </div>
   );
 }

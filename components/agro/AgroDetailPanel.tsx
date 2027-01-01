@@ -49,7 +49,7 @@ export function RatingSummary({ avg, count, dist, compact = false }: { avg: numb
         </p>
         <div>
           <Stars value={a} size="text-2xl" />
-          <p className="mt-1 text-xs font-semibold text-ink-soft">
+          <p className="mt-1 text-[13px] font-semibold text-ink-soft">
             <span className={tone}>{word}</span> · <b className="text-ink">{bnNum(count)}</b> জন রেটিং দিয়েছেন
           </p>
         </div>
@@ -59,7 +59,7 @@ export function RatingSummary({ avg, count, dist, compact = false }: { avg: numb
           {[5, 4, 3, 2, 1].map((n) => {
             const c = dist[n - 1] ?? 0;
             return (
-              <li key={n} className="flex items-center gap-2 text-xs">
+              <li key={n} className="flex items-center gap-2 text-[13px]">
                 <span className="w-7 shrink-0 font-bold text-ink">{bnNum(n)}★</span>
                 <span className="h-2 flex-1 overflow-hidden rounded-full bg-overlay-strong">
                   <span className="block h-full rounded-full bg-amber-400" style={{ width: `${count ? (c / count) * 100 : 0}%` }} />
@@ -110,7 +110,7 @@ export default function AgroDetailPanel({ l }: { l: Listing }) {
       {isMachine(l) && <Booking l={l} meta={meta} member={!!member} loginLink={loginLink} call={call} />}
       {l.kind === 'coop' && meta.coop && <Coop l={l} meta={meta} member={!!member} loginLink={loginLink} call={call} />}
       {meta.seller && <Seller l={l} meta={meta} member={!!member} call={call} />}
-      {msg && <p className={`rounded-xl px-3 py-2 text-sm font-semibold ${msg.ok ? 'bg-emerald-500/12 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>{msg.text}</p>}
+      {msg && <p className={`rounded-xl px-3 py-2 text-sm font-semibold ${msg.ok ? 'bg-emerald-500/12 text-[color:var(--chip-green-tx)]' : 'bg-red-500/10 text-[color:var(--chip-red-tx)]'}`}>{msg.text}</p>}
     </div>
   );
 }
@@ -123,13 +123,13 @@ function Seller({ l, meta, member, call }: { l: Listing; meta: AgroMeta; member:
   const [comment, setComment] = useState('');
   return (
     <div className="rounded-2xl border border-line bg-overlay/60 p-4" data-testid="agro-seller">
-      <p className="text-xs font-bold uppercase tracking-wide text-ink-soft">{l.kind === 'coop' ? 'আয়োজক' : 'বিক্রেতা'}</p>
+      <p className="text-[13px] font-bold uppercase tracking-wide text-ink-soft">{l.kind === 'coop' ? 'আয়োজক' : 'বিক্রেতা'}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-lg font-bold text-emerald-600">{(s.name ?? '?').charAt(0)}</span>
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-emerald-500/15 text-lg font-bold text-[color:var(--chip-green-tx)]">{(s.name ?? '?').charAt(0)}</span>
         <div className="min-w-0 flex-1">
           <p className="flex flex-wrap items-center gap-1.5 text-base font-bold text-ink">
             {s.name ?? 'সদস্য'}
-            {s.verified && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">✓ যাচাইকৃত {l.kind === 'coop' ? 'আয়োজক' : 'বিক্রেতা'}</span>}
+            {s.verified && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white">✓ যাচাইকৃত {l.kind === 'coop' ? 'আয়োজক' : 'বিক্রেতা'}</span>}
           </p>
           {s.count > 0 && (
             <p className="mt-0.5 flex items-center gap-1.5 text-sm">
@@ -149,18 +149,18 @@ function Seller({ l, meta, member, call }: { l: Listing; meta: AgroMeta; member:
           {s.recent.filter((r) => r.comment).slice(0, 3).map((r, i) => (
             <li key={i} className="rounded-xl bg-surface px-3 py-2 text-sm text-ink">
               <span className="flex items-center justify-between gap-2">
-                <b className="truncate text-xs text-ink">{r.rater ?? 'সদস্য'}</b>
+                <b className="truncate text-[13px] text-ink">{r.rater ?? 'সদস্য'}</b>
                 <Stars value={r.stars} size="text-sm" />
               </span>
               <span className="mt-0.5 block text-ink">“{r.comment}”</span>
-              <span className="text-[11px] text-ink-soft">{timeAgoBn(r.created_at)}</span>
+              <span className="text-xs text-ink-soft">{timeAgoBn(r.created_at)}</span>
             </li>
           ))}
         </ul>
       )}
       {member && !meta.is_owner && (
         <div className="mt-3 border-t border-line pt-3">
-          <p className="text-xs font-bold text-ink-soft">{meta.my_rating ? 'আপনার রেটিং বদলান' : 'লেনদেন করেছেন? রেটিং দিন'}</p>
+          <p className="text-[13px] font-bold text-ink-soft">{meta.my_rating ? 'আপনার রেটিং বদলান' : 'লেনদেন করেছেন? রেটিং দিন'}</p>
           <div className="mt-1 flex items-center gap-1" role="radiogroup" aria-label="তারা">
             {[1, 2, 3, 4, 5].map((n) => (
               <button key={n} type="button" onClick={() => setStars(n)} aria-label={`${n} তারা`} className={`text-3xl leading-none ${n <= stars ? 'text-amber-400' : 'text-slate-300 dark:text-slate-600'}`} data-testid={`rate-${n}`}>
@@ -199,10 +199,10 @@ function Month({ base, booked, from, to, onPick }: { base: Date; booked: { from:
   const today = ymd(new Date());
   return (
     <div className="min-w-0">
-      <p className="mb-1 text-center text-xs font-bold text-ink">
+      <p className="mb-1 text-center text-[13px] font-bold text-ink">
         {BN_MONTH[base.getMonth()]} {bnNum(base.getFullYear())}
       </p>
-      <div className="grid grid-cols-7 gap-0.5 text-center text-[10px] text-ink-soft">
+      <div className="grid grid-cols-7 gap-0.5 text-center text-xs text-ink-soft">
         {['শ', 'র', 'সো', 'ম', 'বু', 'বৃ', 'শু'].map((d) => (
           <span key={d}>{d}</span>
         ))}
@@ -248,7 +248,7 @@ function Booking({ l, meta, member, loginLink, call }: { l: Listing; meta: AgroM
   return (
     <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/[0.06] p-4" data-testid="agro-booking">
       <p className="font-bold text-ink">🗓️ কবে খালি আছে — বুকিং</p>
-      <p className="mb-3 text-xs text-ink-soft">
+      <p className="mb-3 text-[13px] text-ink-soft">
         <span className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-red-500/80 align-middle" /> বুক করা ·{' '}
         <span className="mx-1 inline-block h-2.5 w-2.5 rounded-sm bg-emerald-600 align-middle" /> আপনার বাছাই — প্রথমে শুরুর দিন, তারপর শেষ দিনে চাপুন
       </p>
@@ -326,7 +326,7 @@ function Coop({ l, meta, member, loginLink, call }: { l: Listing; meta: AgroMeta
           <div className="h-full rounded-full bg-gradient-to-r from-teal-500 to-emerald-500 transition-all" style={{ width: `${pct}%` }} />
         </div>
       )}
-      <p className="mt-1 text-xs text-ink-soft">
+      <p className="mt-1 text-[13px] text-ink-soft">
         {bnNum(c.members)} জন কৃষক যোগ দিয়েছেন{target > 0 && <> · {bnNum(pct)}% পূর্ণ</>}
       </p>
       {closed ? (

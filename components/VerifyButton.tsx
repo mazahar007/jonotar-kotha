@@ -106,21 +106,21 @@ export default function VerifyButton({
           onClick={toggle}
           aria-pressed={voted}
           title={verified ? 'কমিউনিটি যাচাইকৃত' : 'আমিও দেখেছি'}
-          aria-label={`আমিও দেখেছি — ${label} জন${verified ? ', যাচাইকৃত' : ''}`}
+          aria-label={`আমিও দেখেছি, ${label} জন${verified ? ', যাচাইকৃত' : ''}`}
           className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-sm font-bold ${press} ${
             voted ? 'bg-emerald-600 text-white shadow-[0_4px_14px_rgba(5,150,105,0.35)]' : 'bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
           }`}
           data-testid="verify-compact"
         >
           <IconCheck key={bump} className={`h-4 w-4 ${bump ? 'animate-[jk-pop_0.35s_ease-out]' : ''}`} />
-          {label}
+          আমিও দেখেছি{count ? ` ${label}` : ''}
         </button>
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl bg-surface border border-line p-4 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+    <div className="jk-card p-4">
       <button
         type="button"
         onClick={toggle}
@@ -137,7 +137,7 @@ export default function VerifyButton({
       </button>
       <p className="mt-2 text-center text-sm text-ink-soft">
         <span className="font-bold text-ink">{label}</span> জন এই রিপোর্ট যাচাই করেছেন
-        {verified && <span className="ml-2 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-300">যাচাইকৃত</span>}
+        {verified && <span className="ml-2 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[13px] font-bold text-amber-300">যাচাইকৃত</span>}
       </p>
     </div>
   );

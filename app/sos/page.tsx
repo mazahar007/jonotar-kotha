@@ -81,7 +81,7 @@ export default function SosPage() {
               <span className="text-gradient text-lg font-bold">জনতার কথা</span>
             </span>
           </Link>
-          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-3 py-1.5 text-xs font-semibold text-emerald-300 ring-1 ring-emerald-500/25">
+          <span className="inline-flex items-center gap-2 rounded-full bg-emerald-500/10 px-3 py-1.5 text-[13px] font-semibold text-emerald-300 ring-1 ring-emerald-500/25">
             <span className="relative flex h-2 w-2">
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
@@ -94,7 +94,7 @@ export default function SosPage() {
     </main>
   );
 
-  const card = 'rounded-3xl border border-line bg-surface';
+  const card = 'jk-card';
 
   if (step === 'confirm') {
     return frame(
@@ -116,7 +116,7 @@ export default function SosPage() {
           <button onClick={() => setStep('main')} className="min-h-11 w-full rounded-2xl text-sm text-white/60">
             বাতিল করুন
           </button>
-          <label className="flex items-center justify-center gap-2 pt-1 text-xs text-white/60">
+          <label className="flex items-center justify-center gap-2 pt-1 text-[13px] text-white/60">
             <input type="checkbox" defaultChecked className="h-4 w-4 accent-red-600" />
             লোকেশন শেয়ার করুন
           </label>
@@ -152,7 +152,7 @@ export default function SosPage() {
     ];
     return frame(
       <div className="mt-8 sm:mt-12">
-        <span className="inline-flex items-center rounded-full bg-violet-500/10 px-4 py-1.5 text-xs font-semibold text-violet-300 ring-1 ring-violet-500/20">নীরব SOS</span>
+        <span className="inline-flex items-center rounded-full bg-violet-500/10 px-4 py-1.5 text-[13px] font-semibold text-violet-300 ring-1 ring-violet-500/20">নীরব SOS</span>
         <h1 className="mt-4 text-3xl font-bold tracking-tight sm:text-5xl">
           কেউ বুঝবে না, <span className="text-gradient">তবু সাহায্য যাবে</span>
         </h1>
@@ -184,7 +184,7 @@ export default function SosPage() {
           <div aria-hidden className="absolute inset-0 bg-gradient-to-br from-red-600 via-red-500 to-red-700" />
           <div aria-hidden className="noise absolute inset-0" />
           <div className="relative flex flex-col items-center px-6 py-9 text-center sm:py-10 lg:py-8">
-            <span className="inline-flex items-center rounded-full bg-white/15 px-4 py-1.5 text-xs font-semibold text-white ring-1 ring-white/25">বিপদে পড়েছেন?</span>
+            <span className="inline-flex items-center rounded-full bg-white/15 px-4 py-1.5 text-[13px] font-semibold text-white ring-1 ring-white/25">বিপদে পড়েছেন?</span>
             <h1 className="mt-3 text-3xl font-bold leading-tight text-white sm:text-4xl lg:text-3xl">জরুরি সাহায্য চান</h1>
             <p className="mt-2 max-w-xs text-sm leading-relaxed text-red-50/85">বাটন চাপলে আপনার লোকেশন সহ ৫০ জনের কাছে এলার্ট যাবে।</p>
 
@@ -200,7 +200,7 @@ export default function SosPage() {
               SOS
             </button>
             </div>
-            <p className="mt-4 text-xs font-medium text-red-50/80">চাপুন — এলার্ট পাঠানোর আগে আবার নিশ্চিত করতে বলা হবে</p>
+            <p className="mt-4 text-[13px] font-medium text-red-50/80">চাপুন — এলার্ট পাঠানোর আগে আবার নিশ্চিত করতে বলা হবে</p>
 
             <a
               href={`tel:${primary.tel}`}
@@ -210,7 +210,7 @@ export default function SosPage() {
               {primary.number}-এ সরাসরি কল করুন
             </a>
 
-            <div className="mt-4 grid w-full max-w-sm grid-cols-3 gap-2 text-[11px] font-semibold text-white">
+            <div className="mt-4 grid w-full max-w-sm grid-cols-3 gap-2 text-xs font-semibold text-white">
               {[
                 { icon: <IconPin className="h-4 w-4" />, t: 'লোকেশন যাবে' },
                 { icon: <IconUsers className="h-4 w-4" />, t: 'স্বেচ্ছাসেবক জানবে' },
@@ -226,7 +226,9 @@ export default function SosPage() {
         </section>
 
         {/* ---- live location share ---- */}
-        <LiveSharePanel />
+        <div id="live-share" className="scroll-mt-4">
+          <LiveSharePanel />
+        </div>
       </div>
 
       {/* ---- emergency numbers ---- */}
@@ -258,10 +260,10 @@ export default function SosPage() {
                 <IconPhone className="h-5 w-5 sm:h-6 sm:w-6" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className={`block truncate text-xs font-semibold sm:text-sm ${i === 0 ? 'text-red-50/90' : 'text-white/70'}`}>{n.title}</span>
+                <span className={`block truncate text-[13px] font-semibold sm:text-sm ${i === 0 ? 'text-red-50/90' : 'text-white/70'}`}>{n.title}</span>
                 <span className="block truncate text-2xl font-bold tracking-wider sm:text-3xl">{n.number}</span>
               </span>
-              <span className={`absolute right-3 top-3 rounded-full px-2 py-0.5 text-[10px] font-bold sm:static sm:px-2.5 sm:text-xs ${i === 0 ? 'bg-white text-red-600' : 'bg-overlay-strong text-white/80'}`}>
+              <span className={`absolute right-3 top-3 rounded-full px-2 py-0.5 text-xs font-bold sm:static sm:px-2.5 sm:text-[13px] ${i === 0 ? 'bg-white text-red-600' : 'bg-overlay-strong text-white/80'}`}>
                 কল
               </span>
             </a>
@@ -271,7 +273,7 @@ export default function SosPage() {
 
       {/* ---- more safety tools ---- */}
       <section className="mt-10 grid gap-4 sm:grid-cols-2">
-        <button onClick={() => setStep('silent')} className="group flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 text-left transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong">
+        <button onClick={() => setStep('silent')} className="jk-card group flex items-center gap-4 p-5 text-left">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-violet-500/15 text-violet-300">
             <IconVibrate className="h-6 w-6" />
           </span>
@@ -281,7 +283,7 @@ export default function SosPage() {
           </span>
           <IconChevronRight className="h-5 w-5 text-white/40 transition-transform group-hover:translate-x-1" />
         </button>
-        <Link href="/sos/fake-call" className="group flex items-center gap-4 rounded-2xl border border-line bg-surface p-5 transition-all duration-300 hover:-translate-y-0.5 hover:border-line-strong">
+        <Link href="/sos/fake-call" className="jk-card group flex items-center gap-4 p-5">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-sky-500/15 text-sky-300">
             <IconPhone className="h-6 w-6" />
           </span>

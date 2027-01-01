@@ -5,11 +5,13 @@ import { useEffect, useState } from 'react';
 import DistrictPicker, { type DistrictValue } from './DistrictPicker';
 import SampleSectionHead from './SampleSectionHead';
 import { IconPhone } from './icons';
+import { Tile } from './ui/ServiceTile';
+import { CardSkeletons, EmptyBox, FilterChips, bnCount } from './ui/kit';
 import { SERVICE_CATEGORIES, type Service } from '@/lib/service-types';
 import { bnNum } from '@/lib/time';
 
 const STORE_KEY = 'jk-services-district';
-const SHOW = 9;
+const SHOW = 6;
 
 /** English digits for the tel: link, Bangla digits for display. */
 const telOf = (phone: string) => phone.replace(/[০-৯]/g, (d) => String('০১২৩৪৫৬৭৮৯'.indexOf(d))).replace(/[^0-9+]/g, '');
@@ -71,7 +73,7 @@ export default function HomeServicesSection() {
   const count = (k: string) => (rows ?? []).filter((r) => r.category === k).length;
 
   return (
-    <section className="space-y-8">
+    <section className="space-y-5">
       <SampleSectionHead
         badge="সেবা ডিরেক্টরি"
         color="teal"
@@ -83,126 +85,67 @@ export default function HomeServicesSection() {
       />
 
       {/* স্বাস্থ্য সেবা — doctors, test prices, night pharmacies */}
-      <div className="overflow-hidden rounded-3xl border border-rose-500/25 bg-gradient-to-br from-rose-500/10 via-surface to-surface p-4 sm:p-6" data-testid="home-health">
-        <div className="flex items-start gap-3 sm:items-center sm:gap-4">
-          <span aria-hidden className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-rose-500 to-pink-500 text-2xl shadow-[0_8px_20px_rgba(244,63,94,0.3)] sm:h-14 sm:w-14 sm:text-3xl">
-            🏥
-          </span>
-          <div className="min-w-0 flex-1">
-            <h3 className="text-lg font-bold leading-tight text-ink sm:text-xl">স্বাস্থ্য সেবা</h3>
-            <p className="mt-0.5 text-sm text-ink-soft">কোন ডাক্তার কোথায় বসেন, টেস্টের খরচ কোথায় কত, রাতে কোন ফার্মেসি খোলা — তুলনা করে দেখুন।</p>
-          </div>
-          <Link
-            href="/health"
-            className="hidden shrink-0 items-center gap-1 rounded-full bg-rose-500/10 px-4 py-2 text-sm font-bold text-rose-300 transition hover:bg-rose-500/20 active:scale-95 sm:inline-flex"
-            data-testid="home-health-all"
-          >
-            সব দেখুন <span aria-hidden>→</span>
-          </Link>
-        </div>
-        {/* phones: a 2×2 grid; wider screens: four tiles with a one-line hint each */}
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:mt-5 sm:grid-cols-4 sm:gap-3">
-          {[
-            { tab: 'hospitals', emoji: '🏥', label: 'হাসপাতাল', unit: 'টি', hint: 'সরকারি-বেসরকারি, ঠিকানা ও ফোন', tone: 'bg-sky-500/15' },
-            { tab: 'doctors', emoji: '👨‍⚕️', label: 'ডাক্তার', unit: ' জন', hint: 'কে কোথায় বসেন, চেম্বারের সময়', tone: 'bg-violet-500/15' },
-            { tab: 'tests', emoji: '🧪', label: 'টেস্টের খরচ', unit: 'টি', hint: 'কোথায় কত — তুলনা করুন', tone: 'bg-amber-500/15' },
-            { tab: 'pharmacy', emoji: '💊', label: 'ফার্মেসি', unit: 'টি', hint: 'রাতে খোলা ফার্মেসি খুঁজুন', tone: 'bg-emerald-500/15' },
-          ].map((x) => (
-            <Link
-              key={x.tab}
-              href={`/health?tab=${x.tab}`}
-              className="group flex min-h-12 min-w-0 items-center gap-2.5 rounded-2xl border border-line bg-surface px-3 py-2.5 text-ink transition duration-200 hover:-translate-y-0.5 hover:border-rose-500/40 hover:shadow-[0_10px_24px_rgba(0,0,0,0.08)] active:scale-[0.97] sm:flex-col sm:items-start sm:gap-2 sm:p-4"
-              data-testid={`home-health-${x.tab}`}
-            >
-              <span aria-hidden className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-lg sm:h-11 sm:w-11 sm:text-xl ${x.tone}`}>
-                {x.emoji}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-bold sm:text-base">{x.label}</span>
-                {totals && !(totals[x.tab] > 0) ? null : totals ? (
-                  <span className="mt-0.5 block text-lg font-extrabold leading-tight text-rose-500 sm:text-2xl" data-testid={`home-health-count-${x.tab}`}>
-                    {bnNum(totals[x.tab].toLocaleString('en-IN'))}
-                    <span className="text-xs font-semibold text-ink-soft sm:text-sm">{x.unit}</span>
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4" data-testid="home-health">
+        {(
+          [
+            { tab: 'hospitals', icon: 'health', label: 'হাসপাতাল', unit: 'টি', tone: 'blue' },
+            { tab: 'doctors', icon: 'doctor', label: 'ডাক্তার', unit: ' জন', tone: 'teal' },
+            { tab: 'tests', icon: 'test', label: 'টেস্টের দাম', unit: 'টি', tone: 'violet' },
+            { tab: 'pharmacy', icon: 'pharmacy', label: 'ফার্মেসি', unit: 'টি', tone: 'green' },
+          ] as const
+        ).map((x) => (
+          <Link key={x.tab} href={`/health?tab=${x.tab}`} className="jk-card flex min-w-0 items-center gap-3 p-3 sm:p-4" data-testid={`home-health-${x.tab}`}>
+            <Tile icon={x.icon} tone={x.tone} />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[15px] font-bold text-ink sm:text-base">{x.label}</span>
+              {totals === null ? (
+                <span className="mt-1 block h-4 w-14 animate-pulse rounded bg-overlay-strong" aria-hidden />
+              ) : (
+                totals[x.tab] > 0 && (
+                  <span className="block text-sm text-ink-soft sm:text-[15px]" data-testid={`home-health-count-${x.tab}`}>
+                    {bnCount(totals[x.tab])}
+                    {x.unit}
                   </span>
-                ) : (
-                  <span className="mt-0.5 block h-6 w-16 animate-pulse rounded bg-overlay sm:h-8" aria-hidden />
-                )}
-                <span className="mt-0.5 hidden text-xs leading-snug text-ink-soft sm:block">{x.hint}</span>
-              </span>
-              <span aria-hidden className="hidden text-sm font-bold text-rose-300 transition group-hover:translate-x-1 sm:block">
-                দেখুন →
-              </span>
-            </Link>
-          ))}
-        </div>
+                )
+              )}
+            </span>
+          </Link>
+        ))}
       </div>
 
-      <div className="flex flex-col gap-4 rounded-3xl border border-line bg-overlay p-4 sm:p-5 lg:flex-row lg:items-center">
-        <div className="lg:w-[26rem] lg:shrink-0">
-          <DistrictPicker value={area} onChange={pickArea} allLabel={{ division: 'সব বিভাগ', district: 'সব জেলা' }} />
-        </div>
-        <div className="no-scrollbar -mx-1 flex gap-2 overflow-x-auto px-1 pb-1 lg:flex-wrap lg:pb-0" role="tablist" aria-label="সেবার ধরন">
-          {[{ key: '', label: 'সব', emoji: '✨' }, ...SERVICE_CATEGORIES].map((c) => {
-            const n = c.key ? count(c.key) : (rows?.length ?? 0);
-            return (
-              <button
-                key={c.key || 'all'}
-                role="tab"
-                aria-selected={cat === c.key}
-                onClick={() => {
-                  setCat(c.key);
-                  setAll(false);
-                }}
-                className={`flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-bold transition ${
-                  cat === c.key ? 'btn-gradient text-white' : 'bg-surface text-ink-soft ring-1 ring-inset ring-line hover:text-ink'
-                }`}
-              >
-                <span aria-hidden>{c.emoji}</span> {c.label}
-                {rows && <span className={cat === c.key ? 'text-white/80' : 'text-ink-soft/70'}>{bnNum(n)}</span>}
-              </button>
-            );
-          })}
-        </div>
+            <div className="grid grid-cols-[minmax(0,1fr)] gap-2.5 pt-2 lg:grid-cols-[24rem_minmax(0,1fr)] lg:items-center lg:gap-4">
+        <DistrictPicker value={area} onChange={pickArea} allLabel={{ division: 'সব বিভাগ', district: 'সব জেলা' }} />
+        <FilterChips
+          value={cat}
+          onChange={(k) => {
+            setCat(k);
+            setAll(false);
+          }}
+          label="জরুরি নম্বর, সেবার ধরন"
+          options={[{ value: '', label: 'সব', n: rows?.length }, ...SERVICE_CATEGORIES.map((c) => ({ value: c.key as string, label: c.label, emoji: c.emoji, n: rows ? count(c.key) : undefined }))]}
+        />
       </div>
 
       {rows === null ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-hidden>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="h-28 animate-pulse rounded-2xl bg-overlay" />
-          ))}
-        </div>
+        <CardSkeletons n={3} className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3" />
       ) : list.length === 0 ? (
-        <p className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-ink-soft">
-          এই জেলার জন্য এই ধরনের কোনো নম্বর এখনো যোগ করা হয়নি।
-        </p>
+        <EmptyBox emoji="☎️" title="এই জেলায় এই ধরনের নম্বর এখনো নেই" text="পাশের জেলা বা “সব” বেছে দেখুন। জরুরি হলে ৯৯৯।" />
       ) : (
         <>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" data-testid="services-grid">
+          <div className="grid gap-2.5 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3" data-testid="services-grid">
             {shown.map((s) => {
               const meta = SERVICE_CATEGORIES.find((c) => c.key === s.category) ?? SERVICE_CATEGORIES[4];
               return (
-                <div key={s.id} className="flex items-center gap-4 rounded-2xl border border-line bg-surface p-4 transition hover:border-line-strong">
+                <div key={s.id} className="jk-card flex items-center gap-3 p-3 sm:p-3.5">
                   <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-overlay text-2xl" aria-hidden>
                     {meta.emoji}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="line-clamp-2 text-sm font-bold leading-snug text-ink">{s.name}</p>
-                    <p className="mt-0.5 truncate text-xs text-ink-soft">
-                      {[s.address || null, s.district_id ? s.district_name : 'জাতীয়'].filter(Boolean).join(' · ')}
-                    </p>
-                    <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
-                      <span className="font-bold tracking-wide text-ink" dir="ltr">
-                        {bnNum(s.phone)}
-                      </span>
-                      {s.is_24h && <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">২৪ ঘণ্টা</span>}
-                    </p>
+                    <p className="line-clamp-2 text-[15px] font-bold leading-snug text-ink">{s.name}</p>
+                    <p className="mt-0.5 truncate text-sm text-ink-soft">{[s.address || (s.district_id ? s.district_name : 'সারা দেশ'), s.is_24h ? '২৪ ঘণ্টা' : null].filter(Boolean).join(', ')}</p>
                   </div>
-                  <a
-                    href={`tel:${telOf(s.phone)}`}
-                    aria-label={`${s.name} — কল করুন`}
-                    className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-900/30 transition hover:bg-emerald-500"
-                  >
-                    <IconPhone className="h-5 w-5" />
+                  <a href={`tel:${telOf(s.phone)}`} aria-label={`${s.name}, ${bnNum(s.phone)} নম্বরে কল করুন`} className="jk-act" data-kind="call">
+                    <IconPhone className="h-[18px] w-[18px]" /> {bnNum(s.phone)}
                   </a>
                 </div>
               );
@@ -210,7 +153,7 @@ export default function HomeServicesSection() {
           </div>
           {list.length > SHOW && (
             <div className="text-center">
-              <button onClick={() => setAll((v) => !v)} className="rounded-full border border-line px-5 py-2.5 text-sm font-bold text-ink-soft transition hover:bg-overlay hover:text-ink">
+              <button onClick={() => setAll((v) => !v)} className="jk-act">
                 {all ? 'কম দেখুন' : `আরও ${bnNum(list.length - SHOW)}টি দেখুন`}
               </button>
             </div>

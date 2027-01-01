@@ -40,7 +40,7 @@ export default function LiveBloodStrip() {
           <span className="relative h-2.5 w-2.5 rounded-full bg-rose-600" />
         </span>
         <h2 className="font-bold text-rose-300">লাইভ রক্তের প্রয়োজন</h2>
-        <span className="rounded-full bg-rose-600 px-2 py-0.5 text-xs font-bold text-white">
+        <span className="rounded-full bg-rose-600 px-2 py-0.5 text-[13px] font-bold text-white">
           {bnNum(shares.length)}টি
         </span>
       </div>
@@ -49,21 +49,21 @@ export default function LiveBloodStrip() {
           <Link
             key={s.id}
             href={`/live/${s.id}`}
-            className="flex items-center gap-3 rounded-2xl bg-surface border border-line p-3.5 shadow-sm transition active:scale-[0.99]"
+            className="jk-card flex items-center gap-3 p-3.5 shadow-sm active:scale-[0.99]"
           >
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-red-100 text-brand">
               <IconDroplet className="h-5 w-5" />
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-bold text-ink">{s.sharer_name}</span>
-              <span className="block text-xs text-ink-soft">{timeAgoBn(s.updated_at)} আপডেট হয়েছে</span>
+              <span className="block text-[13px] text-ink-soft">{timeAgoBn(s.updated_at)} আপডেট হয়েছে</span>
             </span>
             {s.blood_group && (
-              <span className="shrink-0 rounded-full bg-red-500 px-2.5 py-1 text-xs font-bold text-white">
+              <span className="shrink-0 rounded-full bg-red-500 px-2.5 py-1 text-[13px] font-bold text-white">
                 {s.blood_group}
               </span>
             )}
-            <span className="flex shrink-0 items-center gap-0.5 text-xs font-bold text-brand">
+            <span className="flex shrink-0 items-center gap-0.5 text-[13px] font-bold text-brand">
               লাইভ লোকেশন দেখুন <IconChevronRight className="h-4 w-4" />
             </span>
           </Link>

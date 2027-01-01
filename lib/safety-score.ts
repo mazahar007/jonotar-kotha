@@ -1,52 +1,38 @@
 import type { Report, Road, RoadStatus } from './types';
 
 /**
- * Phase 10 — এলাকার সেফটি স্কোর (Area Safety Score) scoring engine.
+ * এলাকার সেফটি স্কোর: worked out on demand from published reports (last 90 days), "আমিও দেখেছি"
+ * counts and the present state of the roads. No table of its own.
  *
- * NO new tables: the score is computed on demand from existing data —
- * reports (last 90 days), current road/spot statuses, and report
- * verifications ("আমিও দেখেছি" counts).
+ * It answers "how serious are the things people report here, and how many are dealt with",
+ * never "how many reports are there". So a big or active area is not marked down for speaking up:
  *
- * ----------------------------- FORMULA ----------------------------------
- * score starts at SCORE_BASE (100), then:
- *   − WEIGHT_SERIOUS    per serious report  (অপরাধ/দুর্ঘটনা জাতীয় ক্যাটাগরি)
- *   − WEIGHT_MEDIUM     per medium report   (দুর্নীতি, সড়ক-যানজট ইত্যাদি)
- *   − WEIGHT_MINOR      per minor report    (সামাজিক, রক্ত ইত্যাদি)
- *   − BAD_ROAD_PENALTY  per road/spot whose CURRENT status is bad
- *                       (ভাঙা/ঝুঁকিপূর্ণ = 'bad', বন্ধ = 'closed')
- *   + RESOLVED_BONUS    per report that is both community-verified
- *                       (verify_count ≥ VERIFIED_THRESHOLD) and resolved
- *                       (status === 'resolved') — shows the area is fixing things
- * Only reports created within the last LOOKBACK_DAYS count.
- * Final score is clamped to [SCORE_MIN, SCORE_MAX] = [0, 100].
+ *   worry of a report  = 1 serious · 0.5 medium · 0.2 minor
+ *                        × 0.25 once it is solved, × 0.7 while fewer than 3 people have confirmed it
+ *   weight of a report = 1 in the first 30 days, 0.7 to 60, 0.4 to 90
+ *   reports part       = 100 − the weighted AVERAGE worry (pulled to the middle while reports are few)
+ *   roads part         = share of the places with a known state that are passable
+ *   score              = 75% reports + 25% roads (reports alone when under 3 places are known)
  *
- * The exported constants below are the ONLY tuning knobs — everything else
- * in this file derives from them.
- * ---------------------------------------------------------------------------
+ * Under MIN_REPORTS there is no score at all: silence is not safety.
  */
-
-export const SCORE_BASE = 100;
-export const SCORE_MIN = 0;
-export const SCORE_MAX = 100;
 export const LOOKBACK_DAYS = 90;
-export const WEIGHT_SERIOUS = 8;
-export const WEIGHT_MEDIUM = 4;
-export const WEIGHT_MINOR = 2;
-export const BAD_ROAD_PENALTY = 3;
-export const RESOLVED_BONUS = 2;
+export const MIN_REPORTS = 5;
+export const MIN_ROADS = 3;
 export const VERIFIED_THRESHOLD = 3;
+const WORRY = { serious: 1, medium: 0.5, minor: 0.2 } as const;
+const PRIOR_N = 4;
+const PRIOR_WORRY = 0.35;
+const DAY = 24 * 60 * 60 * 1000;
 
-export type Severity = 'serious' | 'medium' | 'minor';
+export type Severity = keyof typeof WORRY;
 export type Grade = 'safe' | 'caution' | 'risk';
 
 /** Required honest disclaimer shown everywhere the score is displayed. */
 export const SCORE_DISCLAIMER = 'এটি ব্যবহারকারীদের রিপোর্টের ভিত্তিতে আনুমানিক স্কোর';
 
-/** Categories treated as serious (অপরাধ/দুর্ঘটনা জাতীয়). */
 const SERIOUS_CATEGORIES = new Set(['নিরাপত্তা', 'নারী নিরাপত্তা', 'দুর্যোগ', 'বন্যা']);
-/** Categories treated as medium weight. */
 const MEDIUM_CATEGORIES = new Set(['দুর্নীতি', 'সড়ক ও যানজট', 'ভ্রমণ সহায়তা', 'স্বাস্থ্য']);
-/** Everything else (সামাজিক, রক্ত, সব, unknown) counts as minor. */
 
 export function severityOf(category: string): Severity {
   if (SERIOUS_CATEGORIES.has(category)) return 'serious';
@@ -54,127 +40,79 @@ export function severityOf(category: string): Severity {
   return 'minor';
 }
 
-/** Current road/spot statuses that count as "খারাপ/বন্ধ" for the penalty. */
-export const BAD_ROAD_STATUSES: ReadonlySet<RoadStatus> = new Set<RoadStatus>(['bad', 'closed']);
+export const BAD_ROAD_STATUSES: ReadonlySet<RoadStatus> = new Set<RoadStatus>(['bad', 'closed', 'waterlogged', 'incident', 'accident']);
 
-export const GRADE_META: Record<Grade, { label: string; color: string; ring: string }> = {
-  safe: { label: 'নিরাপদ', color: 'text-emerald-700', ring: '#10b981' },
-  caution: { label: 'সতর্ক', color: 'text-amber-700', ring: '#f59e0b' },
-  risk: { label: 'ঝুঁকিপূর্ণ', color: 'text-red-700', ring: '#ef4444' },
+/** Words about what to do, not a verdict on the place. */
+export const GRADE_META: Record<Grade, { label: string; advice: string; color: string; ring: string }> = {
+  safe: { label: 'এখন শান্ত', advice: 'বড় কোনো সমস্যার খবর কম।', color: 'text-[color:var(--chip-green-tx)]', ring: '#10b981' },
+  caution: { label: 'একটু সতর্ক থাকুন', advice: 'কিছু সমস্যার খবর আছে, নিচে দেখে নিন।', color: 'text-[color:var(--chip-amber-tx)]', ring: '#f59e0b' },
+  risk: { label: 'বেশি সতর্ক থাকুন', advice: 'গুরুতর কয়েকটা সমস্যা এখনো মেটেনি।', color: 'text-[color:var(--chip-red-tx)]', ring: '#ef4444' },
 };
-
-export function gradeOf(score: number): Grade {
-  if (score >= 80) return 'safe';
-  if (score >= 50) return 'caution';
-  return 'risk';
-}
+export const gradeOf = (score: number): Grade => (score >= 70 ? 'safe' : score >= 45 ? 'caution' : 'risk');
 
 export interface SafetyBreakdown {
-  serious_reports: number;
-  medium_reports: number;
-  minor_reports: number;
-  bad_roads: number;
-  resolved_verified: number;
   total_reports: number;
-  roads_checked: number;
-  /** Trend vs the previous 90-day window: 'up' (better), 'down' (worse), 'same', or 'none' (no older data). */
+  serious_reports: number;
+  resolved_reports: number;
+  roads_known: number;
+  roads_ok: number;
+  /** vs the 90 days before: only when both windows have enough reports */
   trend: 'up' | 'down' | 'same' | 'none';
 }
 
 export interface SafetyScore {
-  score: number;
-  grade: Grade;
+  /** null = too few reports to say anything */
+  score: number | null;
+  grade: Grade | null;
+  /** how much to lean on it */
+  basis: 'low' | 'medium' | 'good' | null;
   breakdown: SafetyBreakdown;
   computed_at: string;
 }
 
-/** Weight applied to one report of the given severity. */
-function weightOf(severity: Severity): number {
-  return severity === 'serious' ? WEIGHT_SERIOUS : severity === 'medium' ? WEIGHT_MEDIUM : WEIGHT_MINOR;
+export function worryOf(r: Report, verified: number): number {
+  return WORRY[severityOf(r.category)] * (r.status === 'resolved' ? 0.25 : 1) * (verified >= VERIFIED_THRESHOLD ? 1 : 0.7);
 }
 
-/** Raw (unclamped) score from in-window reports + roads. Shared by score and trend calc. */
-function rawScore(reports: Report[], roads: Road[], verifyCounts: Record<number, number>): {
-  raw: number;
-  serious: number;
-  medium: number;
-  minor: number;
-  badRoads: number;
-  resolvedVerified: number;
-} {
-  let raw = SCORE_BASE;
-  let serious = 0;
-  let medium = 0;
-  let minor = 0;
-
+function reportsPart(reports: Report[], verify: Record<number, number>, now: number): number {
+  let sum = PRIOR_N * PRIOR_WORRY;
+  let n = PRIOR_N;
   for (const r of reports) {
-    const sev = severityOf(r.category);
-    raw -= weightOf(sev);
-    if (sev === 'serious') serious++;
-    else if (sev === 'medium') medium++;
-    else minor++;
-
-    // Community-verified AND resolved: the area fixed a real problem → bonus.
-    if (r.status === 'resolved' && (verifyCounts[r.id] ?? 0) >= VERIFIED_THRESHOLD) {
-      raw += RESOLVED_BONUS;
-    }
+    const age = (now - new Date(r.created_at).getTime()) / DAY;
+    const w = age <= 30 ? 1 : age <= 60 ? 0.7 : 0.4;
+    sum += w * worryOf(r, verify[r.id] ?? 0);
+    n += w;
   }
-  // Penalty counted once per road/spot (bad roads resolved later → no deduction).
-  const resolvedVerified = reports.filter(
-    (r) => r.status === 'resolved' && (verifyCounts[r.id] ?? 0) >= VERIFIED_THRESHOLD
-  ).length;
-
-  let badRoads = 0;
-  for (const road of roads) {
-    if (road.current_status && BAD_ROAD_STATUSES.has(road.current_status)) {
-      raw -= BAD_ROAD_PENALTY;
-      badRoads++;
-    }
-  }
-  return { raw, serious, medium, minor, badRoads, resolvedVerified };
+  return 100 * (1 - sum / n);
 }
 
-/**
- * Compute the safety score for an area.
- * @param reports reports inside the scoring window (already area+time filtered)
- * @param roads   roads/spots for the area, each carrying its current status
- * @param verifyCounts map of report_id → "আমিও দেখেছি" count
- * @param olderReports optional reports from the PREVIOUS 90-day window for the trend hint
- */
-export function computeSafetyScore(
-  reports: Report[],
-  roads: Road[],
-  verifyCounts: Record<number, number>,
-  olderReports: Report[] = []
-): SafetyScore {
-  const parts = rawScore(reports, roads, verifyCounts);
-  const score = Math.min(SCORE_MAX, Math.max(SCORE_MIN, parts.raw));
+export function computeSafetyScore(reports: Report[], roads: Road[], verify: Record<number, number>, older: Report[] = [], now = Date.now()): SafetyScore {
+  const known = roads.filter((r) => r.current_status);
+  const ok = known.filter((r) => !BAD_ROAD_STATUSES.has(r.current_status as RoadStatus)).length;
+  const part = reportsPart(reports, verify, now);
+  const enough = reports.length >= MIN_REPORTS;
+  const score = enough ? Math.round(known.length >= MIN_ROADS ? part * 0.75 + (ok / known.length) * 25 : part) : null;
 
   let trend: SafetyBreakdown['trend'] = 'none';
-  if (olderReports.length > 0) {
-    const prev = rawScore(olderReports, roads, verifyCounts);
-    const prevScore = Math.min(SCORE_MAX, Math.max(SCORE_MIN, prev.raw));
-    trend = score > prevScore ? 'up' : score < prevScore ? 'down' : 'same';
+  if (enough && older.length >= MIN_REPORTS) {
+    // the older reports are judged by the same rule, as if seen 90 days ago; a few points either way is noise
+    const d = part - reportsPart(older, verify, now - LOOKBACK_DAYS * DAY);
+    trend = d > 4 ? 'up' : d < -4 ? 'down' : 'same';
   }
-
   return {
     score,
-    grade: gradeOf(score),
+    grade: score == null ? null : gradeOf(score),
+    basis: !enough ? null : reports.length < 15 ? 'low' : reports.length < 40 ? 'medium' : 'good',
     breakdown: {
-      serious_reports: parts.serious,
-      medium_reports: parts.medium,
-      minor_reports: parts.minor,
-      bad_roads: parts.badRoads,
-      resolved_verified: parts.resolvedVerified,
       total_reports: reports.length,
-      roads_checked: roads.length,
+      serious_reports: reports.filter((r) => severityOf(r.category) === 'serious').length,
+      resolved_reports: reports.filter((r) => r.status === 'resolved').length,
+      roads_known: known.length,
+      roads_ok: ok,
       trend,
     },
-    computed_at: new Date().toISOString(),
+    computed_at: new Date(now).toISOString(),
   };
 }
 
-/** Millisecond timestamp LOOKBACK_DAYS ago. */
-export function lookbackStart(now = Date.now()): number {
-  return now - LOOKBACK_DAYS * 24 * 60 * 60 * 1000;
-}
+export const lookbackStart = (now = Date.now()): number => now - LOOKBACK_DAYS * DAY;

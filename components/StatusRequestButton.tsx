@@ -102,17 +102,17 @@ export default function StatusRequestButton({
         {loading ? 'পাঠানো হচ্ছে...' : requested ? '✅ অনুরোধ পাঠানো হয়েছে' : '🔔 বর্তমান অবস্থা জানতে চাই'}
       </button>
       {requested && (
-        <p className="mt-1.5 text-center text-[11px] font-semibold text-ink-soft" data-testid="status-request-sent">
+        <p className="mt-1.5 text-center text-xs font-semibold text-ink-soft" data-testid="status-request-sent">
           পোস্টকারীকে জানানো হয়েছে — নতুন আপডেট এলে আপনি নোটিফিকেশন পাবেন।
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-1.5 text-center text-xs font-bold text-red-300" data-testid="status-request-error">
+        <p role="alert" className="mt-1.5 text-center text-[13px] font-bold text-red-300" data-testid="status-request-error">
           {error}
         </p>
       )}
       {showPendingCount && pendingCount > 0 && (
-        <p className="mt-1.5 text-center text-[11px] font-semibold text-ink-soft">
+        <p className="mt-1.5 text-center text-xs font-semibold text-ink-soft">
           {bnNum(pendingCount)} জন বর্তমান অবস্থা জানতে চেয়েছে
         </p>
       )}

@@ -32,12 +32,12 @@ export default function ShareProfileButton({ path, name, compact = false, wide =
       onClick={share}
       className={`inline-flex items-center gap-1.5 rounded-full font-bold transition ${
         outline
-          ? 'min-h-9 whitespace-nowrap border border-line px-3.5 text-xs text-ink-soft hover:bg-overlay hover:text-ink'
+          ? 'min-h-11 whitespace-nowrap border border-line px-3.5 text-[13px] text-ink-soft hover:bg-overlay hover:text-ink'
           : wide
           ? 'min-h-11 w-full justify-center rounded-xl bg-overlay-strong text-sm text-ink'
           : compact
-            ? 'bg-black/55 px-3 py-1.5 text-xs text-white backdrop-blur hover:bg-black/70'
-            : 'btn-gradient min-h-10 px-4 text-sm text-white'
+            ? 'bg-black/55 px-3 py-1.5 text-[13px] text-white backdrop-blur hover:bg-black/70'
+            : 'btn-gradient min-h-11 px-4 text-sm text-white'
       }`}
     >
       <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2} aria-hidden>

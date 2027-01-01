@@ -30,7 +30,7 @@ const item = (label: string, href: string, place: 'main' | 'more', o: Partial<Na
   ...o,
 });
 
-/** The menu as it was before it became editable. */
+/** The built-in menu. */
 export const DEFAULT_NAV: NavItem[] = [
   item('হোম', '/', 'main'),
   item('রিপোর্ট', '/reports', 'main', { tablet: true }),
@@ -40,11 +40,15 @@ export const DEFAULT_NAV: NavItem[] = [
   item('বাজারদর', '/bazar', 'main', { tablet: true }),
   item('জরিপ', '/surveys', 'main'),
   item('SOS', '/sos', 'main', { phone: false }),
+  item('আবহাওয়া', '/weather', 'more'),
+  item('সরকারি সেবার গাইড', '/guide', 'more'),
+  item('হারানো-প্রাপ্তি', '/lost-found', 'more'),
+  item('বাসা ভাড়া ও টিউশন', '/rent', 'more'),
   item('চাকরির বাজার', '/jobs', 'more'),
   item('এগ্রো বিজনেস হাব', '/agro', 'more'),
   item('ভ্রমণ গাইড', '/travel', 'more'),
   item('সোশ্যাল লাইভ', '/social', 'more'),
-  item('ম্যাপ', '/map', 'more', { phone: false }),
+  item('ম্যাপ', '/map', 'more'),
   item('পরিবার', '/family', 'more'),
   item('আমার এলাকার মানুষ', '/amar-elaka', 'more'),
   item('প্রমাণ লকার', '/locker', 'more'),
@@ -88,3 +92,34 @@ export function cleanNav(raw: unknown): NavItem[] {
   }
   return out.length ? out : DEFAULT_NAV.map((x) => ({ ...x }));
 }
+
+/**
+ * Pages that came after a menu was saved are added to it once, where the built-in menu has them.
+ * A menu saved since then is kept as { v, items } and left exactly as the admin made it.
+ */
+export const NAV_V = 2;
+const SINCE: Record<number, string[]> = { 2: ['/map', '/weather', '/guide', '/lost-found', '/rent'] };
+export function storedNav(raw: unknown): NavItem[] {
+  let d: unknown = raw;
+  if (typeof raw === 'string') {
+    try {
+      d = JSON.parse(raw);
+    } catch {
+      d = null;
+    }
+  }
+  const o = d as { v?: unknown; items?: unknown } | null;
+  const v = !Array.isArray(d) && Array.isArray(o?.items) ? Number(o?.v) || 1 : 1;
+  const list = cleanNav(Array.isArray(d) ? d : o?.items);
+  if (d == null || v >= NAV_V) return list;
+  for (const [since, hrefs] of Object.entries(SINCE)) {
+    if (v >= Number(since)) continue;
+    for (const href of hrefs) {
+      const at = list.findIndex((x) => x.href === href);
+      if (at >= 0) list[at] = { ...list[at], phone: true };
+      else if (list.length < MAX_NAV) list.push({ ...DEFAULT_NAV.find((x) => x.href === href)! });
+    }
+  }
+  return list;
+}
+export const packNav = (list: NavItem[]) => JSON.stringify({ v: NAV_V, items: list });

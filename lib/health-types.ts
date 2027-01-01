@@ -1,3 +1,4 @@
+import { areaBn } from './health-area-bn';
 /** Shared (client-safe) types for স্বাস্থ্য সেবা. */
 
 export const FACILITY_KINDS = [
@@ -183,6 +184,30 @@ export interface TestPricePage {
   collected: string;
 }
 
+/** The same test at every centre that publishes its price, cheapest first. */
+export interface TestComparePage {
+  rows: { id: number; name: string; price: number; full_price: number; facility_name: string; district_name: string | null; source_url: string }[];
+  collected: string;
+}
+
+/** Tests people ask about most, with the standard name used in data/test-prices.json. */
+export const COMPARE_TESTS: { name: string; bn: string }[] = [
+  { name: 'Complete Blood Count (CBC)', bn: 'CBC' },
+  { name: 'Dengue NS1 Antigen', bn: 'ডেঙ্গু NS1' },
+  { name: 'Fasting Blood Sugar (FBS)', bn: 'খালি পেটে সুগার' },
+  { name: 'HbA1c', bn: 'HbA1c (ডায়াবেটিস)' },
+  { name: 'Lipid Profile', bn: 'লিপিড প্রোফাইল' },
+  { name: 'Serum Creatinine', bn: 'ক্রিয়েটিনিন (কিডনি)' },
+  { name: 'SGPT (ALT)', bn: 'SGPT (লিভার)' },
+  { name: 'TSH', bn: 'থাইরয়েড (TSH)' },
+  { name: 'Urine R/M/E', bn: 'ইউরিন R/E' },
+  { name: 'ECG', bn: 'ইসিজি' },
+  { name: 'Echocardiogram', bn: 'ইকো' },
+  { name: 'X-Ray Chest P/A View', bn: 'বুকের এক্স-রে' },
+  { name: 'Vitamin D (25-OH)', bn: 'ভিটামিন ডি' },
+  { name: 'CT Scan of Brain', bn: 'মাথার সিটি স্ক্যান' },
+];
+
 /** One pharmacy from OpenStreetMap (data/pharmacies.json), not checked by us. */
 export interface ListedPharmacy {
   id: number;
@@ -334,7 +359,7 @@ export function priceLabel(min: number | null, max: number | null, bn: (n: numbe
 export function facilityPlace(f: { address?: string; approx_area?: string | null; union_bn?: string; area?: string; district_name?: string | null }): { text: string; approx: boolean } {
   const addr = (f.address ?? '').trim();
   const approx = !addr && Boolean(f.approx_area && f.approx_area.trim());
-  const parts = addr ? [addr, f.district_name] : [approx ? f.approx_area : null, f.union_bn ? `${f.union_bn} ইউনিয়ন` : null, f.area, f.district_name];
+  const parts = addr ? [addr, f.district_name] : [approx ? f.approx_area : null, f.union_bn ? `${f.union_bn} ইউনিয়ন` : null, areaBn(f.area ?? '') ?? f.area, f.district_name];
   const seen = new Set<string>();
   const text = parts
     .map((x) => (x ?? '').trim())

@@ -12,7 +12,7 @@ export async function GET(req: NextRequest) {
   const kind = sp.get('kind') as ListingKind;
   if (!KINDS[kind]) return err('kind লাগবে (job, agro, travel)');
   try {
-    const page = await listListings({ ...parseQuery(sp, kind), status: 'approved', hideExpired: kind !== 'travel' });
+    const page = await listListings({ ...parseQuery(sp, kind), status: 'approved', hideExpired: kind !== 'travel' && kind !== 'lost' && sp.get('state') !== 'done' });
     return sp.get('fresh') ? ok(page) : okCached(page, 30, 300);
   } catch (e) {
     return err(e instanceof ListingError ? e.message : 'তালিকা আনা যায়নি', 500);

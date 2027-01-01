@@ -2,7 +2,7 @@ import raw from '@/data/test-prices.json';
 import orderIndex from '@/data/test-prices-order.json';
 import { getDistricts, getDivisions } from './store';
 import { skeleton } from './search-match';
-import type { ListedTest, TestPricePage } from './health-types';
+import type { ListedTest, TestComparePage, TestPricePage } from './health-types';
 import { getHealthOverrides } from './settings';
 import { isEdited, type Ov } from './health-overrides';
 
@@ -319,4 +319,26 @@ export async function getTestPricePage(o: {
     facilities: [...facCount.entries()].map(([id, n]) => ({ id, name: D.facilities[id].name, type: D.facilities[id].type, n })).sort((a, b) => b.n - a.n),
     collected: D.collected,
   };
+}
+
+/** One test side by side: the cheapest price of each centre, lowest first. `name` is a standard name (ListedTest.common_name). */
+export async function getTestCompare(name: string, o: { division?: number | null; district?: number | null } = {}): Promise<TestComparePage> {
+  const g = await geo();
+  const ov = (await getHealthOverrides().catch(() => null))?.test ?? {};
+  const pay = (r: Row) => r.offer ?? r.price;
+  const best = new Map<number, Row>();
+  for (const r of liveRows(ov)) {
+    if (r.common !== name || !(pay(r) > 0)) continue;
+    if ((o.division && g.facDivision[r.f] !== o.division) || (o.district && g.facDistrict[r.f] !== o.district)) continue;
+    const cur = best.get(r.f);
+    if (!cur || pay(r) < pay(cur)) best.set(r.f, r);
+  }
+  const rows = [...best.values()]
+    .sort((a, b) => pay(a) - pay(b) || a.i - b.i)
+    .map((r) => {
+      const f = D.facilities[r.f];
+      const d = g.facDistrict[r.f];
+      return { id: r.i, name: r.name, price: pay(r), full_price: r.price, facility_name: f.name, district_name: d ? (g.districtBn.get(d) ?? null) : null, source_url: r.url };
+    });
+  return { rows, collected: D.collected };
 }
