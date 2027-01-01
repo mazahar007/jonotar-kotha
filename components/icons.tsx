@@ -173,3 +173,7 @@ export const IconLost = ({ className }: P) => (
 export const IconKey = ({ className }: P) => (
   <svg {...base(className)}><circle cx="8" cy="15" r="4.5" /><path d="m11.3 11.7 8.7-8.7M16 7l3 3M13.5 9.5l2 2" /></svg>
 );
+/** a little van: the 3D page shown on a first visit */
+export const IconVan = ({ className }: P) => (
+  <svg {...base(className)}><path d="M2.5 17V7a2 2 0 0 1 2-2H14v12M14 9h3.6a2 2 0 0 1 1.7.9l1.9 2.9c.2.3.3.7.3 1.1V17h-1.3M15.7 17H8.8M4.6 17H2.5" /><circle cx="6.7" cy="17.2" r="2.1" /><circle cx="17.9" cy="17.2" r="2.1" /></svg>
+);
