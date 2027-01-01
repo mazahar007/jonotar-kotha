@@ -1,3 +1,4 @@
+import { sharedData } from './shared-data';
 import { forgetAreaLists, getSupabase } from './supabase';
 import {
   mockAreaRatings,
@@ -101,8 +102,9 @@ export function isPublished(r: Pick<Report, 'moderation'>): boolean {
  * { all: true } (admin) to include the ones waiting for approval or rejected.
  */
 export async function getReports(opts: { all?: boolean } = {}): Promise<Report[]> {
-  const reports = await fetchTable<Report>('reports', mockReports, { col: 'created_at', asc: false });
-  return attachLocationNames(opts.all ? reports : reports.filter(isPublished));
+  const load = () => fetchTable<Report>('reports', mockReports, { col: 'created_at', asc: false });
+  if (opts.all) return attachLocationNames(await load());
+  return sharedData('published-reports', 30, async () => attachLocationNames((await load()).filter(isPublished)));
 }
 
 /** One published report: a single row, not the whole table. */

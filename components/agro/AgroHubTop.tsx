@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/ui/WarmLink';
 import { useEffect, useState } from 'react';
 import CropPriceBoard from '../listings/CropPriceBoard';
 import type { AreaValue } from '../listings/AreaFilter';

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/ui/WarmLink';
 import dynamic from 'next/dynamic';
 import { IconChevronRight } from './icons';
 import SampleSectionHead from './SampleSectionHead';

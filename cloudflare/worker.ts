@@ -32,7 +32,9 @@ export default {
     const out = new Response(res.body, res);
     out.headers.delete('x-jk-share');
     const fresh = /jk_(session|fresh)=/.test(req.headers.get('cookie') ?? '');
-    const seconds = fresh ? 0 : browserSeconds(new URL(req.url).pathname, cc);
+    // a ready-made page fetched ahead of a tap (the SOS button is on every page): once in five minutes is enough
+    const ahead = req.headers.has('rsc') && /s-maxage=31536000/.test(cc);
+    const seconds = fresh ? 0 : ahead ? 300 : browserSeconds(new URL(req.url).pathname, cc);
     out.headers.set('cache-control', seconds ? `private, max-age=${seconds}` : 'private, max-age=0, must-revalidate');
     return out;
   },

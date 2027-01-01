@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/WarmLink';
 
 const TABS = [
   { kind: 'travel', href: '/travel', emoji: '🧭', label: 'ভ্রমণ গাইড', text: 'দর্শনীয় স্থান' },

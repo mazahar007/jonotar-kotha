@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/ui/WarmLink';
 import { useEffect, useState } from 'react';
 import type { MiniMap } from '@/app/api/map/mini/route';
 import SampleSectionHead from './SampleSectionHead';

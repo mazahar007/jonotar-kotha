@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/ui/WarmLink';
 import { bnNum, timeAgoBn } from '@/lib/time';
 import { dayName } from '@/lib/weather/time';
 import { aqiBand, deg, rainLine, sky } from '@/lib/weather/words';

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/WarmLink';
 import type { ReactNode } from 'react';
 import { IconCheck, IconPin } from './icons';
 import HomeStart from './HomeStart';

@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/ui/WarmLink';
 import { useMemo, useState } from 'react';
 import type { Category, Report } from '@/lib/types';
 import { useAreaScope } from './AreaScope';

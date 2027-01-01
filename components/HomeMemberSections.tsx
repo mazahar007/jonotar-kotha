@@ -1,7 +1,7 @@
 'use client';
 
 import { useSectionHead } from './SectionHeadContext';
-import Link from 'next/link';
+import Link from '@/components/ui/WarmLink';
 import { useEffect, useMemo, useState } from 'react';
 import { getStoredToken, useMember } from '@/lib/member';
 import type { AmarElakaData, SurveyWithState } from '@/lib/types';

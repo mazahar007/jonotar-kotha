@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/components/ui/WarmLink';
 
 /** The two 3D ways into the travel section, at the top of the plain list: walk into the library, or see what is a day away. */
 export default function TravelDoor() {
