@@ -29,8 +29,8 @@ const SHARE = 'x-jk-share';
 const FRESH_COOKIE = 'jk_fresh=1; Path=/; Max-Age=45; HttpOnly; Secure; SameSite=Lax';
 /** Logging in, location pings and push sign-ups change nothing that others see. */
 const QUIET_WRITE = /^\/api\/(auth|members\/log|member-auth|push|live-shares|dm)(\/|$|in|out)/;
-/** Link tracking that Facebook and others add: same page, so the same copy. */
-const TRACKING = /^(fbclid|gclid|mibextid|utm_\w+)$/;
+/** Link tracking that Facebook and others add, and the way past the 3D intro: same page, so the same copy. */
+const TRACKING = /^(intro|fbclid|gclid|mibextid|utm_\w+)$/;
 
 interface Ctx {
   waitUntil(p: Promise<unknown>): void;
@@ -52,6 +52,8 @@ function planFor(req: Request, url: URL): Plan | null {
     // in-page navigation asks for the same address in another format
     if (req.headers.has('rsc') || req.headers.has('next-router-prefetch') || url.searchParams.has('_rsc')) return null;
     if (admin || /(^|;\s*)jk_member=/.test(cookie)) return null;
+    // a first visit to the home page: next.config.ts decides whether to open the 3D intro
+    if (url.pathname === '/' && req.headers.get('sec-fetch-mode') === 'navigate' && !/(^|;\s*)jk_intro=/.test(cookie) && !url.searchParams.has('intro')) return null;
   } else if (!url.pathname.startsWith('/api/') && !url.pathname.endsWith('.json')) return null;
   const key = new URL(url);
   for (const k of [...key.searchParams.keys()]) if (TRACKING.test(k)) key.searchParams.delete(k);
