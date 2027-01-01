@@ -6,6 +6,9 @@
     "build": "next build",
     "dev": "next dev",
     "start": "next start",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare preview",
+    "cf:deploy": "opennextjs-cloudflare deploy",
     "data:index": "node --experimental-strip-types scripts/build-search-index.mjs",
     "data:index:check": "node --experimental-strip-types scripts/build-search-index.mjs --check"
   },
@@ -15,7 +18,7 @@
     "@types/nodemailer": "^8.0.2",
     "jose": "^6.2.12",
     "leaflet": "^1.9.4",
-    "next": "15.5.28",
+    "next": "15.5.31",
     "nodemailer": "^10.1.7",
     "react": "19.0.0",
     "react-dom": "19.0.0",
@@ -23,6 +26,7 @@
     "web-push": "^3.6.7"
   },
   "devDependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
     "@tailwindcss/postcss": "^4.1.0",
     "@types/node": "^22.10.2",
     "@types/react": "^19.0.2",
@@ -30,6 +34,7 @@
     "@types/three": "^0.188.0",
     "@types/web-push": "^3.6.4",
     "tailwindcss": "^4.1.0",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "wrangler": "^4.177.0"
   }
 }

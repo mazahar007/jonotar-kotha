@@ -31,6 +31,7 @@ const LOCATION_TABLES = new Set(['divisions', 'districts', 'upazilas', 'thanas',
 const LOCATION_TTL_MS = 5 * 60_000;
 const locationCache = new Map<string, { at: number; rows: unknown[] }>();
 const locationInflight = new Map<string, Promise<unknown[]>>();
+const ON_CLOUDFLARE = typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers';
 
 export function invalidateLocationCache() {
   locationCache.clear();
@@ -41,7 +42,13 @@ async function fetchTable<T>(table: string, fallback: T[], orderBy?: { col: stri
   if (LOCATION_TABLES.has(table) && getSupabase()) {
     const hit = locationCache.get(table);
     if (hit && Date.now() - hit.at < LOCATION_TTL_MS) return hit.rows as T[];
-    // One shared load when many requests ask at once.
+    // One shared load when many requests ask at once. Not on Cloudflare: there a request may not
+    // wait for another one's database call, and if that visitor leaves, everyone would wait forever.
+    if (ON_CLOUDFLARE) {
+      const rows = await fetchTableUncached<T>(table, fallback, orderBy);
+      if (rows !== fallback) locationCache.set(table, { at: Date.now(), rows });
+      return rows;
+    }
     let p = locationInflight.get(table) as Promise<T[]> | undefined;
     if (!p) {
       p = fetchTableUncached<T>(table, fallback, orderBy).then((rows) => {
