@@ -23,8 +23,13 @@ function withRealIp(req: Request): Request {
 }
 
 export default {
-  fetch(req: Request, env: Env, ctx: Ctx): Promise<Response> {
-    return edgeCached(req, ctx, () => site.fetch(withRealIp(req), env, ctx));
+  async fetch(req: Request, env: Env, ctx: Ctx): Promise<Response> {
+    const res = await edgeCached(req, ctx, () => site.fetch(withRealIp(req), env, ctx));
+    // s-maxage is meant for shared caches, and a proxy in front must not keep a page after a new version goes up
+    if (!/s-maxage/.test(res.headers.get('cache-control') ?? '')) return res;
+    const out = new Response(res.body, res);
+    out.headers.set('cache-control', 'public, max-age=0, must-revalidate');
+    return out;
   },
 
   async scheduled(_event: unknown, env: Env, ctx: Ctx): Promise<void> {

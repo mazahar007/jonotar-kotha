@@ -49,7 +49,8 @@ export function lifetime(res: Response, page: boolean): [number, number] | null 
   const cc = res.headers.get('cache-control') ?? '';
   const fresh = Number(/s-maxage=(\d+)/.exec(cc)?.[1] ?? 0);
   if (!/\bpublic\b|s-maxage/.test(cc) || /private|no-store/.test(cc) || !fresh) return null;
-  return [fresh, Math.min(Number(/stale-while-revalidate=(\d+)/.exec(cc)?.[1] ?? 0), MAX_STALE)];
+  // no stale time given = a ready-made route Next.js refreshes (the weather files): show the old copy meanwhile, as Vercel does
+  return [fresh, Math.min(Number(/stale-while-revalidate=(\d+)/.exec(cc)?.[1] ?? MAX_STALE), MAX_STALE)];
 }
 
 function toVisitor(hit: Response, state: string): Response {
