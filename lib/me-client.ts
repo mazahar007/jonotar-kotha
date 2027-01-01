@@ -1,5 +1,7 @@
 'use client';
 
+import { getStoredToken } from './member';
+
 /**
  * One shared "who am I" request per page view: every like / verify button on
  * a page used to ask /api/members/me on its own, which made them slow to wake up.
@@ -8,6 +10,8 @@ type Me = { id: number } | null;
 let pending: Promise<Me> | null = null;
 
 export function getMe(): Promise<Me> {
+  // not logged in in this browser: nothing to ask the server
+  if (!getStoredToken()) return Promise.resolve(null);
   if (!pending) {
     pending = fetch('/api/members/me', { cache: 'no-store' })
       .then((r) => (r.ok ? r.json() : null))

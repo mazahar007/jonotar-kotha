@@ -7,7 +7,7 @@ import ReportComments from '@/components/ReportComments';
 import StatusBadge from '@/components/StatusBadge';
 import VerifyButton from '@/components/VerifyButton';
 import { IconClock, IconEye, IconPin } from '@/components/icons';
-import { getReports } from '@/lib/store';
+import { getReport } from '@/lib/store';
 import { STATUS_LABEL, type ReportStatus } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
@@ -19,8 +19,7 @@ export default async function ReportDetailPage({ params }: { params: Promise<{ i
   const { id } = await params;
   const reportId = Number(id);
   if (!Number.isFinite(reportId)) notFound();
-  const reports = await getReports();
-  const report = reports.find((r) => r.id === reportId);
+  const report = await getReport(reportId);
   if (!report) notFound();
 
   const media = (report.media_urls ?? []).filter((u) => typeof u === 'string' && u && !u.startsWith('blob:'));

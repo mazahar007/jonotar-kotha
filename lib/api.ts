@@ -18,6 +18,21 @@ export function okCached(data: unknown, seconds: number, stale = seconds * 10) {
   });
 }
 
+/**
+ * Public data whose address gives an admin or a member something else (e.g. /api/reports shows an admin
+ * the waiting ones too). Vercel's CDN looks at the address alone, so it must not keep it; the Cloudflare
+ * cache (cloudflare/edge-cache.ts) never answers a logged-in admin from a stored copy, so there it may.
+ * Call this ONLY for the version a visitor without a login gets.
+ */
+export function okShared(data: unknown, seconds: number) {
+  return Response.json(data, { headers: { 'X-Jk-Share': String(seconds) } });
+}
+
+/** Something about one person: no cache anywhere may keep it. */
+export function okPrivate(data: unknown) {
+  return Response.json(data, { headers: { 'Cache-Control': 'private, no-store' } });
+}
+
 export function err(message: string, status = 400) {
   return Response.json({ error: message }, { status });
 }

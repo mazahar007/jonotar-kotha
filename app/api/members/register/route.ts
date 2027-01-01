@@ -1,3 +1,4 @@
+import { demoCodesAllowed } from '@/lib/notify';
 import { NextRequest, NextResponse } from 'next/server';
 import { err } from '@/lib/api';
 import { createMemberToken, MEMBER_COOKIE } from '@/lib/member-auth';
@@ -21,6 +22,8 @@ function parseIds(v: unknown): LocationIds {
 }
 
 export async function POST(req: NextRequest) {
+  // The first version let anyone in with just a phone number, no code. No page uses it any more.
+  if (!demoCodesAllowed()) return err('এই পথে আর প্রবেশ করা যায় না। কোড দিয়ে প্রবেশ করুন', 410);
   const body = await req.json().catch(() => ({}));
   const name = String(body.name || '').trim();
   const phone = normalizePhone(body.phone);

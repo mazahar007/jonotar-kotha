@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { err, ok, requireAdmin } from '@/lib/api';
+import { err, ok, requireAdmin, okPrivate, okShared } from '@/lib/api';
 import { getSessionMember } from '@/lib/member-session';
 import {
   createSurveyRow,
@@ -21,7 +21,7 @@ export async function GET(req: NextRequest) {
   ]);
   // every survey's answers are fetched at the same time, not one after another
   const out = await Promise.all(rows.map((s) => surveyWithState(s, member, maps, { admin })));
-  return ok(out);
+  return member || admin ? okPrivate(out) : okShared(out, 60);
 }
 
 export async function POST(req: NextRequest) {

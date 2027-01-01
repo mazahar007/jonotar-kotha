@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { err, ok, requireAdmin } from '@/lib/api';
+import { err, ok, okPrivate, okShared, requireAdmin } from '@/lib/api';
 import { createReport, getCategories } from '@/lib/store';
 import { getReports } from '@/lib/store';
 import { getSessionMember } from '@/lib/member-session';
@@ -9,7 +9,8 @@ export const dynamic = 'force-dynamic';
 
 /** Public: approved reports only. Admin: every report (pending/rejected too). */
 export async function GET() {
-  return ok(await getReports({ all: await requireAdmin() }));
+  if (await requireAdmin()) return okPrivate(await getReports({ all: true }));
+  return okShared(await getReports(), 30);
 }
 
 export async function POST(req: NextRequest) {

@@ -1,4 +1,4 @@
-import { getSupabase } from './supabase';
+import { forgetAreaLists, getSupabase } from './supabase';
 import {
   mockAreaRatings,
   mockBloodDonors,
@@ -36,6 +36,7 @@ const ON_CLOUDFLARE = typeof navigator !== 'undefined' && navigator.userAgent ==
 export function invalidateLocationCache() {
   locationCache.clear();
   locationInflight.clear();
+  forgetAreaLists();
 }
 
 async function fetchTable<T>(table: string, fallback: T[], orderBy?: { col: string; asc?: boolean }): Promise<T[]> {
@@ -102,6 +103,15 @@ export function isPublished(r: Pick<Report, 'moderation'>): boolean {
 export async function getReports(opts: { all?: boolean } = {}): Promise<Report[]> {
   const reports = await fetchTable<Report>('reports', mockReports, { col: 'created_at', asc: false });
   return attachLocationNames(opts.all ? reports : reports.filter(isPublished));
+}
+
+/** One published report: a single row, not the whole table. */
+export async function getReport(id: number): Promise<Report | null> {
+  const supa = getSupabase();
+  if (!supa) return (await getReports()).find((r) => r.id === id) ?? null;
+  const { data, error } = await supa.from('reports').select('*').eq('id', id).maybeSingle();
+  if (error) return (await getReports()).find((r) => r.id === id) ?? null;
+  return data && isPublished(data as Report) ? (await attachLocationNames([data as Report]))[0] : null;
 }
 
 /** A member's own reports (any moderation state), newest first. */

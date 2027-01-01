@@ -37,7 +37,10 @@ export default function StatusRequestButton({
     return t ? { 'x-member-token': t } : {};
   };
 
+  // the button only needs the server for a member (did I already ask?) or to show how many asked
+  const needed = !!member || showPendingCount;
   const load = useCallback(async () => {
+    if (!needed) return;
     try {
       const res = await fetch(`/api/roads/${roadId}/request`, { cache: 'no-store', headers: authHeaders() });
       const data = await res.json().catch(() => ({}));
@@ -46,7 +49,7 @@ export default function StatusRequestButton({
     } catch {
       /* button stays in default state */
     }
-  }, [roadId]);
+  }, [roadId, needed]);
 
   useEffect(() => {
     if (member !== undefined) void load();

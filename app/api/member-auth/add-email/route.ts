@@ -1,7 +1,7 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { err, ok } from '@/lib/api';
-import { issueOtp, normalizeDestination, validEmail } from '@/lib/otp';
-import { sendEmail } from '@/lib/notify';
+import { NextRequest } from 'next/server';
+import { err } from '@/lib/api';
+import { normalizeDestination, validEmail } from '@/lib/otp';
+import { sendCode } from '@/lib/otp-send';
 import { getSessionMemberRowAnyStatus } from '@/lib/member-session';
 import { getMemberRowByEmail } from '@/lib/members-store';
 
@@ -23,22 +23,5 @@ export async function POST(req: NextRequest) {
   const other = await getMemberRowByEmail(email);
   if (other && other.id !== sessionRow.id) return err('এই ইমেইল অন্য একটি অ্যাকাউন্টে ব্যবহার করা হয়েছে', 409);
 
-  const issued = await issueOtp(email, 'verify_phone');
-  if (!issued.ok) {
-    return NextResponse.json(
-      { error: issued.error, retry_after_ms: issued.retry_after_ms },
-      { status: issued.retry_after_ms ? 429 : 400 }
-    );
-  }
-  const sent = await sendEmail(email, issued.code);
-  return ok({
-    ok: true,
-    destination: email,
-    channel: 'email',
-    purpose: 'verify_phone',
-    demo: sent.demo,
-    demo_code: sent.demo ? issued.code : undefined,
-    demo_reason: sent.demo ? sent.reason : undefined,
-    expires_in_ms: 5 * 60 * 1000,
-  });
+  return sendCode(req, email, 'verify_phone');
 }

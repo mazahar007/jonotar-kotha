@@ -2,7 +2,7 @@
 // This file adds what Vercel did around it: a shared cache, the visitor's real IP and the daily job.
 // @ts-ignore made by `npm run cf:build`
 import site from '../.open-next/worker.js';
-import { edgeCached } from './edge-cache';
+import { browserSeconds, edgeCached } from './edge-cache';
 
 interface Env {
   CRON_SECRET?: string;
@@ -25,10 +25,15 @@ function withRealIp(req: Request): Request {
 export default {
   async fetch(req: Request, env: Env, ctx: Ctx): Promise<Response> {
     const res = await edgeCached(req, ctx, () => site.fetch(withRealIp(req), env, ctx));
-    // s-maxage is meant for shared caches, and a proxy in front must not keep a page after a new version goes up
-    if (!/s-maxage/.test(res.headers.get('cache-control') ?? '')) return res;
+    const cc = res.headers.get('cache-control') ?? '';
+    const marked = res.headers.has('x-jk-share');
+    if (!marked && !/s-maxage/.test(cc)) return res;
+    // s-maxage is meant for shared caches, not for the browser or a proxy in front of this Worker
     const out = new Response(res.body, res);
-    out.headers.set('cache-control', 'public, max-age=0, must-revalidate');
+    out.headers.delete('x-jk-share');
+    const fresh = /jk_(session|fresh)=/.test(req.headers.get('cookie') ?? '');
+    const seconds = fresh ? 0 : browserSeconds(new URL(req.url).pathname, cc);
+    out.headers.set('cache-control', seconds ? `private, max-age=${seconds}` : 'private, max-age=0, must-revalidate');
     return out;
   },
 

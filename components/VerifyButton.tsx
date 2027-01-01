@@ -5,6 +5,7 @@ import { resolveVoterKey } from '@/lib/voter';
 import { announceBadges } from '@/lib/badges-client';
 import { broadcast, getMe, listen } from '@/lib/me-client';
 import { VERIFY_BADGE_THRESHOLD } from '@/lib/types';
+import { askStats, rememberVoted } from '@/lib/stats-client';
 import { bnNum } from '@/lib/time';
 import { IconCheck } from './icons';
 
@@ -13,7 +14,7 @@ const EVT = 'jk:verify';
 
 /**
  * Phase 7 — "আমিও দেখেছি" verify toggle button.
- * Counts come from /api/reports/[id]/verify; the public app is login-free,
+ * Counts come from lib/stats-client (one call for all cards); the public app is login-free,
  * so anonymous voters are keyed by a stable localStorage id (m:<id> when a
  * registered member is logged in).
  * A tap changes the button at once (optimistic) and the server answer only
@@ -39,12 +40,10 @@ export default function VerifyButton({
         const me = await getMe();
         const mid = me?.id ?? null;
         if (live) setMemberId(mid);
-        const key = encodeURIComponent(resolveVoterKey(mid));
-        const res = await fetch(`/api/reports/${reportId}/verify?voter_key=${key}`, { cache: 'no-store' });
-        if (res.ok && live) {
-          const d = await res.json();
-          setCount(typeof d.count === 'number' ? d.count : 0);
-          setVoted(Boolean(d.voted));
+        const s = await askStats('report', reportId);
+        if (s && live) {
+          setCount(s.verifies);
+          setVoted(s.voted);
         }
       } catch {
         /* stay silent — verify is enhancement, never blocks the page */
@@ -78,6 +77,7 @@ export default function VerifyButton({
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error('failed');
+      rememberVoted();
       const real = { voted: Boolean(d.voted), count: typeof d.count === 'number' ? d.count : next.count };
       if (real.voted !== next.voted || real.count !== next.count) {
         setVoted(real.voted);

@@ -281,6 +281,11 @@ export async function listAdminLiveShares(): Promise<LiveShareAdmin[]> {
 
 /** Active (not stopped, not expired) shares of one purpose — minimal payload. */
 export async function listActiveShares(purpose: LiveSharePurpose): Promise<LiveShareRow[]> {
+  const supa = getSupabase();
+  if (supa) {
+    const { data, error } = await supa.from('live_shares').select('*').eq('purpose', purpose).eq('is_active', true).order('created_at', { ascending: false }).limit(100);
+    if (!error && data) return (data as LiveShareRow[]).filter((r) => effectiveActive(r));
+  }
   const rows = await allRows();
   return rows.filter((r) => r.purpose === purpose && effectiveActive(r));
 }

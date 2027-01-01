@@ -23,7 +23,7 @@ export default function LiveBloodStrip() {
       }
     };
     load();
-    const t = setInterval(() => document.visibilityState === 'visible' && load(), 30_000);
+    const t = setInterval(() => document.visibilityState === 'visible' && load(), 60_000);
     return () => {
       alive = false;
       clearInterval(t);

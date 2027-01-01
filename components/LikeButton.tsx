@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { announceBadges } from '@/lib/badges-client';
 import { broadcast, getMe, listen } from '@/lib/me-client';
+import { askStats } from '@/lib/stats-client';
 import { bnNum } from '@/lib/time';
 
 type Sync = { key: string; liked: boolean; count: number };
@@ -33,16 +34,12 @@ export default function LikeButton({
     let live = true;
     (async () => {
       try {
-        const [me, res] = await Promise.all([
-          getMe(),
-          fetch(`/api/likes?target_type=${targetType}&target_id=${encodeURIComponent(String(targetId))}`, { cache: 'no-store' }),
-        ]);
+        const [me, s] = await Promise.all([getMe(), askStats(targetType, targetId)]);
         if (!live) return;
         setLoggedIn(me != null);
-        if (res.ok) {
-          const d = await res.json();
-          setLiked(Boolean(d.liked));
-          setCount(typeof d.count === 'number' ? d.count : 0);
+        if (s) {
+          setLiked(s.liked);
+          setCount(s.likes);
         }
       } catch {
         /* enhancement — never blocks */

@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { err, ok, requireAdmin } from '@/lib/api';
+import { err, ok, okCached, requireAdmin } from '@/lib/api';
 import { createRoad, getRoads } from '@/lib/roads-store';
 import type { LocationIds, RoadKind } from '@/lib/types';
 
@@ -29,7 +29,7 @@ export async function GET(req: NextRequest) {
     union_id: numParam(req, 'union_id'),
     ...(kindRaw === 'road' || kindRaw === 'spot' ? { kind: kindRaw as RoadKind } : {}),
   };
-  return ok(await getRoads(filters));
+  return okCached(await getRoads(filters), 20, 60);
 }
 
 /** POST /api/roads — admin creates a road or a spot (গুরুত্বপূর্ণ স্থান/মোড়). */

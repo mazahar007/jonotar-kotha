@@ -1,12 +1,13 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { err, ok } from '@/lib/api';
-import { issueOtp, normalizeDestination, validEmail, validPhone } from '@/lib/otp';
-import { sendEmail, sendSms } from '@/lib/notify';
+import { NextRequest } from 'next/server';
+import { err } from '@/lib/api';
+import { normalizeDestination, validEmail, validPhone } from '@/lib/otp';
+import { sendCode } from '@/lib/otp-send';
 import { getMemberRowByEmail, getMemberRowByPhone } from '@/lib/members-store';
 
 /**
  * Phase 13 — OTP login (password-free).
  * POST /api/member-auth/login { destination } (phone or email)
+ * The code goes by email whenever the member has one, also when they typed their phone number.
  * Sends a login OTP; the client verifies it via /verify-otp purpose='login'.
  */
 export async function POST(req: NextRequest) {
@@ -23,24 +24,7 @@ export async function POST(req: NextRequest) {
   const row = isEmail ? await getMemberRowByEmail(destination) : await getMemberRowByPhone(destination);
   if (!row) return err('এই ঠিকানায় কোনো নিবন্ধন পাওয়া যায়নি — আগে নিবন্ধন করুন', 404);
 
-  const issued = await issueOtp(destination, 'login');
-  if (!issued.ok) {
-    return NextResponse.json(
-      { error: issued.error, retry_after_ms: issued.retry_after_ms },
-      { status: issued.retry_after_ms ? 429 : 400 }
-    );
-  }
-
-  const sent = isEmail ? await sendEmail(destination, issued.code) : await sendSms(destination, issued.code);
-
-  return ok({
-    ok: true,
-    destination,
-    channel: isEmail ? 'email' : 'sms',
-    purpose: 'login',
-    demo: sent.demo,
-    demo_code: sent.demo ? issued.code : undefined,
-    demo_reason: sent.demo ? sent.reason : undefined,
-    expires_in_ms: 5 * 60 * 1000,
-  });
+  // Typed a phone number: the code goes to the email on that account, if there is one. Only members
+  // who never gave an email need an SMS.
+  return sendCode(req, destination, 'login', !isEmail && row.email ? row.email : undefined);
 }

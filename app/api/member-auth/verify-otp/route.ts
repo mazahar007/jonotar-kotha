@@ -70,7 +70,8 @@ export async function POST(req: NextRequest) {
   // Successful OTP to a phone proves phone ownership → phone_verified.
   // Successful OTP to an email only marks email_verified (stays unverified
   // per the user's rule until a phone is verified).
-  const updated = await markChannelVerified(row.id, channel);
+  // (a phone login answered by email proves the email, so go by how the code travelled)
+  const updated = await markChannelVerified(row.id, verified.row.channel);
   if (!updated) return err('সদস্য পাওয়া যায়নি', 404);
 
   const member = rowToMember(updated);

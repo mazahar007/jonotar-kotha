@@ -13,5 +13,10 @@
   // The daily inactivity sweep, in small batches: one free-plan run may make only 50 database calls.
   // 21:07–23:57 UTC = 3:07–5:57 AM in Bangladesh.
   "triggers": { "crons": ["7,17,27,37,47,57 21-23 * * *"] },
+  // Sign-up codes. EMAIL is Cloudflare's own mail service: it works once the site has its own domain,
+  // the domain is set up under Email Service and MAIL_FROM is filled in (docs/cloudflare-bn.md).
+  "send_email": [{ "name": "EMAIL" }],
+  // At most 10 code requests a minute from one connection.
+  "ratelimits": [{ "name": "CODE_LIMIT", "namespace_id": "4201", "simple": { "limit": 10, "period": 60 } }],
   "observability": { "enabled": true }
 }

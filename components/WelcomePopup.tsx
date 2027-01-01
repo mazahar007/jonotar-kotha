@@ -12,6 +12,26 @@ const QUIET = ['/sos', '/admin', '/login', '/offline', '/live'];
 
 type Config = WelcomeConfig & { visitor: string };
 
+const KEEP_KEY = 'jk-welcome-cfg';
+const KEEP_MS = 30 * 60_000;
+/** The popup settings, asked for once in half an hour per tab instead of on every page. */
+async function loadWelcome(): Promise<Config | null> {
+  try {
+    const k = JSON.parse(sessionStorage.getItem(KEEP_KEY) ?? 'null') as { at: number; c: Config } | null;
+    if (k && Date.now() - k.at < KEEP_MS) return k.c;
+  } catch {
+    /* storage blocked: ask the server */
+  }
+  const r = await fetch('/api/welcome', { cache: 'no-store' });
+  const c = r.ok ? ((await r.json()) as Config) : null;
+  try {
+    if (c) sessionStorage.setItem(KEEP_KEY, JSON.stringify({ at: Date.now(), c }));
+  } catch {
+    /* ignore */
+  }
+  return c;
+}
+
 /** The card itself — also used by the admin "প্রিভিউ". */
 export function WelcomeCard({
   cfg,
@@ -96,9 +116,8 @@ export default function WelcomePopup() {
   // Load the settings once per page load and decide the delay.
   useEffect(() => {
     let alive = true;
-    fetch('/api/welcome', { cache: 'no-store' })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((c: Config | null) => {
+    loadWelcome()
+      .then((c) => {
         if (!alive || !c || !c.enabled) return;
         let seen: string | null = null;
         try {

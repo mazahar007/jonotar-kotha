@@ -494,17 +494,26 @@ export async function deleteSurveyRow(id: number): Promise<boolean> {
 
 /* ---------- responses ---------- */
 
-export async function getResponseRows(surveyId: number): Promise<SurveyResponseRow[]> {
+export async function getResponseRows(surveyId: number, memberId?: number): Promise<SurveyResponseRow[]> {
   const supa = getSupabase();
   if (supa) {
     try {
-      const { data, error } = await supa.from('survey_responses').select('*').eq('survey_id', surveyId);
-      if (!error && data) return data as SurveyResponseRow[];
+      // The database gives at most 1,000 rows at a time; a popular survey has more answers than that.
+      const PAGE = 1000;
+      const rows: SurveyResponseRow[] = [];
+      for (let from = 0; ; from += PAGE) {
+        let q = supa.from('survey_responses').select('*').eq('survey_id', surveyId);
+        if (memberId !== undefined) q = q.eq('member_id', memberId);
+        const { data, error } = await q.order('id').range(from, from + PAGE - 1);
+        if (error || !data) throw error;
+        rows.push(...(data as SurveyResponseRow[]));
+        if (data.length < PAGE) return rows;
+      }
     } catch {
       /* fall through to demo */
     }
   }
-  return demoDb().responses.filter((r) => r.survey_id === surveyId);
+  return demoDb().responses.filter((r) => r.survey_id === surveyId && (memberId === undefined || r.member_id === memberId));
 }
 
 /** All survey answers one member has given (newest first). */
@@ -724,7 +733,11 @@ export async function surveyWithState(
   maps: NameMaps,
   opts?: { admin?: boolean }
 ): Promise<SurveyWithState> {
-  const responses = await getResponseRows(s.id);
+  // A running survey shows its result only to those who voted, so most visitors need no answers at all
+  // and a member first needs just their own.
+  const open = !opts?.admin && s.status !== 'closed';
+  const own = open && member ? await getResponseRows(s.id, member.id) : [];
+  const responses = open && own.length === 0 ? [] : await getResponseRows(s.id);
   const myVote = member ? (responses.find((r) => r.member_id === member.id)?.option_index ?? null) : null;
   const showResults = opts?.admin || myVote !== null || s.status === 'closed';
   const base: SurveyWithState = {

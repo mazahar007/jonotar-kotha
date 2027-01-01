@@ -13,6 +13,10 @@ import { getSupabase } from './supabase';
 export const OTP_TTL_MS = 5 * 60 * 1000;
 export const OTP_MAX_ATTEMPTS = 5;
 export const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
+/** One address can ask for this many codes in an hour. */
+export const OTP_PER_HOUR = 5;
+/** The whole site sends at most this many codes in an hour, so a bot cannot run up the mail bill. */
+const siteHourly = () => Number(process.env.OTP_SITE_HOURLY) || 1000;
 
 export type OtpChannel = 'sms' | 'email';
 export type OtpPurpose = 'register' | 'login' | 'verify_phone';
@@ -78,11 +82,13 @@ export type IssueOtpResult =
 
 export async function issueOtp(
   destination: string,
-  purpose: OtpPurpose
+  purpose: OtpPurpose,
+  /** How the code travels, when that differs from the address (a phone login answered by email). */
+  via?: OtpChannel
 ): Promise<IssueOtpResult> {
   const dest = normalizeDestination(destination);
   if (!dest) return { ok: false, error: 'ঠিকানা দিন' };
-  const channel = channelFor(dest);
+  const channel = via ?? channelFor(dest);
   const code = generateCode();
   const now = new Date();
   const rowData = {
@@ -114,6 +120,17 @@ export async function issueOtp(
         const wait = OTP_RESEND_COOLDOWN_MS - (now.getTime() - new Date(recent[0].created_at).getTime());
         return { ok: false, error: 'একটু অপেক্ষা করে আবার কোড পাঠান', retry_after_ms: Math.max(0, Math.ceil(wait / 1000) * 1000) };
       }
+      const hourAgo = new Date(now.getTime() - 60 * 60 * 1000).toISOString();
+      const count = (q: PromiseLike<{ count: number | null }>) => q.then((r) => r.count ?? 0);
+      const [mine, everyone] = await Promise.all([
+        count(supa.from('otp_codes').select('id', { count: 'exact', head: true }).eq('destination', dest).gte('created_at', hourAgo)),
+        count(supa.from('otp_codes').select('id', { count: 'exact', head: true }).gte('created_at', hourAgo)),
+      ]);
+      if (mine >= OTP_PER_HOUR) return { ok: false, error: 'এই ঠিকানায় অনেকবার কোড পাঠানো হয়েছে। এক ঘণ্টা পরে আবার চেষ্টা করুন', retry_after_ms: 60 * 60 * 1000 };
+      if (everyone >= siteHourly()) {
+        console.error('[otp] hourly limit for the whole site reached', everyone);
+        return { ok: false, error: 'এই মুহূর্তে অনেকে কোড চাইছেন। একটু পরে আবার চেষ্টা করুন', retry_after_ms: 10 * 60 * 1000 };
+      }
       // Opportunistic cleanup of expired rows (housekeeping).
       await supa.from('otp_codes').delete().lt('expires_at', new Date(now.getTime() - 60 * 60 * 1000).toISOString());
       const { data, error } = await supa.from('otp_codes').insert(rowData).select().single();
@@ -136,6 +153,14 @@ export async function issueOtp(
   const row: OtpRow = { id: g.__jkOtpSeq!++, ...rowData };
   store.push(row);
   return { ok: true, code, row };
+}
+
+/** The code never left (mail or SMS failed): forget it, so the person can try again at once. */
+export async function cancelOtp(row: OtpRow): Promise<void> {
+  const supa = getSupabase();
+  if (supa) await supa.from('otp_codes').update({ consumed: true }).eq('id', row.id).then(undefined, () => undefined);
+  const mem = demoOtps().find((o) => o.id === row.id && o.destination === row.destination);
+  if (mem) mem.consumed = true;
 }
 
 /* ---------- verify a code ---------- */

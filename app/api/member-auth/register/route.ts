@@ -1,15 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { err, ok } from '@/lib/api';
-import { issueOtp, normalizeDestination, validEmail, validPhone } from '@/lib/otp';
-import { sendEmail, sendSms } from '@/lib/notify';
+import { err } from '@/lib/api';
+import { normalizeDestination, validEmail, validPhone } from '@/lib/otp';
+import { sendCode } from '@/lib/otp-send';
 import { createAuthMemberRow, getMemberRowByEmail, getMemberRowByPhone } from '@/lib/members-store';
 
 /**
  * Phase 13 — OTP registration.
  * POST /api/member-auth/register { name, phone?, email? }
- * At least one of phone/email required. Creates an UNVERIFIED member,
- * issues a 6-digit OTP (5-min expiry, 60s resend cooldown) and sends it
- * via SMS or email — demo banner (with the code) when no provider configured.
+ * The email is required, the code is sent there; the phone is optional and only saved.
+ * Creates an UNVERIFIED member. Someone who never finished (no code ever confirmed) can
+ * ask again with the same email instead of being told that they already have an account.
  */
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
@@ -18,46 +18,27 @@ export async function POST(req: NextRequest) {
   const email = body.email != null && String(body.email).trim() !== '' ? String(body.email).trim().toLowerCase() : null;
 
   if (!name) return err('আপনার নাম লিখুন');
-  if (!phone && !email) return err('মোবাইল নম্বর অথবা ইমেইল — অন্তত একটি দিন');
+  if (!email) return err('ইমেইল দিন, কোড সেখানেই যাবে');
   if (phone && !validPhone(phone)) return err('সঠিক মোবাইল নম্বর দিন (যেমন 01XXXXXXXXX)');
-  if (email && !validEmail(email)) return err('সঠিক ইমেইল ঠিকানা দিন');
+  if (!validEmail(email)) return err('সঠিক ইমেইল ঠিকানা দিন');
 
-  if (phone && (await getMemberRowByPhone(phone))) {
-    return NextResponse.json(
-      { error: 'এই নম্বর দিয়ে আগেই নিবন্ধন করা হয়েছে — কোড দিয়ে প্রবেশ করুন', code: 'exists' },
-      { status: 409 }
-    );
-  }
-  if (email && (await getMemberRowByEmail(email))) {
+  const old = await getMemberRowByEmail(email);
+  if (old && !old.email_verified && !old.phone_verified) return sendCode(req, email, 'register');
+  if (old) {
     return NextResponse.json(
       { error: 'এই ইমেইল দিয়ে আগেই নিবন্ধন করা হয়েছে — কোড দিয়ে প্রবেশ করুন', code: 'exists' },
       { status: 409 }
     );
   }
-
-  const row = await createAuthMemberRow({ name, phone, email });
-  void row;
-
-  // OTP goes to phone first, else email.
-  const destination = phone ?? email!;
-  const issued = await issueOtp(destination, 'register');
-  if (!issued.ok) {
+  if (phone && (await getMemberRowByPhone(phone))) {
     return NextResponse.json(
-      { error: issued.error, retry_after_ms: issued.retry_after_ms },
-      { status: issued.retry_after_ms ? 429 : 400 }
+      { error: 'এই নম্বর দিয়ে আগেই নিবন্ধন করা হয়েছে। নিচের ঘর থেকে প্রবেশ করুন, অথবা নম্বর ছাড়াই নিবন্ধন করুন', code: 'exists' },
+      { status: 409 }
     );
   }
 
-  const sent = destination.includes('@') ? await sendEmail(destination, issued.code) : await sendSms(destination, issued.code);
+  await createAuthMemberRow({ name, phone, email });
 
-  return ok({
-    ok: true,
-    destination,
-    channel: destination.includes('@') ? 'email' : 'sms',
-    purpose: 'register',
-    demo: sent.demo,
-    demo_code: sent.demo ? issued.code : undefined,
-    demo_reason: sent.demo ? sent.reason : undefined,
-    expires_in_ms: 5 * 60 * 1000,
-  });
+  // The code goes to the email; the phone is only saved.
+  return sendCode(req, email, 'register');
 }
