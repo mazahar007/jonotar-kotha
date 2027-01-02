@@ -69,7 +69,7 @@ export default function ContactEditor({
             ) : verified ? (
               <span className="font-semibold text-emerald-600">✓ যাচাই হয়েছে</span>
             ) : (
-              <span className="font-semibold text-amber-600">⏳ যাচাই বাকি</span>
+              <span className="font-semibold text-amber-600">⏳ কোড দেওয়া বাকি</span>
             )}
           </p>
         </div>

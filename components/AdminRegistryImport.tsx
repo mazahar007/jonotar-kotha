@@ -44,7 +44,7 @@ const BATCH = 500;
 
 /**
  * Admin: import the DGHS Facility Registry CSV (bd-health-db *_facilities.csv).
- * Rows go in as "DGHS রেজিস্ট্রি — যাচাই করা হয়নি"; a row already imported is
+ * Rows go in as "DGHS রেজিস্ট্রি"; a row already imported is
  * replaced with the newer data, and nothing the admin added is changed.
  */
 export default function AdminRegistryImport({ onDone, kind = 'facility' }: { onDone?: () => void; kind?: 'facility' | 'doctor' }) {
@@ -96,11 +96,11 @@ export default function AdminRegistryImport({ onDone, kind = 'facility' }: { onD
     <div className="rounded-2xl border border-line bg-surface p-3.5 text-xs leading-relaxed text-ink-soft" data-testid={doc ? 'health-doctor-import' : 'health-registry-import'}>
       {doc ? (
         <p>
-          🗂️ <b className="text-ink">ডাক্তার তালিকা ইমপোর্ট (CSV)</b> — প্রকাশিত তালিকা (DGHS-এর প্রতিষ্ঠান প্রধান, হাসপাতালের নিজের ওয়েবসাইট) থেকে ডাক্তার যোগ হবে, পাবলিক পেজে “যাচাই করা হয়নি” লেবেলসহ। একই ডাক্তার আবার এলে নতুন তথ্য দিয়ে বদলে যাবে, আর আপনার নিজের যোগ করা ডাক্তার বদলাবে না।
+          🗂️ <b className="text-ink">ডাক্তার তালিকা ইমপোর্ট (CSV)</b> — প্রকাশিত তালিকা (DGHS-এর প্রতিষ্ঠান প্রধান, হাসপাতালের নিজের ওয়েবসাইট) থেকে ডাক্তার যোগ হবে, পাবলিক পেজে সূত্রের নামসহ। একই ডাক্তার আবার এলে নতুন তথ্য দিয়ে বদলে যাবে, আর আপনার নিজের যোগ করা ডাক্তার বদলাবে না।
         </p>
       ) : (
       <p>
-        🗂️ <b className="text-ink">DGHS রেজিস্ট্রি ইমপোর্ট (CSV)</b> — সরকারি ফ্যাসিলিটি রেজিস্ট্রির ফাইল থেকে প্রতিষ্ঠান যোগ হবে, পাবলিক পেজে “যাচাই করা হয়নি” লেবেলসহ। একই প্রতিষ্ঠান আবার এলে নতুন তথ্য দিয়ে বদলে যাবে, আর আপনার নিজের যোগ করা তথ্য বদলাবে না।
+        🗂️ <b className="text-ink">DGHS রেজিস্ট্রি ইমপোর্ট (CSV)</b> — সরকারি ফ্যাসিলিটি রেজিস্ট্রির ফাইল থেকে প্রতিষ্ঠান যোগ হবে, পাবলিক পেজে সূত্রের নামসহ। একই প্রতিষ্ঠান আবার এলে নতুন তথ্য দিয়ে বদলে যাবে, আর আপনার নিজের যোগ করা তথ্য বদলাবে না।
       </p>
       )}
       <label className={`mt-2 inline-flex min-h-10 cursor-pointer items-center rounded-xl bg-overlay px-4 text-sm font-bold text-ink ${busy ? 'pointer-events-none opacity-50' : ''}`}>

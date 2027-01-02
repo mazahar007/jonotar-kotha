@@ -216,7 +216,7 @@ function Dashboard() {
             <Avatar m={member} size="h-10 w-10 text-sm" />
             <div className="min-w-0">
               <p className="truncate text-sm font-bold text-ink">{member.name}</p>
-              <p className="truncate text-xs text-ink-soft">{fullyVerified ? <span className="font-semibold text-emerald-400">✓ ভেরিফাইড সদস্য</span> : <span className="text-amber-500">ভেরিফাইড সদস্য নন</span>}</p>
+              <p className="truncate text-xs text-ink-soft">{fullyVerified ? <span className="font-semibold text-emerald-400">✓ ভেরিফাইড সদস্য</span> : 'সদস্য'}</p>
             </div>
           </div>
           <nav className="mt-3 space-y-0.5 border-t border-line pt-3">

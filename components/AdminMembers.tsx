@@ -304,7 +304,7 @@ export default function AdminMembers() {
                       {m.account_status === 'verified' ? (
                         <span className="inline-block whitespace-nowrap rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-300">✓ ভেরিফাইড</span>
                       ) : (
-                        <span className="inline-block whitespace-nowrap rounded-full bg-overlay-strong px-2.5 py-1 text-[11px] font-bold text-ink-soft">আনভেরিফাইড</span>
+                        <span className="inline-block whitespace-nowrap rounded-full bg-overlay-strong px-2.5 py-1 text-[11px] font-bold text-ink-soft">সাধারণ</span>
                       )}
                     </td>
                     <td className="px-4 py-3">{status(m)}</td>
@@ -325,7 +325,7 @@ export default function AdminMembers() {
                     <p className="truncate font-bold text-ink">{m.name}</p>
                     <p className="text-xs text-ink-soft" dir="ltr">{m.phone || m.email || '—'}</p>
                     <p className="mt-0.5 text-xs text-ink-soft">
-                      যোগদান {fmtDate(m.created_at)} · {m.account_status === 'verified' ? '✓ ভেরিফাইড' : 'আনভেরিফাইড'}
+                      যোগদান {fmtDate(m.created_at)} · {m.account_status === 'verified' ? '✓ ভেরিফাইড' : 'সাধারণ'}
                     </p>
                   </div>
                   {status(m)}

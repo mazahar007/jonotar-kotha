@@ -288,7 +288,7 @@ export default function MapClient({ incidents, ratings }: { incidents: MapIncide
                 {!inView.length && view && !waiting && (
                   <p className="py-6 text-center text-[15px] leading-relaxed text-ink-soft">{on.length ? (tiled && !near ? 'ম্যাপ একটু বড় করুন, তাহলে কাছের জায়গাগুলো আসবে।' : 'এই অংশে বাছাই করা কিছু নেই। ম্যাপটা সরিয়ে দেখুন।') : 'ওপর থেকে কী দেখতে চান সেটা বাছুন।'}</p>
                 )}
-                {!!inView.length && <p className="mt-3 text-[13px] leading-relaxed text-ink-soft">দূরত্ব সোজা পথে, {me && from === me ? 'আপনার অবস্থান' : 'ম্যাপের মাঝখান'} থেকে। হাসপাতালের অবস্থান সরকারি রেজিস্ট্রির, ফার্মেসিরটা OpenStreetMap-এর, আমরা যাচাই করিনি।</p>}
+                {!!inView.length && <p className="mt-3 text-[13px] leading-relaxed text-ink-soft">দূরত্ব সোজা পথে, {me && from === me ? 'আপনার অবস্থান' : 'ম্যাপের মাঝখান'} থেকে। হাসপাতালের অবস্থান সরকারি রেজিস্ট্রির, ফার্মেসিরটা OpenStreetMap-এর।</p>}
               </section>
               <Link href="/report" className="btn-gradient flex items-center gap-3 rounded-3xl p-4 text-white">
                 <IconMegaphone className="h-6 w-6 shrink-0" />

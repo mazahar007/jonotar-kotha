@@ -132,7 +132,7 @@ export default function TestCompare({ division, district }: { division: number |
           <div className="min-w-0 lg:max-h-[466px] lg:overflow-y-auto lg:pr-1">{list}</div>
         </div>
       )}
-      <p className="mt-3 text-xs leading-relaxed text-ink-soft">সেন্টারগুলোর প্রকাশিত দাম, ১৯ ডিসেম্বর ২০২৬-এ নেওয়া। আমরা যাচাই করিনি, যাওয়ার আগে ফোন করে নিশ্চিত হোন।</p>
+      <p className="mt-3 text-xs leading-relaxed text-ink-soft">সেন্টারগুলোর প্রকাশিত দাম, ১৯ ডিসেম্বর ২০২৬-এ নেওয়া। দাম বদলাতে পারে, যাওয়ার আগে ফোন করে নিশ্চিত হোন।</p>
     </section>
   );
 }

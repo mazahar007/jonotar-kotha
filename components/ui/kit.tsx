@@ -104,12 +104,22 @@ export function CardSkeletons({ n = 6, className = 'grid gap-3 md:grid-cols-2' }
   );
 }
 
-/** "যাচাই করা হয়নি": small, but on every unchecked entry. */
+/** When an entry was checked: green when recent, amber when it may be old. */
 export function Trust({ ok, children }: { ok: boolean; children: ReactNode }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5 text-[13px] text-ink-soft">
       <span aria-hidden className={`h-2 w-2 shrink-0 rounded-full ${ok ? 'bg-emerald-500' : 'bg-amber-500'}`} />
       <span className="min-w-0">{children}</span>
+    </span>
+  );
+}
+
+/** Where an entry came from. It says nothing about checking, so it has a neutral dot. */
+export function From({ children }: { children: ReactNode }) {
+  return (
+    <span className="inline-flex min-w-0 items-center gap-1.5 text-[13px] text-ink-soft">
+      <span aria-hidden className="h-2 w-2 shrink-0 rounded-full bg-brand" />
+      <span className="min-w-0 break-words">{children}</span>
     </span>
   );
 }

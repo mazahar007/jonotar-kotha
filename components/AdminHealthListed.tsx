@@ -282,7 +282,7 @@ export default function AdminHealthListed({
             <button type="button" onClick={() => onMine.view(m.raw)} className="block w-full min-w-0 text-left sm:flex-1" aria-label="বিস্তারিত দেখুন">
               <span className="mb-1.5 flex flex-wrap items-center gap-1.5">
                 <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-600">✓ হাতে যোগ করা</span>
-                <span className="text-[11px] text-ink-soft">{m.at ? `শেষ যাচাই: ${timeAgoBn(m.at)}` : 'যাচাই হয়নি'}</span>
+                <span className="text-[11px] text-ink-soft">{m.at ? `শেষ যাচাই: ${timeAgoBn(m.at)}` : ''}</span>
               </span>
               <span className="line-clamp-2 block text-[15px] font-bold leading-snug text-ink">{m.title}</span>
               {m.subs.filter(Boolean).map((x, i) => (
@@ -305,7 +305,7 @@ export default function AdminHealthListed({
                 <span className="mb-1.5 flex flex-wrap items-center gap-1.5">
                   {at ? <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-600">✓ যাচাই করা</span> : <span className="rounded-full bg-overlay px-2 py-0.5 text-[11px] font-bold text-ink-soft">প্রকাশিত তালিকা</span>}
                   {edited && <span className="rounded-full bg-sky-500/15 px-2 py-0.5 text-[11px] font-bold text-sky-600">✏️ সংশোধিত</span>}
-                  <span className="text-[11px] text-ink-soft">{at ? `শেষ যাচাই: ${timeAgoBn(at)}` : 'যাচাই হয়নি'}</span>
+                  <span className="text-[11px] text-ink-soft">{at ? `শেষ যাচাই: ${timeAgoBn(at)}` : ''}</span>
                 </span>
                 <span className="line-clamp-2 block text-[15px] font-bold leading-snug text-ink">{titleOf(kind, r)}</span>
                 {subOf(kind, r).map((x, i) => (

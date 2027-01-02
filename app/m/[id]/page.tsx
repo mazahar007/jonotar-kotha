@@ -104,11 +104,7 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
               <h1 className="text-2xl font-bold text-ink sm:text-3xl">{m.name}</h1>
               <p className="mt-0.5 text-sm text-ink-soft">
                 {[p.occupation, `সদস্য ${timeAgoBn(m.created_at)} থেকে`].filter(Boolean).join(' · ')}
-                {verified ? (
-                  <span className="ml-2 font-semibold text-emerald-500">✓ ভেরিফাইড সদস্য</span>
-                ) : (
-                  <span className="ml-2 font-semibold text-amber-500">ভেরিফাইড সদস্য নন</span>
-                )}
+                {verified && <span className="ml-2 font-semibold text-emerald-500">✓ ভেরিফাইড সদস্য</span>}
               </p>
             </div>
             <div className="pb-1">

@@ -16,7 +16,7 @@ import SectionHeader from '@/components/SectionHeader';
 import { IconAlert, IconAmbulance, IconCheck, IconClock, IconDoctor, IconFlag, IconFlask, IconHospital, IconMap, IconPhone, IconPill, IconPin, IconX } from '@/components/icons';
 import AreaPicker from '@/components/ui/AreaPicker';
 import { Tile } from '@/components/ui/ServiceTile';
-import { CardSkeletons, EmptyBox, FilterChips, SearchBox, SourceNote, Trust, bnCount } from '@/components/ui/kit';
+import { CardSkeletons, EmptyBox, FilterChips, From, SearchBox, SourceNote, Trust, bnCount } from '@/components/ui/kit';
 import type { ServiceIcon, Tone } from '@/lib/services-catalog';
 import { areaBn } from '@/lib/health-area-bn';
 import { bnNum, timeAgoBn } from '@/lib/time';
@@ -738,7 +738,7 @@ function shortCount(n: number): string {
 
 /**
  * Hospitals tab with the DGHS registry: ONE list and ONE pager — the places we
- * checked first, then the registry's (marked "যাচাই করা হয়নি").
+ * checked first, then the registry's (each card names its source).
  */
 function MergedList({
   verified,
@@ -772,7 +772,7 @@ function MergedList({
         </p>
         <p className="flex flex-wrap gap-x-4">
           {verifiedTotal > 0 && <Trust ok>যাচাই করা {bnCount(verifiedTotal)}</Trust>}
-          {regTotal > 0 && <Trust ok={false}>যাচাই করা হয়নি {bnCount(regTotal)}</Trust>}
+          {regTotal > 0 && <From>DGHS তালিকা {bnCount(regTotal)}</From>}
         </p>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
@@ -781,8 +781,8 @@ function MergedList({
         ))}
         {regRows.length > 0 && (
           <div className="md:col-span-2">
-            <SourceNote testId="health-registry-note" title="সরকারি রেজিস্ট্রির তালিকা, আমরা যাচাই করিনি">
-              <b>সরকারি রেজিস্ট্রির তালিকা</b> — স্বাস্থ্য অধিদপ্তরের (DGHS) ফ্যাসিলিটি রেজিস্ট্রি থেকে নেওয়া, আমরা <b>যাচাই করিনি</b>। ফোন নম্বর বা ঠিকানা পুরনো হতে পারে।
+            <SourceNote testId="health-registry-note" title="সরকারি রেজিস্ট্রির তালিকা (DGHS)">
+              <b>সরকারি রেজিস্ট্রির তালিকা</b> — স্বাস্থ্য অধিদপ্তরের (DGHS) ফ্যাসিলিটি রেজিস্ট্রি থেকে নেওয়া। ফোন নম্বর বা ঠিকানা পুরনো হতে পারে।
             </SourceNote>
           </div>
         )}
@@ -806,7 +806,7 @@ function MergedList({
 
 /**
  * Doctors tab with the published lists: ONE list and ONE pager — the doctors we
- * checked first, then the listed ones (marked "যাচাই করা হয়নি").
+ * checked first, then the listed ones (each card names its source).
  */
 function MergedDoctors({
   verified,
@@ -840,7 +840,7 @@ function MergedDoctors({
         </p>
         <p className="flex flex-wrap gap-x-4">
           {verifiedTotal > 0 && <Trust ok>যাচাই করা {bnCount(verifiedTotal)}</Trust>}
-          {listTotal > 0 && <Trust ok={false}>যাচাই করা হয়নি {bnCount(listTotal)}</Trust>}
+          {listTotal > 0 && <From>প্রকাশিত তালিকা {bnCount(listTotal)}</From>}
         </p>
       </div>
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 md:grid-cols-2">
@@ -849,8 +849,8 @@ function MergedDoctors({
         ))}
         {listRows.length > 0 && (
           <div className="md:col-span-2">
-            <SourceNote testId="health-doctor-list-note" title="হাসপাতালের প্রকাশিত তালিকা, আমরা যাচাই করিনি">
-              <b>প্রকাশিত তালিকা থেকে নেওয়া</b> — সরকারি হাসপাতালের প্রধানদের নাম স্বাস্থ্য অধিদপ্তরের (DGHS) ওয়েবসাইট থেকে, আর বেসরকারি হাসপাতালের ডাক্তারদের তথ্য সেই হাসপাতালের নিজের ওয়েবসাইট থেকে। আমরা <b>যাচাই করিনি</b> — চেম্বারের সময় বদলাতে পারে, যাওয়ার আগে ফোন করে নিশ্চিত হোন।
+            <SourceNote testId="health-doctor-list-note" title="হাসপাতালের প্রকাশিত তালিকা">
+              <b>প্রকাশিত তালিকা থেকে নেওয়া</b> — সরকারি হাসপাতালের প্রধানদের নাম স্বাস্থ্য অধিদপ্তরের (DGHS) ওয়েবসাইট থেকে, আর বেসরকারি হাসপাতালের ডাক্তারদের তথ্য সেই হাসপাতালের নিজের ওয়েবসাইট থেকে। চেম্বারের সময় বদলাতে পারে, যাওয়ার আগে ফোন করে নিশ্চিত হোন।
             </SourceNote>
           </div>
         )}
@@ -872,8 +872,21 @@ function NoMatch() {
   return <EmptyBox title="মিল পাওয়া যায়নি" text="বানান বদলে দেখুন, অথবা এলাকা বা ধরনের ফিল্টার সরিয়ে দিন।" />;
 }
 
+/** where a listed price or pharmacy came from; "যাচাই করা" only when the admin has checked it */
+function Origin({ at, url, name }: { at?: string | null; url?: string | null; name?: string | null }) {
+  const link = url ? (
+    <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">
+      {name || 'ওয়েবসাইট'}
+    </a>
+  ) : (
+    name
+  );
+  if (at) return <Trust ok>যাচাই করা{link && <> ({link})</>}</Trust>;
+  return link ? <From>সূত্র: {link}</From> : <From>প্রকাশিত তালিকা</From>;
+}
+
 function Verified({ at }: { at: string | null }) {
-  if (!at) return <Trust ok={false}>যাচাইয়ের তারিখ নেই</Trust>;
+  if (!at) return <From>জনতার কথার তালিকা</From>;
   const old = Date.now() - new Date(at).getTime() > STALE_DAYS * 86_400_000;
   return (
     <Trust ok={!old}>
@@ -983,7 +996,7 @@ function FacilityCard({ f, onReport }: { f: HealthFacility; onReport: (t: Health
         </div>
       </div>
       {mapOpen && <MapModal f={f} onClose={() => setMapOpen(false)} />}
-      <CardFoot trust={fromRegistry ? <Trust ok={false}>যাচাই করা হয়নি (DGHS তালিকা)</Trust> : <Verified at={f.verified_at} />}>
+      <CardFoot trust={fromRegistry ? <From>সূত্র: DGHS তালিকা</From> : <Verified at={f.verified_at} />}>
         <ReportButton onClick={() => onReport('facility', f.id, f.name)} />
         {hasMap && (
           <button type="button" onClick={() => setMapOpen(true)} data-testid="health-map-btn" className="jk-act">
@@ -1045,7 +1058,7 @@ function DoctorCard({ d, onReport }: { d: HealthDoctor; onReport: (t: HealthTarg
         )}
       </dl>
       {d.is_demo && <p className="mt-2"><Badge tone="amber">নমুনা</Badge></p>}
-      <CardFoot trust={listed ? <Trust ok={false}>যাচাই করা হয়নি ({d.organization || 'প্রকাশিত তালিকা'})</Trust> : <Verified at={d.verified_at} />}>
+      <CardFoot trust={listed ? <From>সূত্র: {d.organization || 'প্রকাশিত তালিকা'}</From> : <Verified at={d.verified_at} />}>
         <ReportButton onClick={() => onReport('doctor', d.id, d.name)} />
         <CallButton phone={d.serial_phone} label="সিরিয়াল নিন" />
       </CardFoot>
@@ -1103,8 +1116,8 @@ function ListedTests({ q, division, district, onTop }: { q: string; division: nu
   return (
     <section data-testid="health-listed-tests">
       <div className="">
-            <SourceNote testId="health-tests-note" title="প্রকাশিত দামের তালিকা, আমরা যাচাই করিনি">
-              <b>প্রকাশিত দামের তালিকা</b> — হাসপাতালের নিজের ওয়েবসাইট, sasthyaseba.com আর সরকারি ফি চার্ট থেকে নেওয়া, আমরা <b>যাচাই করিনি</b>। দাম বদলাতে পারে — যাওয়ার আগে ফোন করে নিশ্চিত হোন।
+            <SourceNote testId="health-tests-note" title="প্রকাশিত দামের তালিকা">
+              <b>প্রকাশিত দামের তালিকা</b> — হাসপাতালের নিজের ওয়েবসাইট, sasthyaseba.com আর সরকারি ফি চার্ট থেকে ১৯ ডিসেম্বর ২০২৬-এ নেওয়া। দাম বদলাতে পারে — যাওয়ার আগে ফোন করে নিশ্চিত হোন।
             </SourceNote>
           </div>
       {data && data.facilities.length > 1 && (
@@ -1207,8 +1220,8 @@ function ListedPharmacies({ q, division, district, onTop }: { q: string; divisio
   return (
     <section data-testid="health-listed-pharmacies">
       <div className="">
-            <SourceNote testId="health-pharmacy-note" title="ম্যাপ থেকে নেওয়া তালিকা, আমরা যাচাই করিনি">
-              <b>OpenStreetMap-এর ম্যাপ থেকে নেওয়া ফার্মেসি</b>, আমরা <b>যাচাই করিনি</b>। দেশের সব ফার্মেসি এখানে নেই, আর কোনোটার ফোন নম্বর নেই। যাওয়ার আগে ম্যাপে দেখে নিন। তথ্য © OpenStreetMap contributors।
+            <SourceNote testId="health-pharmacy-note" title="ম্যাপ থেকে নেওয়া তালিকা (OpenStreetMap)">
+              <b>OpenStreetMap-এর ম্যাপ থেকে নেওয়া ফার্মেসি</b>, ১ ডিসেম্বর ২০২৬-এর কপি। দেশের সব ফার্মেসি এখানে নেই, আর কোনোটার ফোন নম্বর নেই। যাওয়ার আগে ম্যাপে দেখে নিন। তথ্য © OpenStreetMap contributors।
             </SourceNote>
           </div>
       {data && data.upazilas.length > 1 && slot &&
@@ -1280,7 +1293,7 @@ function ListedPharmacyCard({ p, typeLabel }: { p: ListedPharmacy; typeLabel: st
           )}
         </div>
       </div>
-      <CardFoot trust={<Trust ok={!!p.verified_at}>{p.verified_at ? 'যাচাই করা' : 'যাচাই করা হয়নি'} (<a href={p.source_url} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">OpenStreetMap</a>)</Trust>}>
+      <CardFoot trust={<Origin at={p.verified_at} url={p.source_url} name="OpenStreetMap" />}>
         <a href={`https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}`} target="_blank" rel="noopener noreferrer" className="jk-act" data-kind="main">
           <IconMap className="h-[18px] w-[18px]" /> ম্যাপে দেখুন
         </a>
@@ -1308,18 +1321,7 @@ function ListedTestCard({ t, cat }: { t: ListedTest; cat?: string }) {
         <span className="min-w-0">{[t.facility_name, t.district_name].filter(Boolean).join(', ')}</span>
       </p>
       <div className="mt-auto pt-2.5">
-        <Trust ok={!!t.verified_at}>
-          {t.verified_at ? 'যাচাই করা' : 'যাচাই করা হয়নি'}
-          {t.source_url && (
-            <>
-              {' '}(
-              <a href={t.source_url} target="_blank" rel="noopener noreferrer nofollow" className="underline underline-offset-2">
-                {t.source}
-              </a>
-              )
-            </>
-          )}
-        </Trust>
+        <Origin at={t.verified_at} url={t.source_url} name={t.source} />
       </div>
     </article>
   );

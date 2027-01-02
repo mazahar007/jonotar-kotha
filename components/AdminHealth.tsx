@@ -372,7 +372,7 @@ export default function AdminHealth() {
               <p>✓ সংরক্ষণ করলে বা “যাচাই” চাপলে “শেষ যাচাই” আজকের তারিখ হয়। ৩০ দিনের পুরনো তথ্য হলুদ দেখায় — ফোন করে মিলিয়ে নিন।</p>
               {regMode && (
                 <p data-testid="admin-health-merged-note">
-                  🗂️ তালিকায় যাচাই করা {bnNum(data?.facilities.length ?? 0)}টি আগে, তারপর সরকারি DGHS রেজিস্ট্রির {bnNum(data?.registry_total ?? 0)}টি (যাচাই হয়নি)। রেজিস্ট্রির কোনোটা মিলিয়ে “যাচাই” চাপলে বা এডিট করে সংরক্ষণ করলে সেটা যাচাই করা হয়ে যায়।
+                  🗂️ তালিকায় যাচাই করা {bnNum(data?.facilities.length ?? 0)}টি আগে, তারপর সরকারি DGHS রেজিস্ট্রির {bnNum(data?.registry_total ?? 0)}টি। রেজিস্ট্রির কোনোটা মিলিয়ে “যাচাই” চাপলে বা এডিট করে সংরক্ষণ করলে সেটা যাচাই করা হয়ে যায়।
                 </p>
               )}
             </div>
@@ -1022,11 +1022,13 @@ function AdminList({
               <span className="mb-1.5 flex flex-wrap items-center gap-1.5">
                 {r.source === 'dghs_registry' ? (
                   <span className="rounded-full bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-300">🗂️ রেজিস্ট্রি</span>
-                ) : (
+                ) : at ? (
                   <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300">✓ যাচাই করা</span>
+                ) : (
+                  <span className="rounded-full bg-overlay px-2 py-0.5 text-[11px] font-bold text-ink-soft">হাতে যোগ করা</span>
                 )}
                 <span className={`text-[11px] ${stale && at ? 'font-semibold text-amber-300' : 'text-ink-soft'}`}>
-                  {at ? `শেষ যাচাই: ${timeAgoBn(at)}${stale ? ' — আবার মিলিয়ে নিন' : ''}` : 'যাচাই হয়নি'}
+                  {at ? `শেষ যাচাই: ${timeAgoBn(at)}${stale ? ' — আবার মিলিয়ে নিন' : ''}` : ''}
                 </span>
                 {r.is_demo ? <span className="text-[11px] font-semibold text-amber-300">(নমুনা)</span> : null}
               </span>
@@ -1059,7 +1061,7 @@ function AdminList({
 function detailRows(view: Entity, r: Row, facilityName: Map<number, string>): [string, string][] {
   const t = (v: unknown) => (v == null ? '' : String(v)).trim();
   const yes = (v: unknown) => (v ? 'হ্যাঁ' : 'না');
-  const at = r.verified_at ? `${new Date(String(r.verified_at)).toLocaleDateString('bn-BD')} (${timeAgoBn(String(r.verified_at))})` : 'যাচাই করা হয়নি';
+  const at = r.verified_at ? `${new Date(String(r.verified_at)).toLocaleDateString('bn-BD')} (${timeAgoBn(String(r.verified_at))})` : '';
   const list: [string, string][] =
     view === 'facility'
       ? [

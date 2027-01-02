@@ -10,7 +10,7 @@ import { isEdited, type Ov } from './health-overrides';
  * Published test prices (সাধারণের জন্য প্রকাশিত দামের তালিকা) — a static dataset
  * built from hospitals' own price pages, sasthyaseba.com hospital listings and
  * a government user-fee chart (bd-health-db/test-prices). Not checked by us:
- * the site shows them as "যাচাই করা হয়নি". Server-only (the file is ~1.6 MB).
+ * the site shows them as published prices with their source. Server-only (the file is ~1.6 MB).
  */
 
 interface Data {

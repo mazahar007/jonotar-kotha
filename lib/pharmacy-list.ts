@@ -9,8 +9,8 @@ import { isEdited, type Ov } from './health-overrides';
 /**
  * Pharmacies from OpenStreetMap (HOT country export on HDX, snapshot
  * 2026-12-01, ODbL © OpenStreetMap contributors), built in
- * bd-health-db/pharmacies. Not checked by us: the site shows them as
- * "যাচাই করা হয়নি". No phone or licence numbers in the source.
+ * bd-health-db/pharmacies. Not checked by us: the site names the
+ * source and never marks them as checked. No phone or licence numbers in the source.
  * Server-only (the file is ~500 KB).
  */
 
