@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { announceBadges } from '@/lib/badges-client';
 import { broadcast, getMe, listen } from '@/lib/me-client';
+import { askStats } from '@/lib/stats-client';
 import { bnNum } from '@/lib/time';
 
 type Sync = { key: string; liked: boolean; count: number };
@@ -33,16 +34,12 @@ export default function LikeButton({
     let live = true;
     (async () => {
       try {
-        const [me, res] = await Promise.all([
-          getMe(),
-          fetch(`/api/likes?target_type=${targetType}&target_id=${encodeURIComponent(String(targetId))}`, { cache: 'no-store' }),
-        ]);
+        const [me, s] = await Promise.all([getMe(), askStats(targetType, targetId)]);
         if (!live) return;
         setLoggedIn(me != null);
-        if (res.ok) {
-          const d = await res.json();
-          setLiked(Boolean(d.liked));
-          setCount(typeof d.count === 'number' ? d.count : 0);
+        if (s) {
+          setLiked(s.liked);
+          setCount(s.likes);
         }
       } catch {
         /* enhancement — never blocks */
@@ -117,12 +114,12 @@ export default function LikeButton({
         <span key={bump} aria-hidden className={`text-base leading-none ${bump ? 'animate-[jk-pop_0.35s_ease-out]' : ''}`}>
           {liked ? '❤️' : '🤍'}
         </span>
-        {count == null ? '…' : bnNum(count)}
+        লাইক{count ? ` ${bnNum(count)}` : ''}
       </button>
       {hint && (
         <span
           role="status"
-          className="absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 whitespace-nowrap rounded-xl bg-ink px-3 py-1.5 text-xs font-bold text-cream shadow-lg"
+          className="absolute bottom-full left-1/2 z-20 mb-2 -translate-x-1/2 whitespace-nowrap rounded-xl bg-ink px-3 py-1.5 text-[13px] font-bold text-cream shadow-lg"
           data-testid="like-login-hint"
         >
           লাইক দিতে <a href="/signin" className="underline">লগইন করুন</a>

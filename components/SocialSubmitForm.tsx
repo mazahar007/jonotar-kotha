@@ -136,7 +136,7 @@ export default function SocialSubmitForm({
     <form onSubmit={submit} className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
         <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold text-ink-soft">প্ল্যাটফর্ম</span>
+          <span className="mb-1.5 block text-[13px] font-semibold text-ink-soft">প্ল্যাটফর্ম</span>
           <Select className={inputCls} value={platform} onChange={(e) => setPlatform(e.target.value)}>
             {SOCIAL_PLATFORMS.map((p) => (
               <option key={p.key} value={p.key}>
@@ -146,7 +146,7 @@ export default function SocialSubmitForm({
           </Select>
         </label>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold text-ink-soft">ক্যাটাগরি</span>
+          <span className="mb-1.5 block text-[13px] font-semibold text-ink-soft">ক্যাটাগরি</span>
           <Select className={inputCls} value={category} onChange={(e) => setCategory(e.target.value)}>
             {SOCIAL_CATEGORIES.map((c) => (
               <option key={c.key} value={c.key}>
@@ -157,20 +157,20 @@ export default function SocialSubmitForm({
         </label>
       </div>
       <label className="block">
-        <span className="mb-1.5 block text-xs font-semibold text-ink-soft">গ্রুপ / পেজের নাম *</span>
+        <span className="mb-1.5 block text-[13px] font-semibold text-ink-soft">গ্রুপ / পেজের নাম *</span>
         <input className={inputCls} value={sourceName} onChange={(e) => setSourceName(e.target.value)} placeholder="যেমন: ময়মনসিংহ হেল্পলাইন" required maxLength={120} />
       </label>
       <label className="block">
-        <span className="mb-1.5 block text-xs font-semibold text-ink-soft">মূল পোস্টের লিংক</span>
+        <span className="mb-1.5 block text-[13px] font-semibold text-ink-soft">মূল পোস্টের লিংক</span>
         <input className={inputCls} value={postUrl} onChange={(e) => setPostUrl(e.target.value)} placeholder="https://facebook.com/groups/…" inputMode="url" />
       </label>
       <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div>
-          <span className="mb-1.5 block text-xs font-semibold text-ink-soft">কোন জেলার পোস্ট</span>
+          <span className="mb-1.5 block text-[13px] font-semibold text-ink-soft">কোন জেলার পোস্ট</span>
           <DistrictPicker value={area} onChange={setArea} />
         </div>
         <label className="block">
-          <span className="mb-1.5 block text-xs font-semibold text-ink-soft">কখন পোস্ট হয়েছে</span>
+          <span className="mb-1.5 block text-[13px] font-semibold text-ink-soft">কখন পোস্ট হয়েছে</span>
           <Select className={inputCls} value={agoH} onChange={(e) => setAgoH(Number(e.target.value))}>
             {AGO.map((a) => (
               <option key={a.h} value={a.h}>
@@ -181,7 +181,7 @@ export default function SocialSubmitForm({
         </label>
       </div>
       <label className="block">
-        <span className="mb-1.5 block text-xs font-semibold text-ink-soft">পোস্টের সারাংশ</span>
+        <span className="mb-1.5 block text-[13px] font-semibold text-ink-soft">পোস্টের সারাংশ</span>
         <textarea
           className={`${inputCls} min-h-24`}
           value={excerpt}
@@ -192,12 +192,12 @@ export default function SocialSubmitForm({
       </label>
 
       <div>
-        <span className="mb-1.5 block text-xs font-semibold text-ink-soft">স্ক্রিনশট</span>
+        <span className="mb-1.5 block text-[13px] font-semibold text-ink-soft">স্ক্রিনশট</span>
         {shot ? (
           <div className="relative overflow-hidden rounded-2xl border border-line">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={shot} alt="নির্বাচিত স্ক্রিনশট" className="max-h-64 w-full object-cover object-top" />
-            <button type="button" onClick={() => setShot(null)} className="absolute right-2 top-2 rounded-full bg-black/60 px-3 py-1 text-xs font-semibold text-white">
+            <button type="button" onClick={() => setShot(null)} className="absolute right-2 top-2 rounded-full bg-black/60 px-3 py-1 text-[13px] font-semibold text-white">
               বাদ দিন
             </button>
           </div>

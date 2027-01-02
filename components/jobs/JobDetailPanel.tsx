@@ -55,7 +55,7 @@ export default function JobDetailPanel({ l }: { l: Listing }) {
       {meta.employer && (
         <p className="flex flex-wrap items-center gap-2 text-sm text-ink">
           <span className="text-ink-soft">পোস্ট করেছেন:</span> <b>{meta.employer.name ?? 'সদস্য'}</b>
-          {meta.employer.verified && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-[11px] font-bold text-white">✓ যাচাইকৃত নিয়োগকর্তা</span>}
+          {meta.employer.verified && <span className="rounded-full bg-emerald-600 px-2 py-0.5 text-xs font-bold text-white">✓ যাচাইকৃত নিয়োগকর্তা</span>}
         </p>
       )}
 
@@ -80,7 +80,7 @@ export default function JobDetailPanel({ l }: { l: Listing }) {
       ) : !meta.has_profile ? (
         <div className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-3 text-sm text-ink">
           আবেদন করতে আগে আপনার ছোট একটা <b>চাকরির প্রোফাইল</b> (শিক্ষা, দক্ষতা, অভিজ্ঞতা) বানাতে হবে — একবারই, সব আবেদনে কাজে লাগবে।
-          <Link href="/jobs/me?tab=profile" className="mt-2 flex min-h-10 items-center justify-center rounded-xl bg-amber-500 text-sm font-bold text-white">
+          <Link href="/jobs/me?tab=profile" className="mt-2 flex min-h-11 items-center justify-center rounded-xl bg-amber-500 text-sm font-bold text-white">
             প্রোফাইল বানান
           </Link>
         </div>
@@ -95,7 +95,7 @@ export default function JobDetailPanel({ l }: { l: Listing }) {
               বাতিল
             </button>
           </div>
-          <p className="text-[11px] text-ink-soft">নিয়োগকর্তা আপনার প্রোফাইল দেখবেন; ফোন নম্বর বা ইমেইল দেখবেন না। উত্তর অ্যাপের নোটিফিকেশনে আসবে।</p>
+          <p className="text-xs text-ink-soft">নিয়োগকর্তা আপনার প্রোফাইল দেখবেন; ফোন নম্বর বা ইমেইল দেখবেন না। উত্তর অ্যাপের নোটিফিকেশনে আসবে।</p>
         </div>
       ) : (
         <button onClick={() => setOpen(true)} className="btn-gradient flex min-h-11 w-full items-center justify-center rounded-xl text-sm font-bold text-white" data-testid="apply-open">
@@ -105,16 +105,16 @@ export default function JobDetailPanel({ l }: { l: Listing }) {
 
       <div className="flex flex-wrap items-center gap-2">
         {member && !meta.is_owner && (
-          <button disabled={busy} onClick={() => call('/api/jobs/save', { listing_id: l.id }, meta.saved ? 'সেভ থেকে সরানো হয়েছে' : '🔖 সেভ করা হয়েছে')} className={`rounded-full px-4 py-2 text-xs font-bold ${meta.saved ? 'bg-brand text-white' : 'bg-overlay text-ink-soft'}`} data-testid="job-save">
+          <button disabled={busy} onClick={() => call('/api/jobs/save', { listing_id: l.id }, meta.saved ? 'সেভ থেকে সরানো হয়েছে' : '🔖 সেভ করা হয়েছে')} className={`rounded-full px-4 py-2 text-[13px] font-bold ${meta.saved ? 'bg-brand text-white' : 'bg-overlay text-ink-soft'}`} data-testid="job-save">
             {meta.saved ? '🔖 সেভ করা আছে' : '🔖 সেভ করুন'}
           </button>
         )}
         {member && !meta.is_owner && !meta.reported && (
-          <button onClick={() => setRep(!rep)} className="rounded-full px-3 py-2 text-xs font-semibold text-ink-soft underline-offset-2 hover:underline">
+          <button onClick={() => setRep(!rep)} className="rounded-full px-3 py-2 text-[13px] font-semibold text-ink-soft underline-offset-2 hover:underline">
             🚩 সন্দেহজনক? রিপোর্ট করুন
           </button>
         )}
-        {meta.reported && <span className="text-xs text-ink-soft">রিপোর্ট করা হয়েছে</span>}
+        {meta.reported && <span className="text-[13px] text-ink-soft">রিপোর্ট করা হয়েছে</span>}
       </div>
       {rep && (
         <div className="flex gap-2">
@@ -124,7 +124,7 @@ export default function JobDetailPanel({ l }: { l: Listing }) {
           </button>
         </div>
       )}
-      {msg && <p className={`rounded-xl px-3 py-2 text-sm font-semibold ${msg.ok ? 'bg-emerald-500/12 text-emerald-500' : 'bg-red-500/10 text-red-500'}`}>{msg.text}</p>}
+      {msg && <p className={`rounded-xl px-3 py-2 text-sm font-semibold ${msg.ok ? 'bg-emerald-500/12 text-[color:var(--chip-green-tx)]' : 'bg-red-500/10 text-[color:var(--chip-red-tx)]'}`}>{msg.text}</p>}
     </div>
   );
 }

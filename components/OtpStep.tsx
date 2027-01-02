@@ -18,6 +18,8 @@ interface Props {
   purpose: OtpPurpose;
   initialDemo: boolean;
   initialDemoCode?: string;
+  /** Where the code really went, when that is not `destination`. */
+  sentTo?: string;
   /** Called when the code verifies. */
   onVerified: (member: MemberSelfPayload) => void;
   /** Re-send a fresh code (parent calls the right API). */
@@ -36,6 +38,7 @@ export default function OtpStep({
   purpose,
   initialDemo,
   initialDemoCode,
+  sentTo,
   onVerified,
   onResend,
   onCancel,
@@ -109,10 +112,10 @@ export default function OtpStep({
   return (
     <div>
       <p className="text-sm text-ink-soft">
-        {channel === 'sms' ? 'মোবাইল নম্বরে' : 'ইমেইলে'} পাঠানো ৬ সংখ্যার কোডটি দিন
+        {channel === 'sms' ? 'মোবাইল নম্বরে' : 'ইমেইলে'} পাঠানো ৬ সংখ্যার কোডটি দিন{channel === 'email' ? '। ইনবক্সে না পেলে স্প্যাম ফোল্ডার দেখুন' : ''}
       </p>
       <p className="mt-1 text-sm font-bold text-ink" dir="ltr">
-        {destination}
+        {sentTo ?? destination}
       </p>
 
       {demo && demoCode && (

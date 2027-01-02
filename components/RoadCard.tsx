@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import type { Road, RoadDetail, RoadStatus } from '@/lib/types';
+import type { Road, RoadDetail } from '@/lib/types';
 import { ROAD_STATUS_META } from '@/lib/road-status';
 import { bnNum } from '@/lib/time';
 import { IconClock, IconPin, IconRoute } from './icons';
@@ -20,24 +20,6 @@ const VIDEO_EXT = ['.mp4', '.webm', '.mov', '.m4v'];
 function isVideoUrl(url: string): boolean {
   const clean = url.split('?')[0].toLowerCase();
   return VIDEO_EXT.some((e) => clean.endsWith(e));
-}
-
-/** Phase 18 — static, non-tappable status badges (home slider: "শুধু দেখা যাবে"). */
-function PostedStatusBadges({ statuses }: { statuses: RoadStatus[] }) {
-  if (statuses.length === 0) return null;
-  return (
-    <div className="flex flex-wrap items-center gap-1.5" aria-label="পোস্ট করা অবস্থা">
-      {statuses.slice(0, 3).map((s) => (
-        <span
-          key={s}
-          className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold ${ROAD_STATUS_META[s].badge}`}
-        >
-          <span className={`h-1.5 w-1.5 rounded-full ${ROAD_STATUS_META[s].dot}`} aria-hidden />
-          {ROAD_STATUS_META[s].label}
-        </span>
-      ))}
-    </div>
-  );
 }
 
 export default function RoadCard({
@@ -73,64 +55,42 @@ export default function RoadCard({
   const isSpot = road.kind === 'spot';
 
   return (
-    <div className="flex h-full flex-col overflow-hidden rounded-3xl border border-line bg-surface transition-all duration-500 hover:border-line-strong">
-      <Link href={`/roads/${road.id}`} className="block">
+    <div className="jk-card jk-card-tap flex h-full min-w-0 flex-col overflow-hidden">
+      {/* the state of the road is the first thing the eye meets */}
+      <span aria-hidden className={`h-1.5 shrink-0 ${road.current_status ? ROAD_STATUS_META[road.current_status].dot : 'bg-overlay-strong'}`} />
+      <Link href={`/roads/${road.id}`} prefetch={false} className="block">
         {cover && (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={cover} alt="" className="h-36 w-full object-cover" loading="lazy" />
         )}
         <div className="p-4 pb-0">
-          <div className="flex items-start justify-between gap-2">
-            <h3 className="min-w-0 flex-1 text-[15px] font-bold leading-snug text-ink">
-              {road.name}
-              {isSpot && (
-                <span className="ml-2 inline-block whitespace-nowrap rounded-full bg-violet-500/15 px-2 py-0.5 align-middle text-[11px] font-bold text-violet-300">
-                  📍 মোড়
-                </span>
-              )}
-            </h3>
-            <RoadStatusBadge status={road.current_status} />
-          </div>
-
-          {isSpot ? (
-            road.locality_name && (
-              <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
-                <IconPin className="h-4 w-4 shrink-0 text-brand" />
-                এলাকা: {road.locality_name}
+          <div className="flex items-start justify-between gap-2.5">
+            <div className="min-w-0 flex-1">
+              <h3 className="break-words text-[17px] font-bold leading-snug text-ink">{road.name}</h3>
+              <p className="mt-0.5 flex items-start gap-1.5 text-sm leading-snug text-ink-soft">
+                {isSpot ? <IconPin className="mt-px h-4 w-4 shrink-0" /> : <IconRoute className="mt-px h-4 w-4 shrink-0" />}
+                <span className="min-w-0 break-words">{[isSpot ? 'মোড়' : route || 'রোড', isSpot ? road.locality_name : null, ...breadcrumb].filter((x, i, a) => x && a.indexOf(x) === i).join(', ')}</span>
               </p>
-            )
-          ) : (
-            route && (
-              <p className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
-                <IconRoute className="h-4 w-4 shrink-0 text-brand" />
-                {route}
-              </p>
-            )
-          )}
-
-          {latest ? (
-            <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-ink-soft">{latest.note}</p>
-          ) : (
-            <p className="mt-2 text-sm text-ink-soft">এখনো কোনো আপডেট আসেনি — প্রথম আপডেটটি দিন।</p>
-          )}
-
-          <div className="mt-3 flex items-center justify-between gap-3 text-xs text-ink-soft">
-            <span className="flex min-w-0 items-center gap-1">
-              <IconClock className="h-3.5 w-3.5" />
-              {latest ? `সর্বশেষ আপডেট: ${latest.time_ago}` : 'আপডেট নেই'}
+            </div>
+            <span className="flex shrink-0 flex-col items-end gap-1">
+              {(road.current_statuses.length ? road.current_statuses.slice(0, 3) : [null]).map((st) => (
+                <RoadStatusBadge key={st ?? 'none'} status={st} />
+              ))}
             </span>
-            <span className="shrink-0 font-semibold">{bnNum(road.update_count)}টি আপডেট</span>
           </div>
-
-          {breadcrumb.length > 0 && (
-            <p className="mt-2 text-xs font-semibold text-ink-soft">{breadcrumb.join(', ')}</p>
+          <p className={`mt-2.5 line-clamp-2 text-[15px] leading-relaxed ${latest ? 'text-ink' : 'text-ink-soft'}`}>{latest ? latest.note : 'এখনো কোনো আপডেট আসেনি। প্রথম আপডেটটি দিন।'}</p>
+          {latest && (
+            <p className="mt-1.5 flex items-center gap-1.5 text-sm text-ink-soft">
+              <IconClock className="h-4 w-4 shrink-0" />
+              {latest.time_ago}
+              {road.update_count > 1 && `, মোট ${bnNum(road.update_count)}টি আপডেট`}
+            </p>
           )}
         </div>
       </Link>
 
       <div className="flex flex-1 flex-col gap-2.5 p-4 pt-3" onClick={(e) => e.preventDefault()}>
-        {interactive ? (
-          mine ? (
+        {interactive && mine && (
           <QuickChips
             // own last update → the next one opens 10 minutes later (the server also checks 5 a day)
             lockedUntil={latest && member && latest.member_id === member.id ? new Date(latest.created_at).getTime() + ROAD_COOLDOWN_MS : 0}
@@ -142,10 +102,6 @@ export default function RoadCard({
               setShowLogin(true);
             }}
           />
-          ) : null
-        ) : (
-          /* Phase 18 — home: display-only posted statuses, no taps. */
-          <PostedStatusBadges statuses={road.current_statuses} />
         )}
         {!(interactive && mine) && (
           <div className="mt-auto">

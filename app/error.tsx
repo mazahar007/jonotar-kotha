@@ -14,8 +14,11 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
   }, [error]);
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col items-center justify-center px-6 text-center">
-      <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-red-500/15 text-3xl">⚠️</span>
-      <h1 className="mt-6 text-2xl font-bold text-ink">কিছু একটা সমস্যা হয়েছে</h1>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/home/river/safety-light.webp" alt="" width={476} height={306} className="h-auto w-64 [.dark_&]:hidden" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/home/river/safety-dark.webp" alt="" width={476} height={306} className="hidden h-auto w-64 [.dark_&]:block" />
+      <h1 className="mt-2 text-2xl font-bold text-ink">কিছু একটা সমস্যা হয়েছে</h1>
       <p className="mt-2 text-sm leading-relaxed text-ink-soft">
         পেজটি এই মুহূর্তে লোড করা যায়নি। একটু পরে আবার চেষ্টা করুন — সমস্যা থাকলে আমাদের জানান।
       </p>
@@ -27,7 +30,7 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
           হোমে যান
         </Link>
       </div>
-      {error.digest && <p className="mt-6 text-xs text-ink-soft">ত্রুটি কোড: {error.digest}</p>}
+      {error.digest && <p className="mt-6 text-[13px] text-ink-soft">ত্রুটি কোড: {error.digest}</p>}
     </main>
   );
 }

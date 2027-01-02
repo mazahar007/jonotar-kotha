@@ -20,6 +20,20 @@
   "orientation": "portrait",
   "scope": "/",
   "short_name": "জনতার কথা",
+  "shortcuts": [
+    {
+      "icons": [
+        {
+          "sizes": "192x192",
+          "src": "/icons/icon-192.png",
+          "type": "image/png"
+        }
+      ],
+      "name": "থ্রিডি ভ্রমণ পাঠাগার",
+      "short_name": "ভ্রমণ",
+      "url": "/travel/explore"
+    }
+  ],
   "start_url": "/",
   "theme_color": "#161D2E"
 }

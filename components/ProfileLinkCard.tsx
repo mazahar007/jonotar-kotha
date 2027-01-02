@@ -60,14 +60,14 @@ export default function ProfileLinkCard({
   }
 
   return (
-    <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm" data-testid="profile-link">
+    <section className="jk-card p-5 shadow-sm" data-testid="profile-link">
       <h2 className="flex items-center gap-2.5 text-base font-bold text-ink">
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/15 text-sky-300">
           <IconUser className="h-5 w-5" />
         </span>
         প্রোফাইল লিংক
       </h2>
-      <p className="mt-1 text-xs text-ink-soft">এই লিংক শেয়ার করলে যে কেউ আপনার পাবলিক প্রোফাইল দেখতে পাবে।</p>
+      <p className="mt-1 text-[13px] text-ink-soft">এই লিংক শেয়ার করলে যে কেউ আপনার পাবলিক প্রোফাইল দেখতে পাবে।</p>
 
       <div className="mt-3 flex min-w-0 items-center gap-2 rounded-2xl bg-overlay py-1.5 pl-3.5 pr-1.5">
         <span className="block w-0 min-w-0 flex-1 truncate text-sm font-semibold text-ink" dir="ltr" title={origin + path}>
@@ -90,7 +90,7 @@ export default function ProfileLinkCard({
           )}
         </button>
       </div>
-      <p className="mt-1.5 text-[11px] text-ink-soft">
+      <p className="mt-1.5 text-xs text-ink-soft">
         আপনার সদস্য কোড: <span className="font-bold text-ink" dir="ltr">{memberCode(member.id)}</span>
         {member.username ? ' — এই কোডের লিংকও কাজ করবে' : ''}
       </p>
@@ -117,7 +117,7 @@ export default function ProfileLinkCard({
         </div>
       ) : (
         <div className="mt-3 rounded-2xl bg-overlay p-3.5">
-          <label className="text-xs font-bold text-ink-soft" htmlFor="jk-username">
+          <label className="text-[13px] font-bold text-ink-soft" htmlFor="jk-username">
             আপনার পছন্দের লিংক (ইংরেজিতে)
           </label>
           <div className="mt-1.5 flex min-w-0 items-center overflow-hidden rounded-xl border border-line bg-surface focus-within:border-brand">
@@ -137,10 +137,10 @@ export default function ProfileLinkCard({
               className="min-w-0 flex-1 bg-transparent px-1 py-3 text-[15px] text-ink outline-none placeholder:text-ink-soft/60"
             />
           </div>
-          <p className={`mt-1.5 text-xs ${liveError ? 'text-red-500' : 'text-ink-soft'}`}>
+          <p className={`mt-1.5 text-[13px] ${liveError ? 'text-red-500' : 'text-ink-soft'}`}>
             {liveError ?? 'ইংরেজি ছোট অক্ষর, সংখ্যা, . _ - (৩–৩০ অক্ষর)'}
           </p>
-          {error && <p className="mt-1.5 text-xs font-semibold text-red-500">{error}</p>}
+          {error && <p className="mt-1.5 text-[13px] font-semibold text-red-500">{error}</p>}
           <div className="mt-3 flex gap-2">
             <button
               type="button"
@@ -167,14 +167,14 @@ export default function ProfileLinkCard({
               type="button"
               disabled={saving}
               onClick={() => save('')}
-              className="mt-2 w-full text-center text-xs font-bold text-ink-soft underline underline-offset-2"
+              className="mt-2 w-full text-center text-[13px] font-bold text-ink-soft underline underline-offset-2"
             >
               নিজের লিংক মুছে ডিফল্ট কোড ({memberCode(member.id)}) ব্যবহার করুন
             </button>
           )}
         </div>
       )}
-      {note && <p className="mt-2 text-xs font-semibold text-emerald-600">{note}</p>}
+      {note && <p className="mt-2 text-[13px] font-semibold text-emerald-600">{note}</p>}
     </section>
   );
 }

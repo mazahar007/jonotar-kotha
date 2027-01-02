@@ -7,13 +7,18 @@
 export type BuiltinSectionKey =
   | 'survey'
   | 'reports'
+  | 'weather'
   | 'safety'
+  | 'map'
   | 'emergency'
   | 'services'
+  | 'guide'
   | 'roads'
   | 'social'
+  | 'lost'
   | 'bazar'
   | 'jobs'
+  | 'rent'
   | 'agro'
   | 'travel'
   | 'community'
@@ -49,13 +54,18 @@ export interface HomeSectionConfig {
 export const SECTION_NAMES: Record<BuiltinSectionKey, string> = {
   survey: 'জরিপ',
   reports: 'রিপোর্ট',
+  weather: 'আবহাওয়া',
   safety: 'নিরাপত্তা / সেফটি স্কোর',
+  map: 'কাছের ম্যাপ',
   emergency: 'জরুরি সাহায্য ব্যানার',
   services: 'সেবা ডিরেক্টরি',
+  guide: 'সরকারি সেবার গাইড',
   roads: 'রাস্তার অবস্থা',
   social: 'সোশ্যাল লাইভ',
+  lost: 'হারানো-প্রাপ্তি',
   bazar: 'বাজারদর',
   jobs: 'চাকরির বাজার',
+  rent: 'বাসা ভাড়া ও টিউশন',
   agro: 'এগ্রো বিজনেস হাব',
   travel: 'ভ্রমণ গাইড',
   community: 'কমিউনিটি',
@@ -100,20 +110,41 @@ export const cleanLink = (v: unknown): string => {
   return /^\/[^\s]*$/.test(t) || /^https:\/\/\S+$/i.test(t) ? t.slice(0, 300) : '';
 };
 
-/** Today's site, as it was before this setting existed. */
+/** The built-in sentences before they were made shorter: a site that saved one of these unchanged gets the new one. */
+const WAS: Record<string, string> = {
+  survey: 'চলমান জরিপে ভোট দিন — আপনার মতামতই এলাকার উন্নয়নে ভূমিকা রাখে',
+  reports: '✅ সমাধান পর্যন্ত নজর — ময়লা, পানি, ড্রেন, নিরাপত্তার মতো স্থায়ী সমস্যা জানান; যাচাই করুন, মন্তব্য দিন, সমাধান হলো কিনা দেখুন।',
+  weather: 'নিজের উপজেলার পূর্বাভাস, আবহাওয়া অধিদপ্তরের সতর্কতা, মেঘের ছবি আর বাতাসের মান।',
+  safety: 'গত ৯০ দিনের রিপোর্ট ও রোডের অবস্থা থেকে আনুমানিক সেফটি স্কোর — সাথে বিপদের মুহূর্তের সব টুল এক জায়গায়।',
+  services: 'জেলা বেছে নিন — হাসপাতাল, থানা, ফায়ার সার্ভিস আর অ্যাম্বুলেন্সের নম্বর এক জায়গায়। জাতীয় হটলাইনগুলো সব জেলাতেই দেখায়।',
+  roads: '⏱ গত কয়েক ঘণ্টার আপডেট — কোথায় জ্যাম, পানি জমেছে, বিদ্যুৎ আছে কি নেই; এক ট্যাপে জানুন ও জানান।',
+  social: 'এলাকার ফেসবুক গ্রুপ ও পেজের গুরুত্বপূর্ণ আর ভাইরাল পোস্ট — ট্রেন আপডেট থেকে রক্তের প্রয়োজন পর্যন্ত।',
+  bazar: 'চাল, ডাল, তেল, পেঁয়াজ, ডিম, মাছের দাম — এলাকার মানুষের জানানো, গতকালের সাথে তুলনাসহ।',
+  jobs: 'বিভাগ, জেলা আর উপজেলা ধরে নতুন চাকরির খবর — বেতন, পদ আর আবেদনের শেষ তারিখসহ।',
+  agro: 'ফসল বেচা-কেনা, বীজ-সার, যন্ত্র ভাড়া আর কৃষি পরামর্শ — নিজের ইউনিয়ন পর্যন্ত খুঁজে নিন।',
+  travel: 'এলাকার দর্শনীয় স্থান: কীভাবে যাবেন, কখন যাবেন, কী দেখবেন।',
+  community: 'রিপোর্ট, যাচাই আর সাহায্যে সবচেয়ে সক্রিয় মানুষেরা — আর তাদের কাজের ফলাফল।',
+};
+
+/** The built-in home page. */
 export const DEFAULT_HOME_SECTIONS: HomeSectionConfig[] = [
-  { key: 'survey', visible: true, badge: 'জরিপ', title: 'আপনার এলাকার', gradient: 'জরিপে মত দিন', subtext: 'চলমান জরিপে ভোট দিন — আপনার মতামতই এলাকার উন্নয়নে ভূমিকা রাখে', stacked: true },
-  { key: 'reports', visible: true, badge: 'রিপোর্ট', title: 'এলাকার সমস্যা', gradient: 'ও সমাধান', subtext: '✅ সমাধান পর্যন্ত নজর — ময়লা, পানি, ড্রেন, নিরাপত্তার মতো স্থায়ী সমস্যা জানান; যাচাই করুন, মন্তব্য দিন, সমাধান হলো কিনা দেখুন।', stacked: true },
-  { key: 'safety', visible: true, badge: 'নিরাপত্তা', title: 'আপনার এলাকা', gradient: 'কতটা নিরাপদ?', subtext: 'গত ৯০ দিনের রিপোর্ট ও রোডের অবস্থা থেকে আনুমানিক সেফটি স্কোর — সাথে বিপদের মুহূর্তের সব টুল এক জায়গায়।', stacked: true },
+  { key: 'survey', visible: true, badge: 'জরিপ', title: 'আপনার এলাকার', gradient: 'জরিপে মত দিন', subtext: 'এলাকার প্রশ্নে ভোট দিন, সাথে সাথে ফল দেখুন।', stacked: true },
+  { key: 'reports', visible: true, badge: 'রিপোর্ট', title: 'এলাকার সমস্যা', gradient: 'ও সমাধান', subtext: 'ময়লা, ড্রেন, পানি বা নিরাপত্তার সমস্যা জানান। সমাধান হলো কিনা এখানেই দেখা যায়।', stacked: true },
+  { key: 'weather', visible: true, badge: 'আবহাওয়া', title: 'আজকের', gradient: 'আবহাওয়া', subtext: 'আপনার উপজেলার পূর্বাভাস আর আবহাওয়া অধিদপ্তরের সতর্কতা।', stacked: false },
+  { key: 'safety', visible: true, badge: 'নিরাপত্তা', title: 'আপনার এলাকা', gradient: 'কতটা নিরাপদ?', subtext: 'বের হওয়ার আগে এলাকার অবস্থা দেখে নিন। বিপদের সময়ের দরকারি বোতামগুলোও এখানে।', stacked: true },
+  { key: 'map', visible: true, badge: 'ম্যাপ', title: 'কাছের সবকিছু', gradient: 'ম্যাপে', subtext: 'হাসপাতাল, ফার্মেসি, টেস্ট সেন্টার আর বেড়ানোর জায়গা কোথায়, কত দূরে, কোন পথে।', stacked: false },
   { key: 'emergency', visible: true, badge: '', title: 'জরুরি সাহায্য দরকার?', gradient: '', subtext: 'পুলিশ, ফায়ার সার্ভিস, অ্যাম্বুলেন্স — ২৪/৭ এক ট্যাপে কল করুন। বিপদে পড়লে SOS চাপুন, বিশ্বস্তরা সাথে সাথে জানবে।', stacked: false, button_text: '🆘 জরুরি SOS খুলুন', button_link: '/sos' },
-  { key: 'services', visible: true, badge: 'সেবা ডিরেক্টরি', title: 'জরুরি সেবা,', gradient: 'এক ট্যাপে কল', subtext: 'জেলা বেছে নিন — হাসপাতাল, থানা, ফায়ার সার্ভিস আর অ্যাম্বুলেন্সের নম্বর এক জায়গায়। জাতীয় হটলাইনগুলো সব জেলাতেই দেখায়।', stacked: false },
-  { key: 'roads', visible: true, badge: 'রাস্তা', title: 'এই মুহূর্তে', gradient: 'রাস্তায়', subtext: '⏱ গত কয়েক ঘণ্টার আপডেট — কোথায় জ্যাম, পানি জমেছে, বিদ্যুৎ আছে কি নেই; এক ট্যাপে জানুন ও জানান।', stacked: true },
-  { key: 'social', visible: true, badge: 'সোশ্যাল লাইভ', title: 'সোশ্যাল মিডিয়া', gradient: 'থেকে', subtext: 'এলাকার ফেসবুক গ্রুপ ও পেজের গুরুত্বপূর্ণ আর ভাইরাল পোস্ট — ট্রেন আপডেট থেকে রক্তের প্রয়োজন পর্যন্ত।', stacked: true },
-  { key: 'bazar', visible: true, badge: 'বাজারদর', title: 'আজকের', gradient: 'বাজারদর', subtext: 'চাল, ডাল, তেল, পেঁয়াজ, ডিম, মাছের দাম — এলাকার মানুষের জানানো, গতকালের সাথে তুলনাসহ।', stacked: false },
-  { key: 'jobs', visible: true, badge: 'চাকরি', title: 'এলাকার', gradient: 'চাকরির বাজার', subtext: 'বিভাগ, জেলা আর উপজেলা ধরে নতুন চাকরির খবর — বেতন, পদ আর আবেদনের শেষ তারিখসহ।', stacked: false },
-  { key: 'agro', visible: true, badge: 'কৃষি', title: 'এগ্রো', gradient: 'বিজনেস হাব', subtext: 'ফসল বেচা-কেনা, বীজ-সার, যন্ত্র ভাড়া আর কৃষি পরামর্শ — নিজের ইউনিয়ন পর্যন্ত খুঁজে নিন।', stacked: false },
-  { key: 'travel', visible: true, badge: 'ভ্রমণ', title: 'ঘুরে আসুন —', gradient: 'ভ্রমণ গাইড', subtext: 'এলাকার দর্শনীয় স্থান: কীভাবে যাবেন, কখন যাবেন, কী দেখবেন।', stacked: false },
-  { key: 'community', visible: true, badge: 'কমিউনিটি', title: 'এলাকার জন্য যারা', gradient: 'এগিয়ে আসছেন', subtext: 'রিপোর্ট, যাচাই আর সাহায্যে সবচেয়ে সক্রিয় মানুষেরা — আর তাদের কাজের ফলাফল।', stacked: true },
+  { key: 'services', visible: true, badge: 'সেবা ডিরেক্টরি', title: 'জরুরি সেবা,', gradient: 'এক ট্যাপে কল', subtext: 'জেলা বেছে হাসপাতাল, থানা, ফায়ার সার্ভিস আর অ্যাম্বুলেন্সে ফোন করুন।', stacked: false },
+  { key: 'guide', visible: true, badge: 'সরকারি সেবা', title: 'কাগজ, ফি আর ধাপ', gradient: 'এক জায়গায়', subtext: 'এনআইডি, জন্ম নিবন্ধন আর পাসপোর্ট: কী লাগবে, কত টাকা, কোথায় যাবেন।', stacked: false },
+  { key: 'roads', visible: true, badge: 'রাস্তা', title: 'এই মুহূর্তে', gradient: 'রাস্তায়', subtext: 'কোথায় জ্যাম, কোথায় পানি, বিদ্যুৎ আছে কি নেই। দেখুন, এক চাপে জানান।', stacked: true },
+  { key: 'social', visible: true, badge: 'সোশ্যাল লাইভ', title: 'সোশ্যাল মিডিয়া', gradient: 'থেকে', subtext: 'এলাকার গ্রুপ আর পেজের দরকারি পোস্ট: ট্রেন, রক্ত, হারানো জিনিস।', stacked: true },
+  { key: 'lost', visible: true, badge: 'হারানো-প্রাপ্তি', title: 'হারিয়েছে, না', gradient: 'পাওয়া গেছে?', subtext: 'হারানো মানুষ, কাগজ বা জিনিসের খবর দিন, কুড়িয়ে পেলে জানান।', stacked: false },
+  { key: 'bazar', visible: true, badge: 'বাজারদর', title: 'আজকের', gradient: 'বাজারদর', subtext: 'চাল, ডাল, তেল, পেঁয়াজ, মাছের আজকের দাম, গতকালের সাথে মিলিয়ে।', stacked: false },
+  { key: 'jobs', visible: true, badge: 'চাকরি', title: 'এলাকার', gradient: 'চাকরির বাজার', subtext: 'নিজের এলাকার কাজ খুঁজুন: বেতন, পদ আর শেষ তারিখসহ।', stacked: false },
+  { key: 'rent', visible: true, badge: 'বাসা ও টিউশন', title: 'এলাকায়', gradient: 'বাসা আর শিক্ষক', subtext: 'বাসা, মেস বা টিউশন খুঁজুন। মালিক বা শিক্ষকের সাথে সাইটেই কথা বলুন।', stacked: false },
+  { key: 'agro', visible: true, badge: 'কৃষি', title: 'এগ্রো', gradient: 'বিজনেস হাব', subtext: 'আজকের ফসলের দাম, কেনাবেচা, যন্ত্র ভাড়া আর কৃষি পরামর্শ।', stacked: false },
+  { key: 'travel', visible: true, badge: 'ভ্রমণ', title: 'ঘুরে আসুন,', gradient: 'ভ্রমণ গাইড', subtext: 'কাছে কোথায় ঘুরতে যাবেন, কীভাবে যাবেন, কখন ভালো লাগবে।', stacked: false },
+  { key: 'community', visible: true, badge: 'কমিউনিটি', title: 'এলাকার জন্য যারা', gradient: 'এগিয়ে আসছেন', subtext: 'সবচেয়ে সক্রিয় মানুষেরা আর তাঁদের কাজের ফল।', stacked: true },
   { key: 'people', visible: true, badge: 'সদস্য', title: 'আমার এলাকার', gradient: 'মানুষ', subtext: '{এলাকা} — নিজ এলাকার কে এলাকায় আছেন, কে বাইরে। শুধু যারা “দেখান” চালু রেখেছেন তাদের নাম দেখায়।', stacked: true },
 ];
 
@@ -170,7 +201,7 @@ export function cleanHomeSections(raw: unknown): HomeSectionConfig[] {
         badge: str(o.badge, 40, d.badge),
         title: str(o.title, 80, d.title),
         gradient: str(o.gradient, 80, d.gradient),
-        subtext: str(o.subtext, 400, d.subtext),
+        subtext: o.subtext === WAS[d.key] ? d.subtext : str(o.subtext, 400, d.subtext),
         stacked: typeof o.stacked === 'boolean' ? o.stacked : d.stacked,
         // the red banner has a button of its own
         ...(key === 'emergency'

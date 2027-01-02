@@ -83,7 +83,7 @@ export default function ReportComments({ reportId }: { reportId: number }) {
   }
 
   return (
-    <section aria-label="মন্তব্য" className="rounded-3xl border border-line bg-surface p-5 sm:p-6">
+    <section aria-label="মন্তব্য" className="jk-card p-5 sm:p-6">
       <h2 className="text-lg font-bold text-ink">
         মন্তব্য <span className="text-sm font-semibold text-ink-soft">({comments.length})</span>
       </h2>
@@ -103,12 +103,12 @@ export default function ReportComments({ reportId }: { reportId: number }) {
               <p className="text-sm font-bold text-ink">
                 {c.display_name}
                 {c.member_id != null && (
-                  <span className="ml-2 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-300">
+                  <span className="ml-2 rounded-full bg-emerald-500/15 px-2 py-0.5 text-xs font-bold text-emerald-300">
                     সদস্য
                   </span>
                 )}
               </p>
-              <time className="shrink-0 text-[11px] text-ink-soft">
+              <time className="shrink-0 text-xs text-ink-soft">
                 {new Date(c.created_at).toLocaleString('bn-BD', {
                   day: 'numeric',
                   month: 'short',
@@ -152,7 +152,7 @@ export default function ReportComments({ reportId }: { reportId: number }) {
           className="min-h-[88px] w-full rounded-xl border border-line px-3 py-2 text-sm text-ink outline-none focus:border-brand"
         />
         <div className="mt-1 flex items-center justify-between">
-          <span className="text-xs text-ink-soft">
+          <span className="text-[13px] text-ink-soft">
             {body.length}/{COMMENT_MAX_LEN}
           </span>
         </div>

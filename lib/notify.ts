@@ -2,9 +2,11 @@
  * Phase 13 notification providers (OTP delivery).
  *
  * HONEST DESIGN: a real SMS/email is claimed ONLY when a provider was
- * actually configured and the provider call succeeded. Otherwise the
- * result is { delivered: 'demo', demo: true } and the UI shows a demo
- * banner — never a fake "SMS পাঠানো হয়েছে" message.
+ * actually configured and the provider call succeeded.
+ *
+ * Without a provider the code can be shown on the screen instead (demo), but only on a
+ * local copy or with DEMO_CODES=1: on a real site that would let anyone log in as anyone.
+ * Everywhere else the result is { delivered: 'none' } and the page says the code was not sent.
  *
  * Env vars:
  *  - SMS_API_URL + SMS_API_KEY (+ optional SMS_API_SENDER): generic HTTP
@@ -12,13 +14,36 @@
  *    "Authorization: Bearer <SMS_API_KEY>". Works with SSL Wireless,
  *    D7, Twilio-style HTTP gateways (see README-SETUP-BN.md ধাপ ১.১৩ —
  *    the user must adapt per gateway docs and paste credentials in Vercel).
+ *  - MAIL_FROM on Cloudflare: the sender address for Cloudflare's own Email Service (the EMAIL
+ *    binding in wrangler.jsonc). Tried first; SMTP below is the fallback.
  *  - SMTP_HOST + SMTP_PORT + SMTP_USER + SMTP_PASS (+ SMTP_FROM):
  *    standard SMTP for email OTP (e.g. Gmail App Password, or any provider).
  */
 
 export type SendResult =
   | { delivered: 'sms' | 'email'; demo: false }
-  | { delivered: 'demo'; demo: true; reason?: string };
+  | { delivered: 'demo'; demo: true; reason?: string }
+  | { delivered: 'none'; demo: false; reason: string };
+
+/** May a code be shown on the screen when it could not be sent? Never on a real site. */
+export function demoCodesAllowed(): boolean {
+  return process.env.NODE_ENV !== 'production' || process.env.DEMO_CODES === '1';
+}
+
+function notSent(what: string, to: string, code: string, reason: string): SendResult {
+  if (!demoCodesAllowed()) return { delivered: 'none', demo: false, reason };
+  console.log(`[DEMO ${what} → ${to}] OTP কোড: ${code}`);
+  return { delivered: 'demo', demo: true, reason };
+}
+
+interface CloudflareMail {
+  send(m: { from: { email: string; name: string }; to: string; subject: string; text: string }): Promise<unknown>;
+}
+/** Cloudflare's Email Service, when the site runs there and a sender address is set. */
+function cloudflareMail(): CloudflareMail | null {
+  const ctx = (globalThis as Record<symbol, unknown>)[Symbol.for('__cloudflare-context__')] as { env?: { EMAIL?: CloudflareMail } } | undefined;
+  return process.env.MAIL_FROM ? ctx?.env?.EMAIL ?? null : null;
+}
 
 const OTP_SMS_BN = (code: string) =>
   `জনতার কথা: আপনার যাচাইকরণ কোড ${code}। এটি ৫ মিনিটের জন্য বৈধ। কারো সাথে শেয়ার করবেন না।`;
@@ -35,8 +60,7 @@ export async function sendSms(phone: string, code: string): Promise<SendResult> 
   const url = process.env.SMS_API_URL;
   const key = process.env.SMS_API_KEY;
   if (!url || !key) {
-    console.log(`[DEMO SMS → ${phone}] OTP কোড: ${code}`);
-    return { delivered: 'demo', demo: true, reason: 'no-sms-provider' };
+    return notSent('SMS', phone, code, 'no-sms-provider');
   }
   try {
     const res = await fetch(url, {
@@ -55,21 +79,31 @@ export async function sendSms(phone: string, code: string): Promise<SendResult> 
     if (!res.ok) throw new Error(`SMS API HTTP ${res.status}`);
     return { delivered: 'sms', demo: false };
   } catch (e) {
-    // Provider configured but failed: log it, and fall back to demo-mode
-    // honesty — the caller surfaces this as a warning, never as success.
-    console.error('[notify] SMS provider failed, falling back to demo display:', e);
-    console.log(`[DEMO SMS → ${phone}] OTP কোড: ${code}`);
-    return { delivered: 'demo', demo: true, reason: 'sms-provider-failed' };
+    console.error('[notify] SMS provider failed:', e);
+    return notSent('SMS', phone, code, 'sms-provider-failed');
   }
 }
 
+const OTP_SUBJECT = 'জনতার কথা — যাচাইকরণ কোড';
+const otpText = (code: string) =>
+  `আপনার যাচাইকরণ কোড: ${code}\n\nএটি ৫ মিনিটের জন্য বৈধ। কারো সাথে শেয়ার করবেন না।\n\nআপনি কোড না চেয়ে থাকলে এই মেইলটি উপেক্ষা করুন।`;
+
 export async function sendEmail(email: string, code: string): Promise<SendResult> {
+  const cf = cloudflareMail();
+  if (cf) {
+    try {
+      await cf.send({ from: { email: process.env.MAIL_FROM!, name: 'জনতার কথা' }, to: email, subject: OTP_SUBJECT, text: otpText(code) });
+      return { delivered: 'email', demo: false };
+    } catch (e) {
+      // e.g. E_DAILY_LIMIT_EXCEEDED, or a free plan: try SMTP below if it is set up
+      console.error('[notify] Cloudflare email failed:', (e as { code?: string }).code ?? '', e instanceof Error ? e.message : e);
+    }
+  }
   const host = process.env.SMTP_HOST;
   const user = process.env.SMTP_USER;
   const pass = process.env.SMTP_PASS;
   if (!host || !user || !pass) {
-    console.log(`[DEMO EMAIL → ${email}] OTP কোড: ${code}`);
-    return { delivered: 'demo', demo: true, reason: 'no-smtp-config' };
+    return notSent('EMAIL', email, code, cf ? 'cloudflare-mail-failed' : 'no-mail-provider');
   }
   try {
     const nodemailer = (await import('nodemailer')).default;
@@ -83,13 +117,12 @@ export async function sendEmail(email: string, code: string): Promise<SendResult
     await transporter.sendMail({
       from: process.env.SMTP_FROM || user,
       to: email,
-      subject: 'জনতার কথা — যাচাইকরণ কোড',
-      text: `আপনার যাচাইকরণ কোড: ${code}\n\nএটি ৫ মিনিটের জন্য বৈধ। কারো সাথে শেয়ার করবেন না।`,
+      subject: OTP_SUBJECT,
+      text: otpText(code),
     });
     return { delivered: 'email', demo: false };
   } catch (e) {
-    console.error('[notify] SMTP failed, falling back to demo display:', e);
-    console.log(`[DEMO EMAIL → ${email}] OTP কোড: ${code}`);
-    return { delivered: 'demo', demo: true, reason: 'smtp-failed' };
+    console.error('[notify] SMTP failed:', e);
+    return notSent('EMAIL', email, code, 'smtp-failed');
   }
 }

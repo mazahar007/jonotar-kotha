@@ -1,10 +1,12 @@
 import { NextRequest } from 'next/server';
-import { err, ok } from '@/lib/api';
+import { err, ok, okPrivate, requireAdmin } from '@/lib/api';
 import { createSosAlert } from '@/lib/store';
 import { getSosAlerts } from '@/lib/store';
 
 export async function GET() {
-  return ok(await getSosAlerts());
+  // where someone called for help is for the admin inbox only
+  if (!(await requireAdmin())) return err('অনুমতি নেই', 401);
+  return okPrivate(await getSosAlerts());
 }
 
 export async function POST(req: NextRequest) {

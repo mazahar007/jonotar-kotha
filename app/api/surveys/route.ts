@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { err, ok, requireAdmin } from '@/lib/api';
+import { err, ok, requireAdmin, okPrivate, okShared } from '@/lib/api';
 import { getSessionMember } from '@/lib/member-session';
 import {
   createSurveyRow,
@@ -12,14 +12,16 @@ import type { SurveyTargetLevel } from '@/lib/types';
 export async function GET(req: NextRequest) {
   const admin = await requireAdmin();
   const includeAll = admin && req.nextUrl.searchParams.get('all') === '1';
+  // the surveys page also shows finished ones; their results are public once closed
+  const withClosed = req.nextUrl.searchParams.get('closed') === '1';
   const [rows, member, maps] = await Promise.all([
-    getSurveyRows(!includeAll),
+    getSurveyRows(!includeAll && !withClosed),
     getSessionMember(),
     locationNameMaps(),
   ]);
   // every survey's answers are fetched at the same time, not one after another
   const out = await Promise.all(rows.map((s) => surveyWithState(s, member, maps, { admin })));
-  return ok(out);
+  return member || admin ? okPrivate(out) : okShared(out, 60);
 }
 
 export async function POST(req: NextRequest) {

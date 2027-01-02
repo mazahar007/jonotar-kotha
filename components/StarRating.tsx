@@ -70,7 +70,7 @@ export default function StarRating({
   );
 
   return (
-    <div className="rounded-2xl bg-surface border border-line p-4 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+    <div className="jk-card p-4">
       <p className="text-sm font-bold text-ink">তথ্য কতটা সঠিক?</p>
       <div className="mt-2 flex items-center gap-1" role="radiogroup" aria-label="রেটিং">
         {[1, 2, 3, 4, 5].map((s) => (
@@ -90,7 +90,7 @@ export default function StarRating({
           </button>
         ))}
       </div>
-      <p className="mt-1 text-xs text-ink-soft">
+      <p className="mt-1 text-[13px] text-ink-soft">
         {count > 0 ? (
           <>
             গড় <span className="font-bold text-ink">{average}</span> ⭐ · {count} জনের রেটিং

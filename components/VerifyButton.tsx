@@ -5,6 +5,7 @@ import { resolveVoterKey } from '@/lib/voter';
 import { announceBadges } from '@/lib/badges-client';
 import { broadcast, getMe, listen } from '@/lib/me-client';
 import { VERIFY_BADGE_THRESHOLD } from '@/lib/types';
+import { askStats, rememberVoted } from '@/lib/stats-client';
 import { bnNum } from '@/lib/time';
 import { IconCheck } from './icons';
 
@@ -13,7 +14,7 @@ const EVT = 'jk:verify';
 
 /**
  * Phase 7 — "আমিও দেখেছি" verify toggle button.
- * Counts come from /api/reports/[id]/verify; the public app is login-free,
+ * Counts come from lib/stats-client (one call for all cards); the public app is login-free,
  * so anonymous voters are keyed by a stable localStorage id (m:<id> when a
  * registered member is logged in).
  * A tap changes the button at once (optimistic) and the server answer only
@@ -39,12 +40,10 @@ export default function VerifyButton({
         const me = await getMe();
         const mid = me?.id ?? null;
         if (live) setMemberId(mid);
-        const key = encodeURIComponent(resolveVoterKey(mid));
-        const res = await fetch(`/api/reports/${reportId}/verify?voter_key=${key}`, { cache: 'no-store' });
-        if (res.ok && live) {
-          const d = await res.json();
-          setCount(typeof d.count === 'number' ? d.count : 0);
-          setVoted(Boolean(d.voted));
+        const s = await askStats('report', reportId);
+        if (s && live) {
+          setCount(s.verifies);
+          setVoted(s.voted);
         }
       } catch {
         /* stay silent — verify is enhancement, never blocks the page */
@@ -78,6 +77,7 @@ export default function VerifyButton({
       });
       const d = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error('failed');
+      rememberVoted();
       const real = { voted: Boolean(d.voted), count: typeof d.count === 'number' ? d.count : next.count };
       if (real.voted !== next.voted || real.count !== next.count) {
         setVoted(real.voted);
@@ -106,21 +106,21 @@ export default function VerifyButton({
           onClick={toggle}
           aria-pressed={voted}
           title={verified ? 'কমিউনিটি যাচাইকৃত' : 'আমিও দেখেছি'}
-          aria-label={`আমিও দেখেছি — ${label} জন${verified ? ', যাচাইকৃত' : ''}`}
+          aria-label={`আমিও দেখেছি, ${label} জন${verified ? ', যাচাইকৃত' : ''}`}
           className={`flex min-h-[44px] items-center gap-1.5 rounded-full px-3 text-sm font-bold ${press} ${
             voted ? 'bg-emerald-600 text-white shadow-[0_4px_14px_rgba(5,150,105,0.35)]' : 'bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/20'
           }`}
           data-testid="verify-compact"
         >
           <IconCheck key={bump} className={`h-4 w-4 ${bump ? 'animate-[jk-pop_0.35s_ease-out]' : ''}`} />
-          {label}
+          আমিও দেখেছি{count ? ` ${label}` : ''}
         </button>
       </div>
     );
   }
 
   return (
-    <div className="rounded-2xl bg-surface border border-line p-4 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+    <div className="jk-card p-4">
       <button
         type="button"
         onClick={toggle}
@@ -137,7 +137,7 @@ export default function VerifyButton({
       </button>
       <p className="mt-2 text-center text-sm text-ink-soft">
         <span className="font-bold text-ink">{label}</span> জন এই রিপোর্ট যাচাই করেছেন
-        {verified && <span className="ml-2 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-300">যাচাইকৃত</span>}
+        {verified && <span className="ml-2 rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[13px] font-bold text-amber-300">যাচাইকৃত</span>}
       </p>
     </div>
   );

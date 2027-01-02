@@ -67,7 +67,7 @@ export default function SosAlertContacts({ shareUrl }: { shareUrl: string }) {
   return (
     <div className="rounded-2xl bg-overlay p-3 ring-1 ring-white/10">
       <p className="text-sm font-bold text-white">📢 পরিচিতদের জানাও</p>
-      <p className="mt-1 text-xs leading-relaxed text-white/55">
+      <p className="mt-1 text-[13px] leading-relaxed text-white/55">
         WhatsApp-এ এক ট্যাপে জানান, অথবা লিংক কপি করে SMS/অন্য অ্যাপে পাঠান।
       </p>
       <ul className="mt-2.5 space-y-2">
@@ -81,7 +81,7 @@ export default function SosAlertContacts({ shareUrl }: { shareUrl: string }) {
             </span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-bold text-white">{c.name}</span>
-              <span className="block text-xs text-white/55">{c.phone}</span>
+              <span className="block text-[13px] text-white/55">{c.phone}</span>
             </span>
             <a
               href={`https://wa.me/${toWaNumber(c.phone)}?text=${encodeURIComponent(message)}`}
@@ -95,7 +95,7 @@ export default function SosAlertContacts({ shareUrl }: { shareUrl: string }) {
             <button
               onClick={() => copyFor(c)}
               aria-label={`${c.name}-এর জন্য লিংক কপি`}
-              className="min-h-11 shrink-0 rounded-xl bg-overlay-strong px-3 py-2.5 text-xs font-bold text-white"
+              className="min-h-11 shrink-0 rounded-xl bg-overlay-strong px-3 py-2.5 text-[13px] font-bold text-white"
             >
               {copiedId === c.id ? 'কপি ✓' : 'লিংক কপি'}
             </button>

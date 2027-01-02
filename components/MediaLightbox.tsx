@@ -58,7 +58,7 @@ export function MediaLightbox({ urls, start, onClose }: { urls: string[]; start:
         <IconX className="h-5 w-5" />
       </button>
       {n > 1 && (
-        <span className="absolute left-1/2 top-4 -translate-x-1/2 rounded-full bg-white/15 px-3 py-1 text-xs font-bold text-white">
+        <span className="absolute left-1/2 top-4 -translate-x-1/2 rounded-full bg-white/15 px-3 py-1 text-[13px] font-bold text-white">
           {i + 1} / {n}
         </span>
       )}

@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { err, ok, requireAdmin } from '@/lib/api';
+import { err, ok, requireAdmin, okPrivate, okShared } from '@/lib/api';
 import { getSessionMemberRow } from '@/lib/member-session';
 import { createSocialPost, listSocialPosts, validateSocialInput, type SocialInput } from '@/lib/social-posts';
 import type { SocialCategory } from '@/lib/social';
@@ -24,7 +24,8 @@ export async function GET(req: NextRequest) {
   if (wantsHidden && !(await requireAdmin())) return err('অনুমতি নেই', 401);
   const hours = num(q.get('hours'));
   // Admins page through a whole week (paginated in the panel); the public feed stays capped.
-  const maxLimit = (await requireAdmin()) ? 2000 : 100;
+  const admin = await requireAdmin();
+  const maxLimit = admin ? 2000 : 100;
   const posts = await listSocialPosts({
     hours: hours && hours > 0 ? Math.min(hours, 24 * 30) : undefined,
     category: (q.get('category') || null) as SocialCategory | null,
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
     status: wantsHidden ? (status as 'pending' | 'all') : 'published',
     limit: Math.min(num(q.get('limit')) ?? 60, maxLimit),
   });
-  return ok(posts, 200);
+  return admin ? okPrivate(posts) : okShared(posts, 30);
 }
 
 export async function POST(req: NextRequest) {

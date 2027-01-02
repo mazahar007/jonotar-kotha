@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Dropdown from '../Dropdown';
+import AreaPicker from '../ui/AreaPicker';
 
 export interface AreaValue {
   division: number | null;
@@ -26,7 +27,8 @@ function list(url: string): Promise<Node[]> {
 }
 
 /**
- * বিভাগ → জেলা → উপজেলা (→ ইউনিয়ন) with "সব" at every level. Lists come from the
+ * বিভাগ → জেলা → উপজেলা (→ ইউনিয়ন) with "সব" at every level. Lists get one button that opens
+ * the step-by-step picker; forms (`compact`) keep the four dropdowns in place. Lists come from the
  * CDN-cached location API and are kept per page view, so changing a level is instant.
  */
 export default function AreaFilter({
@@ -37,6 +39,7 @@ export default function AreaFilter({
   compact = false,
   testId,
   onLabel,
+  onReset,
 }: {
   value: AreaValue;
   onChange: (v: AreaValue) => void;
@@ -46,6 +49,8 @@ export default function AreaFilter({
   testId?: string;
   /** name of the narrowest picked area ('' = none) */
   onLabel?: (label: string) => void;
+  /** back to the member's own area (picker only) */
+  onReset?: () => void;
 }) {
   const [divs, setDivs] = useState<Node[]>([]);
   const [dists, setDists] = useState<Node[]>([]);
@@ -76,6 +81,32 @@ export default function AreaFilter({
 
   const opt = (xs: Node[], all: string) => [{ value: '', label: all }, ...xs.map((x) => ({ value: String(x.id), label: x.name_bn }))];
   const n = (v: string) => (v ? Number(v) : null);
+  if (!compact) {
+    const ids = [value.division, value.district, value.upazila, value.union];
+    const keys = ['division', 'district', 'upazila', 'union'] as const;
+    return (
+      <AreaPicker
+        testId={testId}
+        onReset={onReset}
+        levels={[
+          { name: 'বিভাগ', xs: divs },
+          { name: 'জেলা', xs: dists },
+          { name: 'উপজেলা', xs: upas },
+          { name: 'ইউনিয়ন', xs: unis },
+        ]
+          .slice(0, depth === 'union' ? 4 : 3)
+          .map((l, i) => ({ name: l.name, value: ids[i] ? String(ids[i]) : null, options: l.xs.map((x) => ({ value: String(x.id), label: x.name_bn })) }))}
+        onPick={(i, v) => {
+          const next = { ...value };
+          keys.forEach((k, j) => {
+            if (j === i) next[k] = v ? Number(v) : null;
+            if (j > i) next[k] = null;
+          });
+          onChange(next);
+        }}
+      />
+    );
+  }
   const cls = `min-w-0 ${depth === 'union' ? 'sm:w-44' : 'sm:w-52'}`;
 
   return (

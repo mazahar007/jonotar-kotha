@@ -26,7 +26,7 @@ const ORB_TONE = {
 
 /** Standard section rhythm (user: sections were too far apart) — content
  *  decides the height; the same padding everywhere. */
-export const SCREEN_CLS = 'py-12 sm:py-16 lg:py-20';
+export const SCREEN_CLS = 'py-9 sm:py-12 lg:py-14';
 
 export default function HomeSection({
   children,
@@ -36,8 +36,17 @@ export default function HomeSection({
   className = SCREEN_CLS,
   band = false,
   fadeTop = false,
+  stop,
+  at = 0.5,
+  beside = false,
 }: {
   children: ReactNode;
+  /** the scene of this section on the river (components/river/stops.ts) */
+  stop?: string;
+  /** where the scene stands on a phone, 0 left to 1 right */
+  at?: number;
+  /** wide screens: the heading stands beside the scene */
+  beside?: boolean;
   /** Tinted background band so neighbouring sections are easy to tell apart. */
   band?: boolean;
   /** Band fades in from the section above (used right after the hero). */
@@ -48,6 +57,13 @@ export default function HomeSection({
   tone?: keyof typeof ORB_TONE;
   className?: string;
 }) {
+  if (stop)
+    return (
+      <section id={id ?? `ghat-${stop}`} className="relative scroll-mt-24 pb-6 sm:pb-8">
+        <Ghat stop={stop} at={at} beside={beside} />
+        <div className={`relative mx-auto w-full max-w-7xl px-4 ${beside ? 'lg:-mt-[205px]' : ''}`}>{children}</div>
+      </section>
+    );
   return (
     <section id={id} className={`section-fullbleed relative overflow-hidden ${band ? 'home-band' : ''} ${band && fadeTop ? 'home-band-fade-top' : ''} ${className}`}>
       {orb && (
@@ -59,4 +75,9 @@ export default function HomeSection({
       <div className="relative mx-auto w-full max-w-7xl px-4">{children}</div>
     </section>
   );
+}
+
+/** The room left for a scene. The river lays itself between these. */
+export function Ghat({ stop, at = 0.5, beside = false, className = 'h-[165px] sm:h-[210px]' }: { stop: string; at?: number; beside?: boolean; className?: string }) {
+  return <div aria-hidden data-stop={stop} data-at={at} data-at-lg={beside ? 0.74 : at} className={`${className} ${beside ? 'lg:h-[340px]' : 'lg:h-[290px]'}`} />;
 }

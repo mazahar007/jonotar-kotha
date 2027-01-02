@@ -36,7 +36,7 @@ function applyThemeConfig(def: string, allow: boolean, rev: string) {
 
 export default function HeadingSpacing() {
   useEffect(() => {
-    fetch('/api/settings', { cache: 'no-cache' })
+    fetch('/api/settings')
       .then((r) => (r.ok ? r.json() : null))
       .then((s) => {
         if (s && typeof s.theme_default === 'string') applyThemeConfig(s.theme_default, s.theme_switch !== '0', String(s.theme_rev ?? '0'));

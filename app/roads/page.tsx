@@ -16,14 +16,11 @@ export default function RoadsPage() {
         <SectionHeader
           gradient
           as="h1"
-          icon={<IconRoute className="h-6 w-6" />}
-          tileClassName="bg-orange-500/15 text-orange-300"
+          mark={['road', 'amber']}
           title="রোড ও মোড়ের অবস্থা"
-          subtitle="রাস্তা ও গুরুত্বপূর্ণ মোড়ের লাইভ অবস্থা"
+          subtitle="কোথায় জ্যাম, কোথায় ঝামেলা, বিদ্যুৎ আছে কি নেই। দেখুন, আর এক ট্যাপে নিজেও জানান।"
         />
-        <p className="mb-5 mt-3 text-sm text-ink-soft">
-          এলাকাভিত্তিক রোড ও গুরুত্বপূর্ণ মোড়/স্থানের লাইভ অবস্থা — কোথায় জ্যাম, ঝামেলা, বিদ্যুৎ আছে কি নেই, আপডেট দেখুন ও এক ট্যাপে নিজে জানান।
-        </p>
+        <div className="h-4" />
         <RoadsExplorer variant="full" />
       </main>
       <BottomNav />

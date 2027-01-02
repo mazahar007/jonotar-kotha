@@ -159,6 +159,8 @@ export interface OtpSendResponse {
   ok: boolean;
   destination: string;
   channel: 'sms' | 'email';
+  /** Where the code went: part of the email when someone logs in with a phone number. */
+  sent_to?: string;
   purpose: OtpPurpose;
   demo: boolean;
   demo_code?: string;

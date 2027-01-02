@@ -4,8 +4,8 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 /**
  * A horizontally scrolling row that also works with a mouse: ‹ › arrow buttons
- * appear on the side that has more items (pointer devices only), and the
- * vertical mouse wheel scrolls the row sideways. Touch phones keep plain swipe.
+ * appear on the side that has more items (pointer devices only), over a soft
+ * fade so that no item is half hidden. The mouse wheel keeps scrolling the page.
  */
 export default function ScrollRow({
   children,
@@ -26,7 +26,10 @@ export default function ScrollRow({
   const measure = useCallback(() => {
     const el = ref.current;
     if (!el) return;
-    setEdge({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+    const left = el.scrollLeft > 4;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    // only a change draws again, not every step of a swipe
+    setEdge((e) => (e.left === left && e.right === right ? e : { left, right }));
   }, []);
 
   useEffect(() => {
@@ -39,23 +42,12 @@ export default function ScrollRow({
     const mo = new MutationObserver(measure);
     mo.observe(el, { childList: true, subtree: true, characterData: true });
     el.addEventListener('scroll', measure, { passive: true });
-    // mouse wheel (vertical) → sideways, only while the row can still move that way
-    const onWheel = (e: WheelEvent) => {
-      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth) return;
-      const atStart = el.scrollLeft <= 0 && e.deltaY < 0;
-      const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 1 && e.deltaY > 0;
-      if (atStart || atEnd) return;
-      e.preventDefault();
-      el.scrollBy({ left: e.deltaY, behavior: 'auto' });
-    };
-    el.addEventListener('wheel', onWheel, { passive: false });
     return () => {
       ro.disconnect();
       mo.disconnect();
       el.removeEventListener('scroll', measure);
-      el.removeEventListener('wheel', onWheel);
     };
-  }, [measure, children]);
+  }, [measure]);
 
   const go = (dir: 1 | -1) => {
     const el = ref.current;
@@ -74,7 +66,7 @@ export default function ScrollRow({
           </button>
         </>
       )}
-      <div ref={ref} className={className} data-testid={testId} role={role} aria-label={ariaLabel}>
+      <div ref={ref} className={`jk-row ${className}`} data-l={edge.left || undefined} data-r={edge.right || undefined} data-testid={testId} role={role} aria-label={ariaLabel}>
         {children}
       </div>
       {edge.right && (

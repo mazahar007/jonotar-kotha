@@ -1,17 +1,18 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/components/ui/WarmLink';
 import { useMemo, useState } from 'react';
 import type { Category, Report } from '@/lib/types';
-import AreaScopeBar, { useAreaScope } from './AreaScope';
-import ReportSpotlight from './ReportSpotlight';
+import { useAreaScope } from './AreaScope';
+import AreaPill from './AreaPill';
+import ReportCard from './ReportCard';
+import { FilterChips } from './ui/kit';
 import SampleSectionHead from './SampleSectionHead';
 import { IconChevronRight } from './icons';
 
 /**
- * Home "জনতার রিপোর্ট" — zilaseba reference split header (headline left,
- * subtext + "সব রিপোর্ট" right) + Phase 23 ReportSpotlight slider;
- * category chips filter the top 10.
+ * Home reports: the newest of the visitor's area as cards, each with how far it has come.
+ * Phones show three, wide screens six; the rest are on /reports.
  */
 export default function HomeReportsSection({
   categories,
@@ -29,13 +30,13 @@ export default function HomeReportsSection({
     const filtered = active === 'সব' ? inScope : inScope.filter((r) => r.category === active);
     return [...filtered]
       .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())
-      .slice(0, 10);
+      .slice(0, 6);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active, reports, scope.sel]);
 
   return (
     <section className="relative w-full">
-      <div className="space-y-8">
+      <div className="space-y-5">
         <SampleSectionHead
           badge="রিপোর্ট"
           color="violet"
@@ -48,7 +49,7 @@ export default function HomeReportsSection({
           action={
             <Link
               href="/reports"
-              className="group inline-flex min-h-11 items-center gap-x-1.5 rounded-xl border border-line-strong px-5 text-sm font-semibold text-ink transition-all duration-300 hover:bg-overlay"
+              className="jk-more"
             >
               সব রিপোর্ট দেখুন
               <IconChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
@@ -56,35 +57,21 @@ export default function HomeReportsSection({
           }
         />
 
-        {/* members: their area (changeable); guests: latest everywhere */}
-        {scope.isMember ? (
-          <AreaScopeBar scope={scope} compact />
-        ) : (
-          !scope.loading && <p className="text-sm font-semibold text-ink-soft">🕒 সব এলাকার সর্বশেষ রিপোর্ট</p>
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* members: their area (changeable); guests: latest everywhere */}
+          {scope.isMember && <AreaPill scope={scope} />}
+          <Link href="/report" className="btn-gradient inline-flex min-h-12 items-center rounded-full px-5 text-[15px] font-bold text-white">
+            ✍️ সমস্যা জানান
+          </Link>
+        </div>
 
         {/* Category chips (working filters) */}
-        <div className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 py-1">
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              onClick={() => setActive(c.name)}
-              aria-pressed={active === c.name}
-              className={`flex min-h-11 shrink-0 items-center rounded-full px-4 text-sm font-semibold transition ${
-                active === c.name
-                  ? 'btn-gradient text-white'
-                  : 'border border-line bg-overlay text-ink-soft hover:border-line-strong hover:text-ink'
-              }`}
-            >
-              {c.name}
-            </button>
-          ))}
-        </div>
+        <FilterChips value={active} onChange={setActive} label="ক্যাটাগরি" wrap options={categories.map((c) => ({ value: c.name, label: c.name }))} />
 
         {scope.loading ? (
           <div className="h-72 animate-pulse rounded-3xl bg-overlay" aria-hidden />
         ) : items.length === 0 ? (
-          <div className="rounded-3xl border border-dashed border-line bg-surface p-8 text-center">
+          <div className="rounded-3xl border border-line bg-surface p-8 text-center">
             <p className="font-bold text-ink">
               {scope.active ? 'এই এলাকায় এখনো কোনো রিপোর্ট নেই' : 'এই ক্যাটাগরিতে এখনো কোনো রিপোর্ট নেই'}
             </p>
@@ -100,7 +87,20 @@ export default function HomeReportsSection({
             </div>
           </div>
         ) : (
-          <ReportSpotlight items={items} />
+          <>
+            <div className="grid gap-3 sm:gap-4 md:grid-cols-2 lg:grid-cols-3" data-testid="home-reports">
+              {items.map((r, i) => (
+                <div key={r.id} className={i > 2 ? 'hidden md:block' : ''}>
+                  <ReportCard report={r} />
+                </div>
+              ))}
+            </div>
+            {items.length > 3 && (
+              <Link href="/reports" className="jk-chip w-full justify-center !min-h-12 md:hidden">
+                আরও রিপোর্ট দেখুন
+              </Link>
+            )}
+          </>
         )}
       </div>
     </section>

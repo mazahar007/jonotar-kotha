@@ -29,7 +29,7 @@ export default function AmarElakaPanel({ embedded = false }: { embedded?: boolea
     })();
   }, []);
 
-  if (failed) return <p className="rounded-2xl border border-line bg-surface p-6 text-center text-sm text-ink-soft">তথ্য লোড করা যায়নি।</p>;
+  if (failed) return <p className="jk-card p-6 text-center text-sm text-ink-soft">তথ্য লোড করা যায়নি।</p>;
   if (!data) return <ListSkeleton />;
 
   return (
@@ -40,27 +40,27 @@ export default function AmarElakaPanel({ embedded = false }: { embedded?: boolea
         </p>
       )}
 
-            <div className="rounded-2xl border border-line bg-surface p-4 text-ink">
-              <p className="text-xs text-ink-soft">আমার এলাকা</p>
+            <div className="jk-card p-4 text-ink">
+              <p className="text-[13px] text-ink-soft">আমার এলাকা</p>
               <p className="mt-0.5 font-bold">{data.area_label || '—'}</p>
-              <p className="mt-1 text-xs text-ink-soft">
+              <p className="mt-1 text-[13px] text-ink-soft">
                 আমি এখন: {data.my_current_breadcrumb || '—'}
                 {data.i_am_away ? ' (নিজ এলাকার বাইরে)' : ' (নিজ এলাকায়)'}
               </p>
             </div>
 
             <div className="mt-4 grid grid-cols-3 gap-3">
-              <div className="rounded-2xl bg-surface border border-line p-4 text-center shadow-sm">
+              <div className="jk-card p-4 text-center shadow-sm">
                 <p className="text-2xl font-bold text-ink">{data.total}</p>
-                <p className="mt-1 text-xs font-semibold text-ink-soft">মোট সদস্য</p>
+                <p className="mt-1 text-[13px] font-semibold text-ink-soft">মোট সদস্য</p>
               </div>
-              <div className="rounded-2xl bg-surface border border-line p-4 text-center shadow-sm">
+              <div className="jk-card p-4 text-center shadow-sm">
                 <p className="text-2xl font-bold text-emerald-400">{data.at_home}</p>
-                <p className="mt-1 text-xs font-semibold text-ink-soft">নিজ এলাকায় আছেন</p>
+                <p className="mt-1 text-[13px] font-semibold text-ink-soft">নিজ এলাকায় আছেন</p>
               </div>
-              <div className="rounded-2xl bg-surface border border-line p-4 text-center shadow-sm">
+              <div className="jk-card p-4 text-center shadow-sm">
                 <p className="text-2xl font-bold text-brand">{data.away}</p>
-                <p className="mt-1 text-xs font-semibold text-ink-soft">অন্য এলাকায় আছেন</p>
+                <p className="mt-1 text-[13px] font-semibold text-ink-soft">অন্য এলাকায় আছেন</p>
               </div>
             </div>
 
@@ -71,13 +71,13 @@ export default function AmarElakaPanel({ embedded = false }: { embedded?: boolea
                 </h2>
                 <div className="space-y-2">
                   {data.near_me.map((p) => (
-                    <div key={p.id} className="flex items-center gap-3 rounded-2xl bg-surface border border-line p-4 shadow-sm">
+                    <div key={p.id} className="jk-card flex items-center gap-3 p-4 shadow-sm">
                       <span className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/15 font-bold text-emerald-300">
                         {p.name.charAt(0)}
                       </span>
                       <div>
                         <p className="text-sm font-bold text-ink">{p.name}</p>
-                        <p className="text-xs text-ink-soft">এখন আছেন: {p.current_breadcrumb}</p>
+                        <p className="text-[13px] text-ink-soft">এখন আছেন: {p.current_breadcrumb}</p>
                       </div>
                     </div>
                   ))}
@@ -90,25 +90,25 @@ export default function AmarElakaPanel({ embedded = false }: { embedded?: boolea
                 <IconUsers className="h-5 w-5 text-brand" /> অন্য এলাকায় আছেন
               </h2>
               {data.away_list.length === 0 ? (
-                <p className="rounded-2xl bg-surface border border-line p-6 text-center text-sm text-ink-soft">
+                <p className="jk-card p-6 text-center text-sm text-ink-soft">
                   আপনার এলাকার সবাই এখন নিজ এলাকাতেই আছেন।
                 </p>
               ) : (
                 <div className="space-y-2">
                   {data.away_list.map((p) => (
-                    <div key={p.id} className="flex items-center gap-3 rounded-2xl bg-surface border border-line p-4 shadow-sm">
+                    <div key={p.id} className="jk-card flex items-center gap-3 p-4 shadow-sm">
                       <span className="flex h-10 w-10 items-center justify-center rounded-full bg-cream-dark font-bold text-ink">
                         {p.name.charAt(0)}
                       </span>
                       <div>
                         <p className="text-sm font-bold text-ink">{p.name}</p>
-                        <p className="text-xs text-ink-soft">এখন আছেন: {p.current_breadcrumb}</p>
+                        <p className="text-[13px] text-ink-soft">এখন আছেন: {p.current_breadcrumb}</p>
                       </div>
                     </div>
                   ))}
                 </div>
               )}
-              <p className="mt-3 text-xs text-ink-soft">
+              <p className="mt-3 text-[13px] text-ink-soft">
                 শুধু যারা "দেখান" চালু রেখেছেন তাদেরই নাম দেখানো হয়। কারো ফোন নম্বর এখানে দেখানো হয় না।
               </p>
             </section>

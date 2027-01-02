@@ -38,6 +38,7 @@ export default function MemberOtpLogin({ redirectTo = '/dashboard' }: { redirect
         purpose="login"
         initialDemo={sent.demo}
         initialDemoCode={sent.demo_code}
+        sentTo={sent.sent_to}
         onResend={() => loginWithOtp(sent.destination)}
         onCancel={() => setSent(null)}
         onVerified={(m) => {
@@ -54,7 +55,7 @@ export default function MemberOtpLogin({ redirectTo = '/dashboard' }: { redirect
         <input
           value={destination}
           onChange={(e) => setDestination(e.target.value)}
-          placeholder="01XXXXXXXXX / you@example.com"
+          placeholder="you@example.com / 01XXXXXXXXX"
           inputMode="email"
           className={inputCls}
         />

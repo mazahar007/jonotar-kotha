@@ -66,7 +66,7 @@ export default function ProfilePage() {
         ) : member ? (
           <>
             {/* ---- profile hero ---- */}
-            <section className="relative overflow-hidden rounded-3xl border border-line bg-surface shadow-[0_2px_16px_rgba(0,0,0,0.06)]">
+            <section className="jk-card relative overflow-hidden shadow-[0_2px_16px_rgba(0,0,0,0.06)]">
               <div aria-hidden className="btn-gradient h-24 w-full sm:h-28" />
               <div className="relative px-5 pb-5">
                 <div className="-mt-10 flex items-end justify-between gap-3">
@@ -75,7 +75,7 @@ export default function ProfilePage() {
                   </span>
                   <Link
                     href="/dashboard"
-                    className="mb-1 flex min-h-10 items-center gap-1 rounded-full bg-overlay px-4 text-xs font-bold text-ink border border-line transition hover:bg-overlay-strong"
+                    className="mb-1 flex min-h-11 items-center gap-1 rounded-full bg-overlay px-4 text-[13px] font-bold text-ink border border-line transition hover:bg-overlay-strong"
                   >
                     ড্যাশবোর্ড <IconChevronRight className="h-4 w-4" />
                   </Link>
@@ -84,16 +84,16 @@ export default function ProfilePage() {
                 {member.phone && <p className="text-sm text-ink-soft" dir="ltr" style={{ textAlign: 'left' }}>{member.phone}</p>}
                 {member.email && <p className="truncate text-sm text-ink-soft">{member.email}</p>}
                 <div className="mt-3 flex flex-wrap gap-2">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-3 py-1 text-xs font-bold text-sky-300">
+                  <span className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 px-3 py-1 text-[13px] font-bold text-sky-300">
                     <IconUser className="h-3.5 w-3.5" /> নিবন্ধিত সদস্য
                   </span>
                   {/* Phase 13 — verification status chip */}
                   {member.account_status === 'verified' ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-3 py-1 text-[13px] font-bold text-emerald-300">
                       <IconCheck className="h-3.5 w-3.5" /> ফোন যাচাইকৃত
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-3 py-1 text-[13px] font-bold text-amber-300">
                       ⏳ ফোন যাচাই করুন
                     </span>
                   )}
@@ -104,13 +104,13 @@ export default function ProfilePage() {
             <div className="mt-4 grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-2">
               <div className="min-w-0 space-y-4">
                 {/* ---- my area ---- */}
-                <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
+                <section className="jk-card p-5 shadow-sm">
                   <SectionTitle icon={<IconPin className="h-5 w-5" />} tone="bg-emerald-500/15 text-emerald-300" title="আমার এলাকা" />
                   <div className="mt-4 grid gap-2.5">
                     <AreaRow label="নিজ এলাকা" value={member.home_breadcrumb} icon={<IconHome className="h-4 w-4" />} />
                     <AreaRow label="বর্তমান এলাকা" value={member.current_breadcrumb} icon={<IconPin className="h-4 w-4" />} />
                   </div>
-                  <p className="mt-2.5 text-xs leading-relaxed text-ink-soft">
+                  <p className="mt-2.5 text-[13px] leading-relaxed text-ink-soft">
                     বর্তমান এলাকা আপনার নিজের দেওয়া তথ্য — GPS দিয়ে নেওয়া নয়।
                   </p>
 
@@ -148,7 +148,7 @@ export default function ProfilePage() {
                 </section>
 
                 {/* ---- settings ---- */}
-                <section className="rounded-3xl border border-line bg-surface p-5 shadow-sm">
+                <section className="jk-card p-5 shadow-sm">
                   <SectionTitle icon={<IconShield className="h-5 w-5" />} tone="bg-violet-500/15 text-violet-300" title="সেটিংস ও গোপনীয়তা" />
                   <div className="mt-4">
                     <SwitchRow
@@ -180,7 +180,7 @@ export default function ProfilePage() {
           </>
         ) : (
           <>
-            <section className="relative overflow-hidden rounded-3xl border border-line bg-surface shadow-sm">
+            <section className="jk-card relative overflow-hidden shadow-sm">
               <div aria-hidden className="btn-gradient h-20 w-full" />
               <div className="px-5 pb-5">
                 <span className="-mt-9 flex h-[72px] w-[72px] items-center justify-center rounded-full bg-overlay-strong text-ink" style={{ boxShadow: '0 0 0 4px var(--surface)' }}>
@@ -191,19 +191,19 @@ export default function ProfilePage() {
               </div>
             </section>
             <div className="mt-4 grid gap-3 md:grid-cols-2">
-              <Link href="/register" className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-4 shadow-sm">
+              <Link href="/register" className="jk-card flex items-center gap-3 p-4 shadow-sm">
                 <span className="flex h-11 w-11 items-center justify-center rounded-full bg-sky-500/15 text-sky-300">
                   <IconUsers className="h-6 w-6" />
                 </span>
                 <span className="flex-1">
                   <span className="block text-sm font-bold text-ink">নিবন্ধন</span>
-                  <span className="block text-xs text-ink-soft">সদস্য হয়ে জরিপে ভোট দিন, এলাকার মানুষ দেখুন</span>
+                  <span className="block text-[13px] text-ink-soft">সদস্য হয়ে জরিপে ভোট দিন, এলাকার মানুষ দেখুন</span>
                 </span>
                 <IconChevronRight className="h-5 w-5 text-ink-soft" />
               </Link>
-              <div className="rounded-2xl border border-line bg-surface p-4 shadow-sm">
+              <div className="jk-card p-4 shadow-sm">
                 <span className="block text-sm font-bold text-ink">আগে থেকে নিবন্ধিত?</span>
-                <span className="block text-xs text-ink-soft">মোবাইল নম্বর বা ইমেইলে পাঠানো কোড দিয়ে প্রবেশ করুন</span>
+                <span className="block text-[13px] text-ink-soft">মোবাইল নম্বর বা ইমেইলে পাঠানো কোড দিয়ে প্রবেশ করুন</span>
                 <div className="mt-2.5">
                   <MemberOtpLogin />
                 </div>
@@ -219,8 +219,8 @@ export default function ProfilePage() {
         )}
 
         {/* ---- quick links: one grouped list ---- */}
-        <section className="mt-4 overflow-hidden rounded-3xl border border-line bg-surface shadow-sm">
-          <p className="px-5 pb-1 pt-4 text-xs font-bold uppercase tracking-wide text-ink-soft">আরও</p>
+        <section className="jk-card mt-4 overflow-hidden shadow-sm">
+          <p className="px-5 pb-1 pt-4 text-[13px] font-bold uppercase tracking-wide text-ink-soft">আরও</p>
           <div className="[&>*+*]:border-t [&>*+*]:border-line">
             <MenuRow href="/amar-elaka" icon={<IconPin className="h-5 w-5" />} tone="bg-emerald-500/15 text-emerald-300" title="আমার এলাকার মানুষ" desc="কে নিজ এলাকায়, কে অন্য এলাকায় আছেন" />
             <MenuRow href="/surveys" icon={<IconCheck className="h-5 w-5" />} tone="bg-amber-500/15 text-amber-300" title="এলাকার জরিপ" desc="আপনার এলাকার জরিপে মতামত দিন" />
@@ -238,7 +238,7 @@ export default function ProfilePage() {
           </button>
         )}
 
-        <p className="mt-8 text-center text-xs text-ink-soft">জনতার কথা · ময়মনসিংহ</p>
+        <p className="mt-8 text-center text-[13px] text-ink-soft">জনতার কথা · ময়মনসিংহ</p>
       </main>
       <BottomNav />
     </>
@@ -261,7 +261,7 @@ function AreaRow({ label, value, icon }: { label: string; value?: string | null;
         {icon}
       </span>
       <span className="min-w-0">
-        <span className="block text-xs font-semibold text-ink-soft">{label}</span>
+        <span className="block text-[13px] font-semibold text-ink-soft">{label}</span>
         <span className="block text-sm font-bold leading-snug text-ink">{value || 'দেওয়া হয়নি'}</span>
       </span>
     </div>
@@ -279,7 +279,7 @@ function SwitchRow({ on, onClick, title, desc }: { on: boolean; onClick: () => v
     >
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-bold text-ink">{title}</span>
-        <span className="mt-0.5 block text-xs leading-snug text-ink-soft">{desc}</span>
+        <span className="mt-0.5 block text-[13px] leading-snug text-ink-soft">{desc}</span>
       </span>
       <span className={`relative h-8 w-14 shrink-0 rounded-full transition-colors ${on ? 'bg-emerald-500' : 'bg-ink-soft/30'}`}>
         <span className={`absolute top-1 h-6 w-6 rounded-full bg-white shadow transition-all ${on ? 'left-7' : 'left-1'}`} />
@@ -294,7 +294,7 @@ function MenuRow({ href, icon, tone, title, desc }: { href: string; icon: React.
       <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${tone}`}>{icon}</span>
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-bold text-ink">{title}</span>
-        <span className="block truncate text-xs text-ink-soft">{desc}</span>
+        <span className="block truncate text-[13px] text-ink-soft">{desc}</span>
       </span>
       <IconChevronRight className="h-5 w-5 shrink-0 text-ink-soft" />
     </Link>

@@ -128,7 +128,7 @@ export default function ReportForm({ embedded = false, onViewReports }: { embedd
   if (done) {
     return (
       <main className="flex min-h-dvh flex-col items-center justify-center bg-cream px-5 py-10 text-center">
-        <div className="w-full max-w-md rounded-3xl border border-line bg-surface p-6 sm:p-8">
+        <div className="jk-card w-full max-w-md p-6 sm:p-8">
           <span className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
             <IconCheck className="h-10 w-10" />
           </span>
@@ -147,7 +147,7 @@ export default function ReportForm({ embedded = false, onViewReports }: { embedd
           ) : (
             <div className="mt-5 rounded-2xl border border-brand/30 bg-brand/10 p-4 text-left" data-testid="register-nudge">
               <p className="text-sm font-bold text-ink">আপনার অ্যাকাউন্ট ও রিপোর্ট দেখতে রেজিস্ট্রেশন করুন</p>
-              <p className="mt-1 text-xs leading-relaxed text-ink-soft">
+              <p className="mt-1 text-[13px] leading-relaxed text-ink-soft">
                 সদস্য হলে নিজের সব রিপোর্টের অবস্থা (অপেক্ষমাণ / প্রকাশিত) এক জায়গায় দেখতে পাবেন।
               </p>
               <div className="mt-3 grid grid-cols-2 gap-2">
@@ -188,8 +188,8 @@ export default function ReportForm({ embedded = false, onViewReports }: { embedd
                 <button
                   key={c}
                   onClick={() => setCategory(c)}
-                  className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
-                    category === c ? 'bg-brand text-white' : 'bg-surface text-ink-soft shadow-sm lg:bg-cream'
+                  className={`min-h-11 shrink-0 rounded-full px-4 py-2 text-sm font-semibold ${
+                    category === c ? 'bg-brand text-white' : 'bg-surface text-ink-soft shadow-sm ring-1 ring-inset ring-[color:var(--line-strong)]'
                   }`}
                 >
                   {c}
@@ -210,7 +210,7 @@ export default function ReportForm({ embedded = false, onViewReports }: { embedd
           </div>
 
           {/* Administrative location — বিভাগ → জেলা → উপজেলা → থানা → ইউনিয়ন */}
-          <div className="rounded-2xl bg-surface border border-line p-4 shadow-sm lg:bg-cream lg:shadow-none">
+          <div className="jk-card p-4 shadow-sm ring-1 ring-inset ring-[color:var(--line-strong)] lg:shadow-none">
             <p className="mb-3 text-sm font-bold text-ink">এলাকা নির্বাচন করুন</p>
             <LocationPicker value={location} onChange={setLocation} />
           </div>
@@ -223,11 +223,11 @@ export default function ReportForm({ embedded = false, onViewReports }: { embedd
 
           <button
             onClick={() => setAnonymous(!anonymous)}
-            className="flex w-full items-center justify-between rounded-2xl bg-surface border border-line p-4 shadow-sm lg:bg-cream lg:shadow-none"
+            className="jk-card flex w-full items-center justify-between p-4 shadow-sm ring-1 ring-inset ring-[color:var(--line-strong)] lg:shadow-none"
           >
             <span className="text-left text-sm font-bold text-ink">
               বেনামী নাগরিক
-              <span className="block text-xs font-normal text-ink-soft">পরিচয় গোপন থাকবে</span>
+              <span className="block text-[13px] font-normal text-ink-soft">পরিচয় গোপন থাকবে</span>
             </span>
             <span
               className={`relative h-7 w-12 shrink-0 rounded-full transition ${anonymous ? 'btn-gradient' : 'bg-overlay-strong'}`}
@@ -242,7 +242,7 @@ export default function ReportForm({ embedded = false, onViewReports }: { embedd
 
           <button
             onClick={() => setSaveToLocker(!saveToLocker)}
-            className="flex w-full items-center justify-between rounded-2xl bg-surface border border-line p-4 shadow-sm lg:bg-cream lg:shadow-none"
+            className="jk-card flex w-full items-center justify-between p-4 shadow-sm ring-1 ring-inset ring-[color:var(--line-strong)] lg:shadow-none"
           >
             <span className="flex items-center gap-2 text-sm font-bold text-ink">
               <IconLock className="h-5 w-5 text-ink-soft" />
@@ -269,7 +269,7 @@ export default function ReportForm({ embedded = false, onViewReports }: { embedd
             <IconSend className="h-5 w-5" />
             {sending ? 'পাঠানো হচ্ছে...' : 'পোস্ট করুন'}
           </button>
-          <p className="text-center text-xs text-ink-soft">পৌরসভাকে ট্যাগ করুন — যাচাইয়ের জন্য যাবে</p>
+          <p className="text-center text-[13px] text-ink-soft">পৌরসভাকে ট্যাগ করুন — যাচাইয়ের জন্য যাবে</p>
         </div>
   );
 
@@ -280,12 +280,11 @@ export default function ReportForm({ embedded = false, onViewReports }: { embedd
     <main className="mx-auto w-full max-w-7xl px-4 pb-10 pt-4">
       <SectionHeader
         as="h1"
-        icon={<IconMegaphone className="h-6 w-6" />}
-        tileClassName="btn-gradient text-white"
+        mark={['report', 'blue']}
         title="নতুন সমস্যা জানান"
         subtitle="আপনার এলাকার সমস্যা জানান — লগইন ছাড়াও পাঠানো যায়। অ্যাডমিন অনুমোদন দিলেই প্রকাশ হবে।"
       />
-      <div className="mt-8 w-full max-w-3xl rounded-3xl border border-line bg-surface p-5 sm:p-8">
+      <div className="jk-card mt-8 w-full max-w-3xl p-5 sm:p-8">
 
         {formBody}
       </div>

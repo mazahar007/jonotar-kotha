@@ -1,4 +1,5 @@
-import { getSupabase } from './supabase';
+import { sharedData } from './shared-data';
+import { forgetAreaLists, getSupabase } from './supabase';
 import {
   mockAreaRatings,
   mockBloodDonors,
@@ -31,17 +32,25 @@ const LOCATION_TABLES = new Set(['divisions', 'districts', 'upazilas', 'thanas',
 const LOCATION_TTL_MS = 5 * 60_000;
 const locationCache = new Map<string, { at: number; rows: unknown[] }>();
 const locationInflight = new Map<string, Promise<unknown[]>>();
+const ON_CLOUDFLARE = typeof navigator !== 'undefined' && navigator.userAgent === 'Cloudflare-Workers';
 
 export function invalidateLocationCache() {
   locationCache.clear();
   locationInflight.clear();
+  forgetAreaLists();
 }
 
 async function fetchTable<T>(table: string, fallback: T[], orderBy?: { col: string; asc?: boolean }): Promise<T[]> {
   if (LOCATION_TABLES.has(table) && getSupabase()) {
     const hit = locationCache.get(table);
     if (hit && Date.now() - hit.at < LOCATION_TTL_MS) return hit.rows as T[];
-    // One shared load when many requests ask at once.
+    // One shared load when many requests ask at once. Not on Cloudflare: there a request may not
+    // wait for another one's database call, and if that visitor leaves, everyone would wait forever.
+    if (ON_CLOUDFLARE) {
+      const rows = await fetchTableUncached<T>(table, fallback, orderBy);
+      if (rows !== fallback) locationCache.set(table, { at: Date.now(), rows });
+      return rows;
+    }
     let p = locationInflight.get(table) as Promise<T[]> | undefined;
     if (!p) {
       p = fetchTableUncached<T>(table, fallback, orderBy).then((rows) => {
@@ -93,8 +102,18 @@ export function isPublished(r: Pick<Report, 'moderation'>): boolean {
  * { all: true } (admin) to include the ones waiting for approval or rejected.
  */
 export async function getReports(opts: { all?: boolean } = {}): Promise<Report[]> {
-  const reports = await fetchTable<Report>('reports', mockReports, { col: 'created_at', asc: false });
-  return attachLocationNames(opts.all ? reports : reports.filter(isPublished));
+  const load = () => fetchTable<Report>('reports', mockReports, { col: 'created_at', asc: false });
+  if (opts.all) return attachLocationNames(await load());
+  return sharedData('published-reports', 30, async () => attachLocationNames((await load()).filter(isPublished)));
+}
+
+/** One published report: a single row, not the whole table. */
+export async function getReport(id: number): Promise<Report | null> {
+  const supa = getSupabase();
+  if (!supa) return (await getReports()).find((r) => r.id === id) ?? null;
+  const { data, error } = await supa.from('reports').select('*').eq('id', id).maybeSingle();
+  if (error) return (await getReports()).find((r) => r.id === id) ?? null;
+  return data && isPublished(data as Report) ? (await attachLocationNames([data as Report]))[0] : null;
 }
 
 /** A member's own reports (any moderation state), newest first. */

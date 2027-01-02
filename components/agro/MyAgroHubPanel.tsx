@@ -8,9 +8,9 @@ import type { MyAgroHub } from '@/lib/agro-types';
 import { RatingSummary, Stars } from './AgroDetailPanel';
 
 const STATUS: Record<string, { text: string; tone: string }> = {
-  approved: { text: 'প্রকাশিত', tone: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' },
-  pending: { text: 'অনুমোদনের অপেক্ষায়', tone: 'bg-amber-500/15 text-amber-600 dark:text-amber-400' },
-  rejected: { text: 'বাতিল', tone: 'bg-red-500/15 text-red-600 dark:text-red-400' },
+  approved: { text: 'প্রকাশিত', tone: 'bg-emerald-500/15 text-[color:var(--chip-green-tx)] dark:text-emerald-400' },
+  pending: { text: 'অনুমোদনের অপেক্ষায়', tone: 'bg-amber-500/15 text-[color:var(--chip-amber-tx)] dark:text-amber-400' },
+  rejected: { text: 'বাতিল', tone: 'bg-red-500/15 text-[color:var(--chip-red-tx)] dark:text-red-400' },
   expired: { text: 'মেয়াদ শেষ', tone: 'bg-overlay-strong text-ink-soft' },
   hidden: { text: 'লুকানো', tone: 'bg-overlay-strong text-ink-soft' },
 };
@@ -32,7 +32,7 @@ export default function MyAgroHubPanel() {
       .catch(() => setError('তথ্য আনা যায়নি'));
   }, []);
 
-  if (error) return <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-500">{error}</p>;
+  if (error) return <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-[color:var(--chip-red-tx)]">{error}</p>;
   if (!d)
     return (
       <div className="space-y-3">
@@ -59,22 +59,22 @@ export default function MyAgroHubPanel() {
           { label: 'যন্ত্র ভাড়া অনুরোধ', v: d.bookings.received, sub: d.bookings.pending ? `${bnNum(d.bookings.pending)}টি অপেক্ষায়` : `পাঠানো ${bnNum(d.bookings.sent)}` },
         ].map((c) => (
           <div key={c.label} className="rounded-2xl border border-line bg-overlay/50 p-3">
-            <p className="text-[11px] font-semibold text-ink-soft">{c.label}</p>
+            <p className="text-xs font-semibold text-ink-soft">{c.label}</p>
             <p className="mt-0.5 text-2xl font-extrabold text-ink">{typeof c.v === 'number' ? bnNum(c.v) : bnNum(c.v)}</p>
-            <p className="text-[11px] text-ink-soft">{c.sub}</p>
+            <p className="text-xs text-ink-soft">{c.sub}</p>
           </div>
         ))}
       </div>
-      {d.stats.verified && <p className="rounded-xl bg-emerald-600/10 px-3 py-2 text-sm font-bold text-emerald-600 dark:text-emerald-400">✓ আপনি যাচাইকৃত বিক্রেতা — আপনার বিজ্ঞাপনে ব্যাজ দেখায়</p>}
+      {d.stats.verified && <p className="rounded-xl bg-emerald-600/10 px-3 py-2 text-sm font-bold text-[color:var(--chip-green-tx)] dark:text-emerald-400">✓ আপনি যাচাইকৃত বিক্রেতা — আপনার বিজ্ঞাপনে ব্যাজ দেখায়</p>}
 
       <div className="flex flex-wrap gap-2">
-        <Link href="/agro" className="inline-flex min-h-10 items-center rounded-xl btn-gradient px-4 text-sm font-bold text-white">
+        <Link href="/agro" className="inline-flex min-h-11 items-center rounded-xl btn-gradient px-4 text-sm font-bold text-white">
           + নতুন বিজ্ঞাপন দিন
         </Link>
-        <Link href="/agro/bookings" className="inline-flex min-h-10 items-center rounded-xl border border-line px-4 text-sm font-bold text-ink hover:bg-overlay">
+        <Link href="/agro/bookings" className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-bold text-ink hover:bg-overlay">
           🚜 যন্ত্র ভাড়ার অনুরোধ
         </Link>
-        <Link href="/agro/qa" className="inline-flex min-h-10 items-center rounded-xl border border-line px-4 text-sm font-bold text-ink hover:bg-overlay">
+        <Link href="/agro/qa" className="inline-flex min-h-11 items-center rounded-xl border border-line px-4 text-sm font-bold text-ink hover:bg-overlay">
           ❓ কৃষি প্রশ্নোত্তর
         </Link>
       </div>
@@ -100,7 +100,7 @@ export default function MyAgroHubPanel() {
         ) : (
           <ul className="space-y-2">
             {d.ads.map((a) => (
-              <li key={a.id} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3" data-testid="my-agro-ad">
+              <li key={a.id} className="jk-card flex items-center gap-3 p-3" data-testid="my-agro-ad">
                 {a.image ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={a.image} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover" />
@@ -109,11 +109,11 @@ export default function MyAgroHubPanel() {
                 )}
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-bold text-ink">{a.title}</p>
-                  <p className="truncate text-xs text-ink-soft">
+                  <p className="truncate text-[13px] text-ink-soft">
                     {a.kind === 'coop' ? 'যৌথ বিক্রি' : a.category} · {a.area_label} · {timeAgoBn(a.created_at)}
                   </p>
                 </div>
-                <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${st(a.status).tone}`}>{st(a.status).text}</span>
+                <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${st(a.status).tone}`}>{st(a.status).text}</span>
               </li>
             ))}
           </ul>
@@ -127,7 +127,7 @@ export default function MyAgroHubPanel() {
           ) : (
             <ul className="space-y-2">
               {d.ratings.map((r) => (
-                <li key={r.id} className="rounded-2xl border border-line bg-surface p-3" data-testid="my-agro-rating">
+                <li key={r.id} className="jk-card p-3" data-testid="my-agro-rating">
                   <div className="flex items-center justify-between gap-2">
                     <p className="min-w-0 truncate text-sm">
                       <b className="text-ink">{r.rater ?? 'সদস্য'}</b> <span className="text-ink-soft">রেটিং দিয়েছেন</span>
@@ -135,7 +135,7 @@ export default function MyAgroHubPanel() {
                     <Stars value={r.stars} size="text-base" />
                   </div>
                   {r.comment && <p className="mt-1 text-sm text-ink">“{r.comment}”</p>}
-                  <p className="mt-1 truncate text-[11px] text-ink-soft">
+                  <p className="mt-1 truncate text-xs text-ink-soft">
                     {r.listing_title ? `📌 ${r.listing_title} · ` : ''}
                     {timeAgoBn(r.created_at)}
                   </p>
@@ -153,14 +153,14 @@ export default function MyAgroHubPanel() {
           <ul className="space-y-2">
             {d.questions.map((q) => (
               <li key={q.id}>
-                <Link href={`/agro/qa?q=${q.id}`} className="flex items-center gap-3 rounded-2xl border border-line bg-surface p-3 hover:bg-overlay">
+                <Link href={`/agro/qa?q=${q.id}`} className="jk-card flex items-center gap-3 p-3 hover:bg-overlay">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold text-ink">{q.title}</p>
-                    <p className="text-xs text-ink-soft">
+                    <p className="text-[13px] text-ink-soft">
                       {bnNum(q.answers)}টি উত্তর{q.expert_answered ? ' · ✓ বিশেষজ্ঞ উত্তর দিয়েছেন' : ''} · {timeAgoBn(q.created_at)}
                     </p>
                   </div>
-                  {q.status !== 'approved' && <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${st(q.status).tone}`}>{st(q.status).text}</span>}
+                  {q.status !== 'approved' && <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-bold ${st(q.status).tone}`}>{st(q.status).text}</span>}
                 </Link>
               </li>
             ))}

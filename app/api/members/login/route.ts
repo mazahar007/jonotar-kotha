@@ -1,3 +1,4 @@
+import { demoCodesAllowed } from '@/lib/notify';
 import { NextRequest, NextResponse } from 'next/server';
 import { err } from '@/lib/api';
 import { createMemberToken, MEMBER_COOKIE } from '@/lib/member-auth';
@@ -6,6 +7,8 @@ import { getMemberRowByPhone, normalizePhone, rowToMember } from '@/lib/members-
 
 /** Phone-number login (no OTP, demo-grade): re-issues a session for an existing member. */
 export async function POST(req: NextRequest) {
+  // The first version let anyone in with just a phone number, no code. No page uses it any more.
+  if (!demoCodesAllowed()) return err('এই পথে আর প্রবেশ করা যায় না। কোড দিয়ে প্রবেশ করুন', 410);
   const body = await req.json().catch(() => ({}));
   const phone = normalizePhone(body.phone);
   if (!phone) return err('মোবাইল নম্বর দিন');

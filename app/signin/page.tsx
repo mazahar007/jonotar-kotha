@@ -33,7 +33,7 @@ function SignIn() {
           <div aria-hidden className="absolute inset-0 btn-gradient opacity-90" />
           <div aria-hidden className="noise absolute inset-0" />
           <div className="relative">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[13px] font-semibold">
               <IconUser className="h-3.5 w-3.5" /> সদস্য এলাকা
             </span>
             <h2 className="mt-6 text-3xl font-bold leading-snug">জনতার কথা-য় স্বাগতম</h2>
@@ -56,7 +56,7 @@ function SignIn() {
           </span>
           <h1 className="mt-5 text-2xl font-bold text-ink">সদস্য লগইন</h1>
           <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-            আপনার মোবাইল নম্বর বা ইমেইল দিন — একটা ৬ সংখ্যার কোড যাবে। কোনো পাসওয়ার্ড লাগে না।
+            আপনার ইমেইল বা মোবাইল নম্বর দিন। ইমেইলে ৬ সংখ্যার একটা কোড যাবে, কোনো পাসওয়ার্ড লাগে না।
           </p>
 
           <div className="mt-6">
@@ -69,7 +69,7 @@ function SignIn() {
 
           <div className="mt-6 rounded-2xl bg-overlay p-4">
             <p className="text-sm font-bold text-ink">নতুন? এখনো সদস্য নন?</p>
-            <p className="mt-0.5 text-xs text-ink-soft">এক মিনিটে নিবন্ধন করুন — শুধু নাম আর মোবাইল নম্বর লাগবে।</p>
+            <p className="mt-0.5 text-[13px] text-ink-soft">এক মিনিটে নিবন্ধন করুন, শুধু নাম আর ইমেইল লাগবে।</p>
             <Link
               href={`/register?returnTo=${encodeURIComponent(returnTo)}`}
               className="mt-3 inline-flex min-h-11 items-center rounded-xl border border-brand/40 px-4 text-sm font-bold text-brand transition hover:bg-brand/10"

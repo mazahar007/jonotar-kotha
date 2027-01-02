@@ -118,20 +118,20 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
         </section>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-3">
-          <div className="rounded-2xl border border-line bg-surface p-4">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
+          <div className="jk-card p-4">
+            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
               <IconStar className="h-4 w-4" /> পয়েন্ট
             </p>
             <p className="mt-1 text-2xl font-bold text-ink">{bnNum(m.points)}</p>
           </div>
-          <div className="rounded-2xl border border-line bg-surface p-4">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
+          <div className="jk-card p-4">
+            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
               <IconMegaphone className="h-4 w-4" /> প্রকাশিত রিপোর্ট
             </p>
             <p className="mt-1 text-2xl font-bold text-ink">{bnNum(reports.length)}</p>
           </div>
-          <div className="rounded-2xl border border-line bg-surface p-4">
-            <p className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft">
+          <div className="jk-card p-4">
+            <p className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft">
               <IconPin className="h-4 w-4" /> এলাকা
             </p>
             <p className="mt-1 truncate text-sm font-bold text-ink">{area || 'গোপন রাখা'}</p>
@@ -139,13 +139,13 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
         </div>
 
         {(p.bio || p.blood_group || m.badges.length > 0) && (
-          <section className="mt-4 rounded-3xl border border-line bg-surface p-5 sm:p-6">
+          <section className="jk-card mt-4 p-5 sm:p-6">
             <h2 className="font-bold text-ink">পরিচিতি</h2>
             {p.bio && <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-ink-soft">{p.bio}</p>}
             <div className="mt-3 flex flex-wrap gap-2">
-              {p.blood_group && <span className="rounded-full bg-red-500/15 px-3 py-1 text-xs font-bold text-red-300">🩸 রক্তের গ্রুপ {p.blood_group}</span>}
+              {p.blood_group && <span className="rounded-full bg-red-500/15 px-3 py-1 text-[13px] font-bold text-red-300">🩸 রক্তের গ্রুপ {p.blood_group}</span>}
               {m.badges.map((b, i) => (
-                <span key={i} className="rounded-full bg-amber-500/15 px-3 py-1 text-xs font-bold text-amber-300">
+                <span key={i} className="rounded-full bg-amber-500/15 px-3 py-1 text-[13px] font-bold text-amber-300">
                   {b}
                 </span>
               ))}
@@ -153,17 +153,17 @@ export default async function MemberProfilePage({ params }: { params: Promise<{ 
           </section>
         )}
 
-        <section className="mt-4 rounded-3xl border border-line bg-surface p-5 sm:p-6">
+        <section className="jk-card mt-4 p-5 sm:p-6">
           <h2 className="font-bold text-ink">{m.name.split(/\s+/)[0]}-এর রিপোর্ট</h2>
           {reports.length === 0 ? (
             <p className="mt-3 text-sm text-ink-soft">এখনো কোনো প্রকাশিত রিপোর্ট নেই।</p>
           ) : (
             <div className="mt-3 space-y-2">
               {reports.slice(0, 20).map((r) => (
-                <Link key={r.id} href={`/reports/${r.id}`} className="flex items-center gap-3 rounded-2xl border border-line p-3.5 transition hover:bg-overlay">
+                <Link key={r.id} href={`/reports/${r.id}`} prefetch={false} className="flex items-center gap-3 rounded-2xl border border-line p-3.5 transition hover:bg-overlay">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-bold text-ink">{r.title}</p>
-                    <p className="mt-0.5 truncate text-xs text-ink-soft">
+                    <p className="mt-0.5 truncate text-[13px] text-ink-soft">
                       {[r.category, r.union_name || r.upazila_name || r.district_name, timeAgoBn(r.created_at)].filter(Boolean).join(' · ')}
                     </p>
                   </div>

@@ -1,12 +1,13 @@
 'use client';
 
 import { ListSkeleton } from '@/components/Skeleton';
-import { useCallback, useEffect, useState } from 'react';
-import LocationPicker, { EMPTY_LOCATION, type LocationSelection } from '@/components/LocationPicker';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import TargetArea from '@/components/survey/TargetArea';
+import { SURVEY_IDEAS } from '@/lib/survey-ideas';
+import { bnNum } from '@/lib/time';
 import type { SurveyTargetLevel, SurveyWithState } from '@/lib/types';
 import { useConfirm } from '@/components/ConfirmProvider';
-import { BTN_CANCEL, BTN_DELETE, BTN_EDIT } from './adminStyles';
-import Select from './Select';
+import { BTN_CANCEL, BTN_DELETE } from './adminStyles';
 
 const LEVELS: { value: SurveyTargetLevel; label: string }[] = [
   { value: 'all', label: 'সারা দেশ' },
@@ -18,7 +19,7 @@ const LEVELS: { value: SurveyTargetLevel; label: string }[] = [
 ];
 
 const inputCls =
-  'w-full rounded-xl border border-line bg-surface px-3 py-2.5 text-sm outline-none focus:border-brand';
+  'w-full rounded-xl border border-line bg-surface px-3 py-3 text-base outline-none focus:border-brand';
 
 export default function AdminSurveys() {
   const [surveys, setSurveys] = useState<SurveyWithState[]>([]);
@@ -29,7 +30,10 @@ export default function AdminSurveys() {
   const [question, setQuestion] = useState('');
   const [options, setOptions] = useState<string[]>(['', '']);
   const [level, setLevel] = useState<SurveyTargetLevel>('all');
-  const [loc, setLoc] = useState<LocationSelection>(EMPTY_LOCATION);
+  const [target, setTarget] = useState<{ id: number | null; label: string }>({ id: null, label: '' });
+  const [done, setDone] = useState('');
+  const [tab, setTab] = useState<'active' | 'closed'>('active');
+  const form = useRef<HTMLDivElement | null>(null);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -50,42 +54,46 @@ export default function AdminSurveys() {
     load();
   }, [load]);
 
-  function targetId(): number | null {
-    switch (level) {
-      case 'division':
-        return loc.division_id;
-      case 'district':
-        return loc.district_id;
-      case 'upazila':
-        return loc.upazila_id;
-      case 'thana':
-        return loc.thana_id;
-      case 'union':
-        return loc.union_id;
-      default:
-        return null;
-    }
+  const opts = options.map((o) => o.trim()).filter(Boolean);
+  /** what is still missing, in the order of the form; empty means ready to publish */
+  const missing = !question.trim()
+    ? 'প্রশ্ন লিখুন, বা ওপর থেকে একটা তৈরি জরিপ বাছুন'
+    : opts.length < 2
+      ? 'কমপক্ষে ২টি উত্তর দিন'
+      : new Set(opts).size < opts.length
+        ? 'একই উত্তর দুবার আছে'
+        : level !== 'all' && !target.id
+          ? 'জরিপের এলাকা বেছে নিন'
+          : '';
+
+  function fill(q: string, o: string[]) {
+    setQuestion(q);
+    setOptions(o.length < 2 ? [...o, '', ''].slice(0, 2) : o);
+    setFormError('');
+    setDone('');
+  }
+  function clear() {
+    fill('', []);
+    setLevel('all');
+    setTarget({ id: null, label: '' });
   }
 
   async function create() {
     setFormError('');
-    const opts = options.map((o) => o.trim()).filter(Boolean);
-    if (!question.trim()) return setFormError('প্রশ্ন লিখুন');
-    if (opts.length < 2) return setFormError('কমপক্ষে ২টি অপশন দিন');
-    if (level !== 'all' && !targetId()) return setFormError('জরিপের এলাকা বেছে নিন');
+    setDone('');
+    if (missing) return setFormError(missing);
     setSaving(true);
     try {
       const res = await fetch('/api/surveys', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: question.trim(), options: opts, target_level: level, target_id: targetId() }),
+        body: JSON.stringify({ question: question.trim(), options: opts, target_level: level, target_id: level === 'all' ? null : target.id }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || 'তৈরি করা যায়নি');
-      setQuestion('');
-      setOptions(['', '']);
-      setLevel('all');
-      setLoc(EMPTY_LOCATION);
+      clear();
+      setTab('active');
+      setDone('জরিপ চালু হয়েছে। সদস্যরা এখন থেকেই ভোট দিতে পারবেন।');
       load();
     } catch (e) {
       setFormError(e instanceof Error ? e.message : 'তৈরি করা যায়নি');
@@ -128,82 +136,123 @@ export default function AdminSurveys() {
 
   return (
     <div>
-      {/* Create form */}
-      <div className="rounded-2xl bg-surface border border-line p-4 shadow-sm">
-        <h2 className="font-bold text-ink">নতুন জরিপ তৈরি করুন</h2>
-        <div className="mt-3 space-y-3">
-          <input value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="জরিপের প্রশ্ন লিখুন..." className={inputCls} />
-          <div className="space-y-2">
-            {options.map((o, i) => (
-              <div key={i} className="flex gap-2">
-                <input
-                  value={o}
-                  onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))}
-                  placeholder={`অপশন ${i + 1}`}
-                  className={inputCls}
-                />
-                {options.length > 2 && (
-                  <button onClick={() => setOptions(options.filter((_, j) => j !== i))} className="shrink-0 rounded-xl bg-red-500/15 px-3 text-sm font-bold text-red-300 ring-1 ring-inset ring-red-500/25 transition hover:bg-red-500/25">
-                    মুছুন
+      {/* Create form: idea → words → area, with the voter's view beside it */}
+      <div ref={form} className="scroll-mt-24 rounded-2xl border border-line bg-surface p-4 shadow-sm sm:p-5" data-testid="survey-form">
+        <h2 className="text-lg font-bold text-ink">নতুন জরিপ চালান</h2>
+        {done && (
+          <p role="status" className="mt-2 rounded-xl bg-emerald-500/15 px-3.5 py-2.5 text-sm font-bold text-emerald-300">
+            ✓ {done}{' '}
+            <a href="/surveys" target="_blank" rel="noopener" className="underline underline-offset-2">
+              দেখে নিন
+            </a>
+          </p>
+        )}
+
+        <h3 className="mt-4 text-sm font-bold text-ink">১. কী নিয়ে জরিপ? একটা বাছলে প্রশ্ন আর উত্তর বসে যাবে</h3>
+        <div className="no-scrollbar -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0" data-testid="survey-ideas">
+          {SURVEY_IDEAS.map((x) => {
+            const on = question === x.question;
+            return (
+              <button key={x.name} type="button" aria-pressed={on} onClick={() => fill(x.question, x.options)} className={`flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-sm font-bold transition ${on ? 'btn-gradient text-white' : 'border border-line-strong text-ink hover:bg-overlay'}`}>
+                <span aria-hidden>{x.emoji}</span> {x.name}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="mt-5 grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,21rem)]">
+          <div className="min-w-0 space-y-5">
+            <div>
+              <h3 className="text-sm font-bold text-ink">২. প্রশ্ন আর উত্তর, ইচ্ছামতো বদলান</h3>
+              <textarea rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="যেমন: আপনার এলাকায় কোন রাস্তাটা আগে মেরামত করা দরকার?" aria-label="জরিপের প্রশ্ন" className={`mt-2 ${inputCls}`} />
+              <div className="mt-2 space-y-2">
+                {options.map((o, i) => (
+                  <div key={i} className="flex items-center gap-2">
+                    <span aria-hidden className="w-5 shrink-0 text-center text-sm font-bold text-ink-soft">
+                      {bnNum(i + 1)}
+                    </span>
+                    <input value={o} onChange={(e) => setOptions(options.map((x, j) => (j === i ? e.target.value : x)))} placeholder={`উত্তর ${bnNum(i + 1)}`} aria-label={`উত্তর ${bnNum(i + 1)}`} className={inputCls} />
+                    {options.length > 2 && (
+                      <button type="button" onClick={() => setOptions(options.filter((_, j) => j !== i))} aria-label={`উত্তর ${bnNum(i + 1)} বাদ দিন`} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-overlay text-base font-bold text-ink-soft hover:bg-overlay-strong">
+                        ✕
+                      </button>
+                    )}
+                  </div>
+                ))}
+                {options.length < 6 && (
+                  <button type="button" onClick={() => setOptions([...options, ''])} className="min-h-11 text-sm font-bold text-brand">
+                    ＋ আরেকটা উত্তর (সর্বোচ্চ ৬টা)
                   </button>
                 )}
               </div>
-            ))}
-            {options.length < 6 && (
-              <button onClick={() => setOptions([...options, ''])} className="text-sm font-bold text-ink-soft">
-                + আরেকটি অপশন যোগ করুন (সর্বোচ্চ ৬)
-              </button>
-            )}
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-bold text-ink-soft">জরিপের এলাকা (কারা ভোট দিতে পারবে)</label>
-            <Select value={level} onChange={(e) => setLevel(e.target.value as SurveyTargetLevel)} className={inputCls}>
-              {LEVELS.map((l) => (
-                <option key={l.value} value={l.value}>
-                  {l.label}
-                </option>
-              ))}
-            </Select>
-          </div>
-          {level !== 'all' && (
-            <div className="rounded-xl bg-cream p-3">
-              <LocationPicker value={loc} onChange={setLoc} />
             </div>
-          )}
-          {formError && <p className="text-sm font-semibold text-red-300">{formError}</p>}
-          <div className="grid grid-cols-2 gap-2">
-            <button onClick={create} disabled={saving} className="rounded-2xl btn-gradient py-3 font-bold text-white disabled:opacity-50">
-              {saving ? 'তৈরি হচ্ছে...' : 'জরিপ প্রকাশ করুন'}
-            </button>
-            <button
-              type="button"
-              disabled={saving}
-              onClick={() => {
-                setQuestion('');
-                setOptions(['', '']);
-                setLevel('all');
-                setLoc(EMPTY_LOCATION);
-                setFormError('');
-              }}
-              className={`rounded-2xl py-3 ${BTN_CANCEL}`}
-            >
-              বাতিল
-            </button>
+            <div>
+              <h3 className="text-sm font-bold text-ink">৩. কোন এলাকার মানুষ ভোট দেবেন?</h3>
+              <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="এলাকার মাপ">
+                {LEVELS.map((l) => (
+                  <button key={l.value} type="button" aria-pressed={level === l.value} onClick={() => setLevel(l.value)} className={`min-h-11 rounded-xl px-3.5 text-sm font-bold transition ${level === l.value ? 'btn-gradient text-white' : 'bg-overlay text-ink hover:bg-overlay-strong'}`}>
+                    {l.label}
+                  </button>
+                ))}
+              </div>
+              {level !== 'all' && (
+                <div className="mt-2.5">
+                  <TargetArea level={level} onChange={(id, label) => setTarget({ id, label })} />
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <h3 className="text-sm font-bold text-ink">৪. ভোটার যা দেখবেন</h3>
+            <div className="mt-2 rounded-2xl border border-line-strong bg-cream p-4" data-testid="survey-preview">
+              <p className="text-[13px] font-semibold text-ink-soft">📍 {level === 'all' ? 'সারা দেশ' : target.label || 'এলাকা বাছা হয়নি'}</p>
+              <p className={`mt-1.5 text-lg font-bold leading-snug [overflow-wrap:anywhere] ${question.trim() ? 'text-ink' : 'text-ink-soft'}`}>{question.trim() || 'প্রশ্ন এখানে দেখা যাবে'}</p>
+              <ol className="mt-3 space-y-1.5">
+                {(opts.length ? opts : ['প্রথম উত্তর', 'দ্বিতীয় উত্তর']).map((o, i) => (
+                  <li key={i} className="flex min-h-11 items-center gap-2.5 rounded-xl border border-line bg-surface px-3 py-2">
+                    <span className="text-sm font-bold text-ink-soft">{bnNum(i + 1)}</span>
+                    <span className={`min-w-0 text-[15px] font-semibold leading-snug [overflow-wrap:anywhere] ${opts.length ? 'text-ink' : 'text-ink-soft'}`}>{o}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <p className="mt-2 text-[13px] leading-relaxed text-ink-soft">প্রকাশের পর প্রশ্ন আর উত্তর এই পাতা থেকে বদলানো যায় না, তাই একবার পড়ে নিন।</p>
+            {formError && (
+              <p role="alert" className="mt-2 text-sm font-bold text-red-300">
+                {formError}
+              </p>
+            )}
+            <div className="mt-3 grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-2">
+              <button type="button" onClick={create} disabled={saving} className="btn-gradient min-h-12 rounded-xl px-2 font-bold text-white disabled:opacity-50">
+                {saving ? 'চালু হচ্ছে…' : 'জরিপ চালু করুন'}
+              </button>
+              <button type="button" disabled={saving} onClick={clear} className={`min-h-12 rounded-xl ${BTN_CANCEL}`}>
+                খালি করুন
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
       {/* List */}
-      <h2 className="mb-2 mt-6 font-bold text-ink">সব জরিপ</h2>
+      <div className="mb-2 mt-6 flex flex-wrap items-center gap-2" role="group" aria-label="কোন জরিপ">
+        <h2 className="mr-1 font-bold text-ink">আপনার জরিপ</h2>
+        {(['active', 'closed'] as const).map((k) => (
+          <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)} className={`min-h-11 rounded-full px-4 text-sm font-bold ${tab === k ? 'btn-gradient text-white' : 'bg-overlay text-ink'}`}>
+            {k === 'active' ? 'চলছে' : 'বন্ধ'} {bnNum(surveys.filter((x) => x.status === k).length)}
+          </button>
+        ))}
+      </div>
       {loading && <ListSkeleton rows={4} />}
       <div className="space-y-2">
-        {surveys.map((s) => (
+        {surveys.filter((s) => s.status === tab).map((s) => (
           <div key={s.id} className="rounded-2xl bg-surface border border-line p-4 shadow-sm">
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-bold text-ink">{s.question}</p>
                 <p className="mt-0.5 text-xs text-ink-soft">
-                  এলাকা: {s.target_label} · মোট ভোট: {s.results?.total ?? 0} ·{' '}
+                  এলাকা: {s.target_label} · মোট ভোট: {bnNum(s.results?.total ?? 0)} ·{' '}
                   {s.status === 'active' ? 'চলমান' : 'বন্ধ'}
                 </p>
               </div>
@@ -217,6 +266,15 @@ export default function AdminSurveys() {
               </button>
               <button onClick={() => toggleStatus(s)} className="rounded-full border border-line-strong px-3 py-1.5 text-xs font-bold text-ink transition hover:bg-overlay">
                 {s.status === 'active' ? 'বন্ধ করুন' : 'আবার চালু করুন'}
+              </button>
+              <button
+                onClick={() => {
+                  fill(s.question, s.options);
+                  form.current?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+                }}
+                className="rounded-full border border-line-strong px-3 py-1.5 text-xs font-bold text-ink transition hover:bg-overlay"
+              >
+                এটা দিয়ে নতুন জরিপ
               </button>
               <button onClick={() => remove(s.id)} className={BTN_DELETE}>
                 মুছুন
@@ -234,7 +292,7 @@ export default function AdminSurveys() {
                         <div key={i}>
                           <div className="mb-1 flex justify-between text-sm">
                             <span className="font-semibold text-ink">{o.option}</span>
-                            <span className="text-xs font-bold text-ink-soft">{o.pct}% · {o.count} ভোট</span>
+                            <span className="text-xs font-bold text-ink-soft">{bnNum(o.pct)}% · {bnNum(o.count)} ভোট</span>
                           </div>
                           <div className="h-2.5 overflow-hidden rounded-full bg-cream-dark">
                             <div className="h-full rounded-full bg-brand" style={{ width: `${o.pct}%` }} />
@@ -255,8 +313,8 @@ export default function AdminSurveys() {
             )}
           </div>
         ))}
-        {!loading && surveys.length === 0 && (
-          <p className="rounded-2xl bg-surface border border-line p-8 text-center text-sm text-ink-soft">এখনো কোনো জরিপ নেই।</p>
+        {!loading && surveys.filter((s) => s.status === tab).length === 0 && (
+          <p className="rounded-2xl bg-surface border border-line p-8 text-center text-sm text-ink-soft">{tab === 'active' ? 'এখন কোনো জরিপ চলছে না। ওপরে একটা বিষয় বাছলেই শুরু করতে পারেন।' : 'কোনো বন্ধ জরিপ নেই।'}</p>
         )}
       </div>
     </div>

@@ -246,6 +246,16 @@ export default function LiveSharePanel() {
     }
   }, [member]);
 
+  // /blood থেকে এলে উদ্দেশ্য আর গ্রুপ আগে থেকেই বাছা থাকে; শেয়ার শুরু করেন ব্যবহারকারী নিজে
+  useEffect(() => {
+    const u = new URLSearchParams(window.location.search);
+    if (u.get('purpose') !== 'blood') return;
+    setPurpose('blood');
+    const g = u.get('group') ?? '';
+    if ((BLOOD_GROUPS as readonly string[]).includes(g)) setBloodGroup(g);
+    document.getElementById('live-share')?.scrollIntoView({ block: 'start' });
+  }, []);
+
   function choosePurpose(p: LiveSharePurpose) {
     setPurpose(p);
     if (!showPhoneTouched.current) setShowPhone(p === 'danger' || p === 'blood');
@@ -375,7 +385,7 @@ export default function LiveSharePanel() {
   const progress = Math.min(100, Math.max(0, (minutesLeft / 60) * 100));
 
   return (
-    <section className="relative min-w-0 overflow-hidden rounded-3xl border border-line bg-surface">
+    <section className="jk-card relative min-w-0 overflow-hidden">
       {/* thin red accent along the top */}
       <div aria-hidden className="h-1 w-full bg-gradient-to-r from-red-600 via-rose-500 to-orange-400" />
       <div className="p-5 sm:p-6">
@@ -481,7 +491,7 @@ export default function LiveSharePanel() {
                 >
                   <span className="min-w-0">
                     <span className="block text-sm font-bold text-white/90">আমার ফোন নম্বর দেখাবে</span>
-                    <span className="block text-xs text-white/50">
+                    <span className="block text-[13px] text-white/50">
                       {showPhone ? 'লিংক যারা দেখবে তারা কল করতে পারবে' : 'নম্বর গোপন থাকবে'}
                     </span>
                   </span>
@@ -516,7 +526,7 @@ export default function LiveSharePanel() {
               )}
               {starting ? 'লোকেশন নেওয়া হচ্ছে...' : 'লাইভ শেয়ার শুরু করুন'}
             </button>
-            <p className="flex items-center justify-center gap-1.5 text-center text-xs leading-relaxed text-white/45">
+            <p className="flex items-center justify-center gap-1.5 text-center text-[13px] leading-relaxed text-white/45">
               <IconClock className="h-3.5 w-3.5 shrink-0" />
               ১ ঘণ্টা পর্যন্ত চলবে · পেজ খোলা থাকলে লাইভ আপডেট হবে
             </p>
@@ -533,11 +543,11 @@ export default function LiveSharePanel() {
                     <span className="relative inline-flex h-3 w-3 rounded-full bg-white" />
                   </span>
                   <p className="text-lg font-bold">লাইভ শেয়ার চলছে</p>
-                  <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-bold ring-1 ring-white/30">
+                  <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-[13px] font-bold ring-1 ring-white/30">
                     {LIVE_PURPOSE_LABEL[sharing.purpose]}
                   </span>
                 </div>
-                <div className="mt-3 flex items-center justify-between gap-3 text-xs text-red-50/90">
+                <div className="mt-3 flex items-center justify-between gap-3 text-[13px] text-red-50/90">
                   <span>আপডেট: {lastUpdated ? secondsAgoLabel(lastUpdated) : '...'}</span>
                   <span className="font-bold">বাকি {bnNum(minutesLeft)} মিনিট</span>
                 </div>
@@ -576,7 +586,7 @@ export default function LiveSharePanel() {
               {typeof navigator !== 'undefined' && 'share' in navigator && (
                 <button
                   onClick={() => navigator.share({ title: 'জনতার কথা — লাইভ লোকেশন', text: shareText }).catch(() => {})}
-                  className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-white/10 px-2 py-2 text-xs font-bold ring-1 ring-white/10 transition hover:bg-white/15"
+                  className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-white/10 px-2 py-2 text-[13px] font-bold ring-1 ring-white/10 transition hover:bg-white/15"
                 >
                   <IconSend className="h-4 w-4 shrink-0" /> শেয়ার
                 </button>
@@ -585,13 +595,13 @@ export default function LiveSharePanel() {
                 href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
                 target="_blank"
                 rel="noreferrer"
-                className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-emerald-500 px-2 py-2 text-xs font-bold text-white transition hover:bg-emerald-400"
+                className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-emerald-500 px-2 py-2 text-[13px] font-bold text-white transition hover:bg-emerald-400"
               >
                 <IconPhone className="h-4 w-4 shrink-0" /> WhatsApp
               </a>
               <a
                 href={`sms:?&body=${encodeURIComponent(shareText)}`}
-                className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-white/10 px-2 py-2 text-xs font-bold ring-1 ring-white/10 transition hover:bg-white/15"
+                className="flex min-h-12 min-w-0 flex-col items-center justify-center gap-1 rounded-xl bg-white/10 px-2 py-2 text-[13px] font-bold ring-1 ring-white/10 transition hover:bg-white/15"
               >
                 <IconBell className="h-4 w-4 shrink-0" /> SMS
               </a>
@@ -606,7 +616,7 @@ export default function LiveSharePanel() {
             >
               <IconX className="h-4 w-4" /> শেয়ার বন্ধ করুন
             </button>
-            <p className="text-center text-xs leading-relaxed text-white/45">
+            <p className="text-center text-[13px] leading-relaxed text-white/45">
               এই পেজটি খোলা রাখুন — লোকেশন লাইভ আপডেট হতে থাকবে। পেজ বন্ধ করলে শেষ অবস্থানটাই
               থেকে যাবে।
             </p>
@@ -620,7 +630,7 @@ export default function LiveSharePanel() {
 function StepLabel({ n, text }: { n: number; text: string }) {
   return (
     <p className="mb-2.5 flex items-center gap-2 text-sm font-bold text-white/85">
-      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-500/20 text-xs text-red-200 ring-1 ring-red-400/30">
+      <span className="flex h-6 w-6 items-center justify-center rounded-full bg-red-500/20 text-[13px] text-red-200 ring-1 ring-red-400/30">
         {bnNum(n)}
       </span>
       {text}

@@ -1,5 +1,5 @@
 /* eslint-disable @next/next/no-img-element */
-import Link from 'next/link';
+import Link from '@/components/ui/WarmLink';
 import type { HomeSectionConfig } from '@/lib/home-sections';
 import SampleSectionHead from './SampleSectionHead';
 

@@ -84,6 +84,8 @@ export async function middleware(req: NextRequest) {
         pathname === '/api/bazar/prices' ||
         // listings (jobs / agro / travel): the handler checks the member or admin session
         pathname === '/api/listings' ||
+        // "মিলেছে" / "ভাড়া হয়ে গেছে" (the handler lets only the poster or the admin through)
+        /^\/api\/listings\/\d+\/done$/.test(pathname) ||
         // ফসলের দাম reports (handler checks the member or admin session)
         pathname === '/api/crop-prices' ||
         // এগ্রো হাব: প্রশ্নোত্তর, বুকিং, যৌথ বিক্রি, রেটিং (handlers check the member session)

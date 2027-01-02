@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { err, ok, requireAdmin } from '@/lib/api';
+import { err, ok, okCached, requireAdmin } from '@/lib/api';
 import { deleteRoad, getRoadDetail, updateRoad } from '@/lib/roads-store';
 import type { RoadInput } from '@/lib/roads-store';
 
@@ -8,7 +8,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const { id } = await params;
   const detail = await getRoadDetail(Number(id));
   if (!detail) return err('রোড পাওয়া যায়নি', 404);
-  return ok(detail);
+  return okCached(detail, 15, 60);
 }
 
 const EDITABLE: (keyof RoadInput)[] = [

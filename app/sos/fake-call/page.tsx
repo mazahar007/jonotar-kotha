@@ -34,7 +34,7 @@ export default function FakeCallPage() {
             className="flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-full bg-red-500 text-white"
           >
             <IconPhoneOff className="h-8 w-8" />
-            <span className="text-[11px] font-bold">কেটে দিন</span>
+            <span className="text-xs font-bold">কেটে দিন</span>
           </button>
           <button
             onClick={() => setAnswered(true)}
@@ -42,7 +42,7 @@ export default function FakeCallPage() {
             className="sos-pulse flex h-20 w-20 flex-col items-center justify-center gap-1 rounded-full bg-emerald-500"
           >
             <IconPhone className="h-8 w-8" />
-            <span className="text-[11px] font-bold">রিসিভ করুন</span>
+            <span className="text-xs font-bold">রিসিভ করুন</span>
           </button>
         </div>
       ) : (
@@ -60,7 +60,7 @@ export default function FakeCallPage() {
         </div>
       )}
 
-      <p className="pb-6 text-center text-xs leading-relaxed text-white/50">
+      <p className="pb-6 text-center text-[13px] leading-relaxed text-white/50">
         এই ভুয়া কল স্ক্রিনটি বিপদ থেকে বের হতে সাহায্য করবে।
         <br />
         কেউ বুঝবে না এটি নকল।

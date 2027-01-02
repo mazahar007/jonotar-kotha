@@ -193,7 +193,7 @@ function SubmitForm() {
   if (doneId !== null) {
     return (
       <main className="mx-auto w-full max-w-2xl px-4 py-10 text-center">
-        <div className="rounded-3xl bg-surface border border-line p-8 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+        <div className="jk-card p-8">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-500/10 text-3xl" aria-hidden>
             ✅
           </div>
@@ -238,15 +238,14 @@ function SubmitForm() {
       <SectionHeader
         gradient
         as="h1"
-        icon={<IconRoute className="h-6 w-6" />}
-        tileClassName="bg-orange-500/15 text-orange-300"
+        mark={['road', 'amber']}
         title="অবস্থা জানান"
         subtitle="কোন জায়গার কী অবস্থা — সবাইকে জানান"
       />
 
       <div className="mt-5 space-y-5">
         {/* 1 — এলাকা */}
-        <section className="rounded-3xl bg-surface border border-line p-5 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+        <section className="jk-card p-5">
           <h2 className="font-bold text-ink">১. এলাকা</h2>
           <div className="mt-3">
             <LocationPicker value={area} onChange={(s) => { setArea(s); setPlaceId('new'); }} />
@@ -254,7 +253,7 @@ function SubmitForm() {
         </section>
 
         {/* 2 — জায়গা */}
-        <section className="rounded-3xl bg-surface border border-line p-5 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+        <section className="jk-card p-5">
           <h2 className="font-bold text-ink">২. কোন জায়গার অবস্থা?</h2>
           <Select
             value={placeId}
@@ -306,7 +305,7 @@ function SubmitForm() {
             </div>
           )}
           {selectedPlace && (
-            <p className="mt-2 text-xs text-ink-soft">
+            <p className="mt-2 text-[13px] text-ink-soft">
               বর্তমান অবস্থা:{' '}
               <span className="font-bold text-ink">
                 {selectedPlace.current_statuses.length > 0
@@ -320,7 +319,7 @@ function SubmitForm() {
         </section>
 
         {/* 3 — অবস্থা (Phase 18: multi-select, max 3) */}
-        <section className="rounded-3xl bg-surface border border-line p-5 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+        <section className="jk-card p-5">
           <div className="flex items-center justify-between">
             <h2 className="font-bold text-ink">৩. বর্তমান অবস্থা</h2>
             <span
@@ -332,13 +331,13 @@ function SubmitForm() {
               {statuses.length}/৩ সিলেক্ট
             </span>
           </div>
-          <p className="mt-1 text-xs text-ink-soft">
+          <p className="mt-1 text-[13px] text-ink-soft">
             সর্বোচ্চ ৩টি অবস্থা বেছে নেওয়া যাবে — একটা তুলে নিলে আবার অন্যটা বেছে নিতে পারবেন।
           </p>
           <div className="mt-3 space-y-3">
             {PRESET_GROUPS.map((g) => (
               <div key={g.title}>
-                <p className="mb-1.5 text-xs font-bold text-ink-soft">{g.title}</p>
+                <p className="mb-1.5 text-[13px] font-bold text-ink-soft">{g.title}</p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                   {g.presets.map((p) => {
                     const active = statuses.includes(p.status);
@@ -361,7 +360,7 @@ function SubmitForm() {
                       >
                         <span className={`h-2 w-2 rounded-full ${ROAD_STATUS_META[p.status].dot}`} aria-hidden />
                         {p.label}
-                        {active && <span className="text-[10px] text-brand">✓</span>}
+                        {active && <span className="text-xs text-brand">✓</span>}
                       </button>
                     );
                   })}
@@ -372,7 +371,7 @@ function SubmitForm() {
         </section>
 
         {/* 4 — নোট + ছবি */}
-        <section className="rounded-3xl bg-surface border border-line p-5 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+        <section className="jk-card p-5">
           <h2 className="font-bold text-ink">৪. নোট ও ছবি <span className="font-semibold text-ink-soft">(ঐচ্ছিক)</span></h2>
           <textarea
             value={note}
@@ -381,7 +380,7 @@ function SubmitForm() {
             rows={3}
             className={`${inputCls} mt-3`}
           />
-          <p className="mt-1 text-right text-[11px] text-ink-soft">{note.length}/500</p>
+          <p className="mt-1 text-right text-xs text-ink-soft">{note.length}/500</p>
           <div className="mt-2">
             <MediaPicker items={media} onChange={(items) => setMedia(items.slice(0, 1))} />
           </div>

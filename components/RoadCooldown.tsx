@@ -24,7 +24,7 @@ export default function RoadCooldown({ until, daily = false, compact = false }: 
     <p
       role="status"
       data-testid="road-cooldown"
-      className={`flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 font-semibold text-ink ${compact ? 'px-2.5 py-1.5 text-[11px]' : 'px-3 py-2.5 text-xs'}`}
+      className={`flex items-center gap-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 font-semibold text-ink ${compact ? 'px-2.5 py-1.5 text-[13px]' : 'px-3 py-2.5 text-[13px]'}`}
     >
       <span aria-hidden>⏳</span>
       <span>

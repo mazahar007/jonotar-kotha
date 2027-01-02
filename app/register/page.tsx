@@ -35,7 +35,7 @@ function RegisterForm({ returnTo }: { returnTo: string }) {
   async function sendCode() {
     setError('');
     if (!name.trim()) return setError('আপনার নাম লিখুন');
-    if (!phone.trim() && !email.trim()) return setError('মোবাইল নম্বর অথবা ইমেইল — অন্তত একটি দিন');
+    if (!email.trim()) return setError('ইমেইল দিন, কোড সেখানেই যাবে');
     setBusy(true);
     try {
       setSent(await registerWithOtp({ name: name.trim(), phone: phone.trim() || undefined, email: email.trim() || undefined }));
@@ -48,14 +48,13 @@ function RegisterForm({ returnTo }: { returnTo: string }) {
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 py-6">
-      <div className="rounded-3xl bg-surface border border-line p-5 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+      <div className="jk-card p-5">
         <span className="flex h-12 w-12 items-center justify-center rounded-full bg-sky-500/15 text-sky-300">
           <IconUsers className="h-6 w-6" />
         </span>
         <h1 className="mt-3 text-xl font-bold text-ink">সদস্য নিবন্ধন</h1>
         <p className="mt-1 text-sm leading-relaxed text-ink-soft">
-          নাম ও মোবাইল নম্বর/ইমেইল দিন — ৬ সংখ্যার কোড দিয়ে যাচাই করলেই নিবন্ধন সম্পন্ন হবে। কোনো
-          পাসওয়ার্ড লাগে না।
+          নাম ও ইমেইল দিন। ইমেইলে যাওয়া ৬ সংখ্যার কোড দিলেই নিবন্ধন শেষ, কোনো পাসওয়ার্ড লাগে না।
         </p>
 
         {!sent ? (
@@ -65,28 +64,31 @@ function RegisterForm({ returnTo }: { returnTo: string }) {
               <input value={name} onChange={(e) => setName(e.target.value)} placeholder="যেমন: মোঃ আরিফুল ইসলাম" className={inputCls} />
             </div>
             <div>
-              <label className="mb-1.5 block text-sm font-bold text-ink">মোবাইল নম্বর</label>
+              <label className="mb-1.5 block text-sm font-bold text-ink">ইমেইল</label>
+              <input
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                placeholder="you@example.com"
+                type="email"
+                inputMode="email"
+                autoComplete="email"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="mb-1.5 block text-sm font-bold text-ink">মোবাইল নম্বর (ঐচ্ছিক)</label>
               <input
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
                 placeholder="01XXXXXXXXX"
                 inputMode="tel"
+                autoComplete="tel"
                 className={inputCls}
               />
             </div>
-            <div>
-              <label className="mb-1.5 block text-sm font-bold text-ink">ইমেইল (ঐচ্ছিক)</label>
-              <input
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                inputMode="email"
-                className={inputCls}
-              />
-            </div>
-            <p className="flex items-start gap-2 rounded-xl bg-emerald-500/10 px-4 py-3 text-xs text-emerald-300">
+            <p className="flex items-start gap-2 rounded-xl bg-emerald-500/10 px-4 py-3 text-[13px] text-emerald-300">
               <IconCheck className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>মোবাইল নম্বর যাচাই করলে অ্যাকাউন্ট সম্পূর্ণ ভেরিফাইড হয়। শুধু ইমেইল দিয়ে নিবন্ধন করলে পরে ফোন নম্বর যোগ করে ভেরিফাই করতে হবে। নম্বর/ইমেইল কখনো অন্য সদস্যদের দেখানো হয় না।</span>
+              <span>কোডটি আপনার ইমেইলে যাবে। ইনবক্সে না পেলে স্প্যাম ফোল্ডার দেখুন। নম্বর ও ইমেইল কখনো অন্য সদস্যদের দেখানো হয় না।</span>
             </p>
 
             {error && <p className="rounded-xl bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-300">{error}</p>}
@@ -107,6 +109,7 @@ function RegisterForm({ returnTo }: { returnTo: string }) {
               purpose="register"
               initialDemo={sent.demo}
               initialDemoCode={sent.demo_code}
+              sentTo={sent.sent_to}
               onResend={() => registerWithOtp({ name: name.trim(), phone: phone.trim() || undefined, email: email.trim() || undefined })}
               onCancel={() => setSent(null)}
               onVerified={(m) => {
@@ -118,9 +121,9 @@ function RegisterForm({ returnTo }: { returnTo: string }) {
         )}
       </div>
 
-      <div className="mt-4 rounded-3xl bg-surface border border-line p-5 shadow-[0_2px_12px_rgba(0,0,0,0.05)]">
+      <div className="jk-card mt-4 p-5">
         <h2 className="font-bold text-ink">আগে থেকে নিবন্ধিত?</h2>
-        <p className="mt-1 text-sm text-ink-soft">আপনার মোবাইল নম্বর বা ইমেইলে পাঠানো কোড দিয়ে প্রবেশ করুন।</p>
+        <p className="mt-1 text-sm text-ink-soft">আপনার ইমেইল বা মোবাইল নম্বর দিন, ইমেইলে একটা কোড যাবে।</p>
         <div className="mt-3">
           <MemberOtpLogin redirectTo={returnTo} />
         </div>

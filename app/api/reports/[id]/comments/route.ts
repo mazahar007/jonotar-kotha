@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { err, ok } from '@/lib/api';
+import { err, ok, okCached } from '@/lib/api';
 import { createComment, listComments } from '@/lib/report-comments';
 import { getSessionMember } from '@/lib/member-session';
 import { award } from '@/lib/points';
@@ -11,7 +11,7 @@ function reportIdFrom(params: { id: string }): number {
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const reportId = reportIdFrom(await params);
   if (!Number.isFinite(reportId)) return err('ভুল রিপোর্ট');
-  return ok(await listComments(reportId));
+  return okCached(await listComments(reportId), 15, 60);
 }
 
 export async function POST(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {

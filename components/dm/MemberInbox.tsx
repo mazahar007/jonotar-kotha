@@ -79,9 +79,9 @@ export default function MemberInbox({ initialThread, startListing, onUnread }: {
     <div className="grid min-h-[28rem] gap-3 md:grid-cols-[17rem_minmax(0,1fr)]" data-testid="dm-inbox">
       {/* conversation list — hidden on phones while a chat is open */}
       <div className={`min-w-0 ${open ? 'hidden md:block' : ''}`}>
-        <p className="mb-2 text-xs font-bold text-ink-soft">কথোপকথন {threads ? `(${bnNum(threads.length)})` : ''}</p>
-        {startError && <p className="mb-2 rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-500" data-testid="dm-start-error">{startError}</p>}
-        {error && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-red-500">{error}</p>}
+        <p className="mb-2 text-[13px] font-bold text-ink-soft">কথোপকথন {threads ? `(${bnNum(threads.length)})` : ''}</p>
+        {startError && <p className="mb-2 rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-[color:var(--chip-red-tx)]" data-testid="dm-start-error">{startError}</p>}
+        {error && <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm font-semibold text-[color:var(--chip-red-tx)]">{error}</p>}
         {!threads && !error && (
           <div className="space-y-2">
             {[0, 1, 2].map((i) => (
@@ -112,14 +112,14 @@ export default function MemberInbox({ initialThread, startListing, onUnread }: {
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
                     <b className={`truncate text-sm ${t.unread ? 'text-ink' : 'text-ink'}`}>{t.peer.name}</b>
-                    <span className="shrink-0 text-[10px] text-ink-soft">{t.last_body ? timeAgoBn(t.last_at) : ''}</span>
+                    <span className="shrink-0 text-xs text-ink-soft">{t.last_body ? timeAgoBn(t.last_at) : ''}</span>
                   </span>
-                  {t.listing_title && <span className="block truncate text-[11px] font-semibold text-brand">📌 {t.listing_title}</span>}
+                  {t.listing_title && <span className="block truncate text-xs font-semibold text-brand">📌 {t.listing_title}</span>}
                   <span className="flex items-center gap-2">
-                    <span className={`truncate text-xs ${t.unread ? 'font-bold text-ink' : 'text-ink-soft'}`}>
+                    <span className={`truncate text-[13px] ${t.unread ? 'font-bold text-ink' : 'text-ink-soft'}`}>
                       {t.last_body ? `${t.last_mine ? 'আপনি: ' : ''}${t.last_body}` : 'নতুন কথোপকথন'}
                     </span>
-                    {t.unread > 0 && <span className="ml-auto shrink-0 rounded-full bg-brand px-1.5 text-[11px] font-bold text-white">{bnNum(t.unread)}</span>}
+                    {t.unread > 0 && <span className="ml-auto shrink-0 rounded-full bg-brand px-1.5 text-xs font-bold text-white">{bnNum(t.unread)}</span>}
                   </span>
                 </span>
               </button>
@@ -225,7 +225,7 @@ function Conversation({ id, fallback, onBack, onChange }: { id: number; fallback
 
   const peer = thread?.peer;
   return (
-    <div className="flex h-[min(70dvh,36rem)] flex-col overflow-hidden rounded-2xl border border-line bg-surface" data-testid="dm-conversation">
+    <div className="jk-card flex h-[min(70dvh,36rem)] flex-col overflow-hidden" data-testid="dm-conversation">
       <div className="flex items-center gap-3 border-b border-line px-3 py-2.5">
         <button type="button" onClick={onBack} className="flex h-9 w-9 items-center justify-center rounded-full text-lg text-ink hover:bg-overlay md:hidden" aria-label="সব কথোপকথন">
           ←
@@ -233,7 +233,7 @@ function Conversation({ id, fallback, onBack, onChange }: { id: number; fallback
         {peer && <Face p={peer} size="h-9 w-9 text-sm" />}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-bold text-ink">{peer?.name ?? '…'}</p>
-          {thread?.listing_title && <p className="truncate text-[11px] font-semibold text-brand">📌 {thread.listing_title}</p>}
+          {thread?.listing_title && <p className="truncate text-xs font-semibold text-brand">📌 {thread.listing_title}</p>}
         </div>
       </div>
       <div
@@ -245,7 +245,7 @@ function Conversation({ id, fallback, onBack, onChange }: { id: number; fallback
         className="flex-1 space-y-2 overflow-y-auto bg-overlay/40 px-3 py-3"
       >
         {older && (
-          <button type="button" onClick={loadOlder} className="mx-auto block rounded-full bg-overlay px-3 py-1 text-xs font-semibold text-ink-soft">
+          <button type="button" onClick={loadOlder} className="mx-auto block rounded-full bg-overlay px-3 py-1 text-[13px] font-semibold text-ink-soft">
             আগের বার্তা দেখুন
           </button>
         )}
@@ -255,12 +255,12 @@ function Conversation({ id, fallback, onBack, onChange }: { id: number; fallback
           <div key={m.id} className={`flex ${m.mine ? 'justify-end' : 'justify-start'}`}>
             <div className={`max-w-[80%] rounded-2xl px-3 py-2 text-sm ${m.mine ? 'rounded-br-md bg-brand text-white' : 'rounded-bl-md bg-surface text-ink shadow-sm'}`} data-testid={m.mine ? 'dm-mine' : 'dm-theirs'}>
               <p className="whitespace-pre-line break-words">{m.body}</p>
-              <p className={`mt-0.5 text-right text-[10px] ${m.mine ? 'text-white/70' : 'text-ink-soft'}`}>{timeAgoBn(m.created_at)}</p>
+              <p className={`mt-0.5 text-right text-xs ${m.mine ? 'text-white/70' : 'text-ink-soft'}`}>{timeAgoBn(m.created_at)}</p>
             </div>
           </div>
         ))}
       </div>
-      {error && <p className="bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-500">{error}</p>}
+      {error && <p className="bg-red-500/10 px-3 py-2 text-[13px] font-semibold text-[color:var(--chip-red-tx)]">{error}</p>}
       <form onSubmit={send} className="flex items-end gap-2 border-t border-line p-2.5">
         <textarea
           value={text}
@@ -281,7 +281,7 @@ function Conversation({ id, fallback, onBack, onChange }: { id: number; fallback
           পাঠান
         </button>
       </form>
-      <p className="px-3 pb-2 text-[10px] text-ink-soft">🔒 নিরাপত্তার জন্য ফোন নম্বর বা ইমেইল পাঠানো যায় না। অগ্রিম টাকা চাইলে সতর্ক থাকুন।</p>
+      <p className="px-3 pb-2 text-xs text-ink-soft">🔒 নিরাপত্তার জন্য ফোন নম্বর বা ইমেইল পাঠানো যায় না। অগ্রিম টাকা চাইলে সতর্ক থাকুন।</p>
     </div>
   );
 }

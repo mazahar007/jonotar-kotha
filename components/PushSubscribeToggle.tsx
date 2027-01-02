@@ -116,14 +116,14 @@ export default function PushSubscribeToggle({ memberId }: { memberId: number | n
   const unavailable = status === 'unsupported' || status === 'no-vapid';
 
   return (
-    <div className="rounded-3xl bg-surface border border-line p-5 shadow-sm">
+    <div className="jk-card p-5 shadow-sm">
       <div className="flex items-center gap-3">
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-violet-500/15 text-violet-300">
           <IconBell className="h-6 w-6" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-bold text-ink">পুশ নোটিফিকেশন</p>
-          <p className="text-xs leading-snug text-ink-soft">
+          <p className="text-[13px] leading-snug text-ink-soft">
             {status === 'checking' && 'যাচাই হচ্ছে...'}
             {status === 'unsupported' && 'এই ব্রাউজারে পুশ নোটিফিকেশন সাপোর্ট করে না'}
             {status === 'denied' && 'ব্রাউজার সেটিংস থেকে অনুমতি দিন, তারপর আবার চেষ্টা করুন'}
@@ -161,7 +161,7 @@ export default function PushSubscribeToggle({ memberId }: { memberId: number | n
         </button>
       )}
       {msg && (
-        <p className={`mt-3 text-xs font-semibold ${on ? 'text-emerald-300' : 'text-ink-soft'}`}>
+        <p className={`mt-3 text-[13px] font-semibold ${on ? 'text-emerald-300' : 'text-ink-soft'}`}>
           {msg}
         </p>
       )}

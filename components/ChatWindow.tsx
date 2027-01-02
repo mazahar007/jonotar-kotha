@@ -145,18 +145,18 @@ export default function ChatWindow({
                     own ? 'rounded-br-md btn-gradient text-white' : 'rounded-bl-md border border-line bg-surface text-ink'
                   }`}
                 >
-                  {!own && <p className="mb-0.5 text-[11px] font-bold text-brand">{m.sender === 'admin' ? 'অ্যাডমিন' : 'সদস্য'}</p>}
+                  {!own && <p className="mb-0.5 text-xs font-bold text-brand">{m.sender === 'admin' ? 'অ্যাডমিন' : 'সদস্য'}</p>}
                   <p className="whitespace-pre-wrap break-words">{m.body}</p>
-                  <p className={`mt-1 text-right text-[10px] ${own ? 'text-white/70' : 'text-ink-soft'}`}>{timeLabel(m.created_at)}</p>
+                  <p className={`mt-1 text-right text-xs ${own ? 'text-white/70' : 'text-ink-soft'}`}>{timeLabel(m.created_at)}</p>
                 </div>
               </div>
             );
           })
         )}
       </div>
-      {error && <p className="border-t border-line bg-red-500/10 px-4 py-2 text-xs font-semibold text-red-300">{error}</p>}
+      {error && <p className="border-t border-line bg-red-500/10 px-4 py-2 text-[13px] font-semibold text-red-300">{error}</p>}
       {disabledReason ? (
-        <p className="border-t border-line px-4 py-3 text-center text-xs text-ink-soft">{disabledReason}</p>
+        <p className="border-t border-line px-4 py-3 text-center text-[13px] text-ink-soft">{disabledReason}</p>
       ) : (
         <form onSubmit={send} className="flex items-end gap-2 border-t border-line p-2.5">
           <textarea

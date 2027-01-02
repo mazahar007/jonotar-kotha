@@ -113,7 +113,7 @@ function Chip({
         e.stopPropagation();
         onTap();
       }}
-      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-cream px-3 py-2 text-xs font-bold text-ink transition hover:bg-cream-dark disabled:opacity-50"
+      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-line bg-cream px-3 py-2 text-[13px] font-bold text-ink transition hover:bg-cream-dark disabled:opacity-50"
     >
       <span className={`h-1.5 w-1.5 rounded-full ${dot}`} />
       {posting ? 'যাচ্ছে...' : preset.short ?? preset.label}
@@ -123,8 +123,8 @@ function Chip({
 
 function Feedback({ justPosted, failed }: { justPosted: boolean; failed: boolean }) {
   if (justPosted)
-    return <span className="text-[11px] font-bold text-emerald-300">আপডেট হয়েছে ✓</span>;
-  if (failed) return <span className="text-[11px] font-bold text-brand">পাঠানো যায়নি, আবার চেষ্টা করুন</span>;
+    return <span className="text-xs font-bold text-emerald-300">আপডেট হয়েছে ✓</span>;
+  if (failed) return <span className="text-xs font-bold text-brand">পাঠানো যায়নি, আবার চেষ্টা করুন</span>;
   return null;
 }
 
@@ -148,7 +148,7 @@ export function QuickChips({
   return (
     <div onClick={(e) => e.preventDefault()}>
       <div className="flex flex-wrap items-center gap-1.5">
-        <span className="text-[11px] font-bold text-ink-soft">এক ট্যাপে জানান:</span>
+        <span className="text-xs font-bold text-ink-soft">এক ট্যাপে জানান:</span>
         {presets.map((p) => (
           <Chip
             key={p.key}
@@ -184,7 +184,7 @@ export function QuickPresetPanel({
   return (
     <div className="space-y-2">
       {PRESET_GROUPS.map((g) => (
-        <div key={g.title} className="rounded-2xl border border-line bg-surface/60">
+        <div key={g.title} className="jk-card">
           <button
             type="button"
             aria-expanded={openGroup === g.title}
@@ -204,7 +204,7 @@ export function QuickPresetPanel({
                 type="button"
                 disabled={postingKey !== null}
                 onClick={() => post(p)}
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-cream px-3.5 py-2 text-xs font-bold text-ink transition hover:bg-cream-dark disabled:opacity-50"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-line bg-cream px-3.5 py-2 text-[13px] font-bold text-ink transition hover:bg-cream-dark disabled:opacity-50"
               >
                 <span className={`h-1.5 w-1.5 rounded-full ${ROAD_STATUS_META[p.status].dot}`} />
                 {postingKey === p.key ? 'যাচ্ছে...' : p.label}

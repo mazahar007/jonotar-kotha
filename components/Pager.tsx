@@ -18,7 +18,7 @@ export default function Pager({
   testId?: string;
 }) {
   if (pages <= 1) return null;
-  const btn = 'inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl px-3 text-sm font-bold transition disabled:opacity-40';
+  const btn = 'inline-flex min-h-11 min-w-10 items-center justify-center rounded-xl px-3 text-sm font-bold transition disabled:opacity-40';
   const nums = Array.from({ length: pages }, (_, k) => k + 1).filter((n) => n === 1 || n === pages || Math.abs(n - page) <= 1);
   return (
     <nav className="flex flex-wrap items-center justify-center gap-1.5 pt-4" aria-label="পেজ" data-testid={testId}>

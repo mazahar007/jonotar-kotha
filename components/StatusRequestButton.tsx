@@ -37,7 +37,10 @@ export default function StatusRequestButton({
     return t ? { 'x-member-token': t } : {};
   };
 
+  // the button only needs the server for a member (did I already ask?) or to show how many asked
+  const needed = !!member || showPendingCount;
   const load = useCallback(async () => {
+    if (!needed) return;
     try {
       const res = await fetch(`/api/roads/${roadId}/request`, { cache: 'no-store', headers: authHeaders() });
       const data = await res.json().catch(() => ({}));
@@ -46,7 +49,7 @@ export default function StatusRequestButton({
     } catch {
       /* button stays in default state */
     }
-  }, [roadId]);
+  }, [roadId, needed]);
 
   useEffect(() => {
     if (member !== undefined) void load();
@@ -102,17 +105,17 @@ export default function StatusRequestButton({
         {loading ? 'পাঠানো হচ্ছে...' : requested ? '✅ অনুরোধ পাঠানো হয়েছে' : '🔔 বর্তমান অবস্থা জানতে চাই'}
       </button>
       {requested && (
-        <p className="mt-1.5 text-center text-[11px] font-semibold text-ink-soft" data-testid="status-request-sent">
+        <p className="mt-1.5 text-center text-xs font-semibold text-ink-soft" data-testid="status-request-sent">
           পোস্টকারীকে জানানো হয়েছে — নতুন আপডেট এলে আপনি নোটিফিকেশন পাবেন।
         </p>
       )}
       {error && (
-        <p role="alert" className="mt-1.5 text-center text-xs font-bold text-red-300" data-testid="status-request-error">
+        <p role="alert" className="mt-1.5 text-center text-[13px] font-bold text-red-300" data-testid="status-request-error">
           {error}
         </p>
       )}
       {showPendingCount && pendingCount > 0 && (
-        <p className="mt-1.5 text-center text-[11px] font-semibold text-ink-soft">
+        <p className="mt-1.5 text-center text-xs font-semibold text-ink-soft">
           {bnNum(pendingCount)} জন বর্তমান অবস্থা জানতে চেয়েছে
         </p>
       )}
